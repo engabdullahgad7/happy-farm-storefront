@@ -1,0 +1,130 @@
+import type { Metadata, Viewport } from "next";
+import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
+import { SITE_CONFIG } from "@/data/site";
+import "@/app/globals.css";
+
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans-ar",
+  display: "swap",
+});
+
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "700"],
+  variable: "--font-serif-ar",
+  display: "swap",
+});
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://happy-farm-storefront.vercel.app";
+
+// Pre-launch / staging switch: set PREVIEW_NOINDEX=1 to keep the whole store out of
+// search engines and social crawler previews until the real domain goes live.
+const PREVIEW_NOINDEX = process.env.PREVIEW_NOINDEX === "1";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F1E7" },
+    { media: "(prefers-color-scheme: dark)", color: "#14100c" },
+  ],
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  ...(PREVIEW_NOINDEX
+    ? {
+        robots: {
+          index: false,
+          follow: false,
+          nocache: true,
+          googleBot: { index: false, follow: false, noimageindex: true },
+        },
+      }
+    : {}),
+  alternates: {
+    canonical: "/",
+    languages: { ar: "/", en: "/en" },
+  },
+  title: {
+    default: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn} — لحوم بلدي فاخرة في مصر`,
+    template: `%s | ${SITE_CONFIG.brandNameAr}`,
+  },
+  description: SITE_CONFIG.descriptionAr,
+  keywords: [
+    "المزرعة السعيدة",
+    "Happy Farm Fresh Meat",
+    "لحوم بلدي فاخرة مصر",
+    "بوكسات لحوم بلدي القاهرة والجيزة",
+    "فلتو بلدي",
+    "بوفتيك",
+    "توصيل لحوم مبردة",
+    "زبدة جاموسي فلاحي",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    url: SITE_URL,
+    siteName: `${SITE_CONFIG.brandNameAr} — ${SITE_CONFIG.brandNameEn}`,
+    title: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.sloganAr}`,
+    description: SITE_CONFIG.descriptionAr,
+    images: [
+      {
+        url: "/images/brand/og-share.jpg",
+        width: 1200,
+        height: 630,
+        alt: `${SITE_CONFIG.brandNameAr} — ${SITE_CONFIG.brandNameEn}`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_CONFIG.brandNameAr} — ${SITE_CONFIG.brandNameEn}`,
+    description: SITE_CONFIG.descriptionAr,
+    images: ["/images/brand/og-share.jpg"],
+  },
+};
+
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var saved = localStorage.getItem('happy-farm-theme');
+    if (saved === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {
+    document.documentElement.classList.add('dark');
+  }
+})();
+`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="ar"
+      dir="rtl"
+      suppressHydrationWarning
+      className={`${ibmPlexArabic.variable} ${amiri.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
+        <ThemeProvider>{children}</ThemeProvider>
+        <MetaPixel />
+      </body>
+    </html>
+  );
+}

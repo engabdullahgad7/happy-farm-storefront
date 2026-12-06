@@ -1,0 +1,284 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Banknote,
+  ChevronLeft,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  Smartphone,
+  Truck,
+} from "lucide-react";
+import { SITE_CONFIG } from "@/data/site";
+import { useIsEnglish } from "@/lib/i18n";
+
+function phoneToIntl(display: string) {
+  return `+20${display.replace(/^0/, "")}`;
+}
+
+function readableIntl(display: string) {
+  const body = phoneToIntl(display).slice(3); // 1090654060
+  return `+20 ${body.slice(0, 3)} ${body.slice(3, 6)} ${body.slice(6)}`;
+}
+
+const PAYMENT_METHODS = [
+  {
+    label: "الدفع عند الاستلام",
+    labelEn: "Cash on delivery",
+    icon: Banknote,
+    tone: "text-accent",
+    ltr: false,
+  },
+  {
+    label: "InstaPay",
+    labelEn: "InstaPay",
+    icon: Smartphone,
+    tone: "text-oxblood",
+    ltr: true,
+  },
+  {
+    label: "محفظة إلكترونية",
+    labelEn: "E-wallet",
+    icon: ShieldCheck,
+    tone: "text-accent",
+    ltr: false,
+  },
+] as const;
+
+const QUICK_LINKS = [
+  {
+    href: "/bundles",
+    label: "البوكسات والباقات المنسّقة",
+    labelEn: "Curated boxes & bundles",
+  },
+  {
+    href: "/shop",
+    label: "الكتالوج الفردي (38 صنفاً)",
+    labelEn: "Individual catalogue (38 cuts)",
+  },
+  {
+    href: "/our-farm",
+    label: "كيف نعمل ومواعيد التوصيل",
+    labelEn: "How we work & delivery windows",
+  },
+  {
+    href: "/#wholesale",
+    label: "توريدات الجملة والفنادق",
+    labelEn: "Wholesale, hotels & restaurants",
+  },
+  {
+    href: "/our-farm",
+    label: "عن المزرعة وضمان الجودة",
+    labelEn: "Our farm & quality promise",
+  },
+] as const;
+
+export function Footer() {
+  const isEn = useIsEnglish();
+  const phones = [
+    {
+      display: SITE_CONFIG.phones.primaryDisplay,
+      role: isEn ? "Direct line" : "اتصال مباشر",
+    },
+    {
+      display: SITE_CONFIG.phones.secondaryDisplay,
+      role: isEn ? "Transfer & e-wallet" : "تحويل ومحفظة إلكترونية",
+    },
+  ];
+
+  return (
+    <footer className="border-t border-border-hairline bg-subtle/60">
+      <div className="mx-auto max-w-6xl px-5 pb-24 pt-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="grid items-start gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-8">
+          {/* ── Brand ─────────────────────────────────────────────── */}
+          <div className="sm:col-span-2 lg:col-span-5 lg:pt-2">
+            <p className="font-serif text-xl font-bold leading-snug text-ink lg:text-2xl">
+              {isEn ? SITE_CONFIG.brandNameEn : SITE_CONFIG.brandNameAr}
+              <span className="mx-2 font-sans text-[13px] font-semibold tracking-[0.18em] text-accent">
+                {isEn ? SITE_CONFIG.brandTaglineEn : SITE_CONFIG.brandNameEn}
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-ink-secondary">
+              {isEn
+                ? "Quality you trust, flavour that does you proud."
+                : SITE_CONFIG.sloganAr}
+            </p>
+            <p className="mt-4 max-w-md text-xs leading-relaxed text-ink-muted">
+              {isEn
+                ? "Daily delivery in chilled vans (0° – 4°) across Greater Cairo and Giza, with full inspection on arrival and an instant replacement guarantee."
+                : "توصيل يومي بسيارات مبردة (0° – 4°) داخل القاهرة الكبرى والجيزة مع حق المعاينة الكاملة عند الاستلام وضمان الاستبدال الفوري."}
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-1.5">
+              {(isEn
+                ? [
+                    "Fresh daily slaughter",
+                    "Vacuum sealed",
+                    "Instant replacement",
+                    "Wholesale pricing",
+                  ]
+                : [
+                    "ذبح يومي طازج",
+                    "تغليف فاكيوم",
+                    "ضمان استبدال فوري",
+                    "أسعار الجملة متاحة",
+                  ]
+              ).map((t) => (
+                <li
+                  key={t}
+                  className="inline-flex items-center gap-1 rounded-full border border-border-hairline bg-surface/60 px-2.5 py-1 text-[10.5px] font-semibold text-ink-muted"
+                >
+                  <span className="h-1 w-1 rounded-full bg-accent/70" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* ── Quick links ───────────────────────────────────────── */}
+          <div className="sm:mx-auto sm:text-center lg:col-span-3 lg:mx-0 lg:pt-2 lg:text-right">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+              {isEn ? "Quick links" : "روابط سريعة"}
+            </p>
+            <ul className="mt-4 space-y-2.5 text-center text-xs text-ink-secondary sm:inline-block">
+              {QUICK_LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="group inline-flex items-center gap-1 transition-colors hover:text-accent"
+                  >
+                    <ChevronLeft className="h-3 w-3 -translate-x-1 text-accent/0 transition-all group-hover:translate-x-0 group-hover:text-accent" />
+                    <span>{isEn ? l.labelEn : l.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* ── Contact card ──────────────────────────────────────── */}
+          <div className="sm:mx-auto sm:w-full sm:max-w-sm lg:col-span-4 lg:mx-0 lg:max-w-none">
+            <div className="rounded-2xl border border-border-hairline bg-surface/70 p-4 lg:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                  {isEn ? "Order & enquiries" : "للحجز والاستفسار الفوري"}
+                </p>
+                <a
+                  href={`https://wa.me/${SITE_CONFIG.phones.primaryWhatsApp}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent/35 bg-accent/5 px-2.5 py-1 text-[10.5px] font-bold text-accent transition-colors hover:bg-accent/12"
+                >
+                  <MessageCircle className="h-3 w-3" />
+                  {isEn ? "WhatsApp" : "واتساب"}
+                </a>
+              </div>
+
+              <ul className="mt-3 space-y-1">
+                {phones.map((p) => (
+                  <li key={p.display}>
+                    <a
+                      href={`tel:${phoneToIntl(p.display)}`}
+                      className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-subtle"
+                      aria-label={`اتصل بـ ${readableIntl(p.display)}`}
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border-hairline bg-subtle text-ink-secondary transition-colors group-hover:border-accent/45 group-hover:text-accent">
+                        <Phone className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[10px] font-medium leading-tight text-ink-muted">
+                          {p.role}
+                        </span>
+                        <span
+                          dir="ltr"
+                          className="tabular-price block text-[15px] font-bold leading-tight tracking-tight text-ink"
+                        >
+                          {readableIntl(p.display)}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-border-hairline pt-3">
+                {PAYMENT_METHODS.map((m) => {
+                  const Icon = m.icon;
+                  return (
+                    <span
+                      key={m.label}
+                      className="flex min-w-0 items-center justify-center gap-1 rounded-lg bg-subtle/80 px-1 py-1.5 text-center text-[10px] font-semibold leading-tight text-ink-secondary"
+                    >
+                      <Icon className={`h-3 w-3 shrink-0 ${m.tone}`} />
+                      <span
+                        className="truncate"
+                        dir={m.ltr ? "ltr" : undefined}
+                      >
+                        {isEn ? m.labelEn : m.label}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Bottom bar ───────────────────────────────────────────── */}
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border-hairline pt-6 text-center text-[11px] text-ink-muted sm:flex-row sm:text-right">
+          <p>
+            © {new Date().getFullYear()}{" "}
+            {isEn ? SITE_CONFIG.brandNameEn : SITE_CONFIG.brandNameAr} —{" "}
+            <span dir="ltr">{SITE_CONFIG.brandNameEn}</span> ·{" "}
+            {isEn ? "All rights reserved" : "جميع الحقوق محفوظة"}
+          </p>
+          <p className="inline-flex items-center gap-1.5">
+            <Truck className="h-3.5 w-3.5 text-accent" />
+            <span>
+              {isEn
+                ? "An unbroken cold chain from our farm to your door"
+                : "سلسلة تبريد محكمة من المزرعة حتى باب بيتك"}
+            </span>
+          </p>
+        </div>
+
+        {/* ── Engineering signature ────────────────────────────────── */}
+        <div className="mt-5 border-t border-border-hairline/60 pt-4 text-center">
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10.5px] font-medium leading-relaxed tracking-[0.12em] text-ink-muted/85">
+            {isEn ? (
+              <>
+                Website designed &amp; developed by{" "}
+                <span className="font-semibold text-ink-secondary">
+                  Eng. Abdallah Gad
+                </span>
+                <span className="mx-2 text-accent/70">·</span>
+                <a
+                  href="tel:+201098558809"
+                  dir="ltr"
+                  className="tabular-price font-semibold text-ink-secondary transition-colors hover:text-accent"
+                >
+                  +20 109 858 5809
+                </a>
+              </>
+            ) : (
+              <>
+                تصميم وتطوير الموقع{" "}
+                <span className="font-semibold text-ink-secondary">
+                  المهندس عبدالله جاد
+                </span>
+                <span className="mx-2 text-accent/70">·</span>
+                <a
+                  href="tel:+201098558809"
+                  dir="ltr"
+                  className="tabular-price font-semibold text-ink-secondary transition-colors hover:text-accent"
+                >
+                  01098558809
+                </a>
+              </>
+            )}
+          </p>
+        </div>
+
+      </div>
+    </footer>
+  );
+}

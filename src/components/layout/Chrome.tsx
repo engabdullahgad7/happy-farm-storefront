@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect } from "react";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CartToast } from "@/components/cart/CartToast";
+import { MobileCartBar } from "@/components/cart/MobileCartBar";
+import { LocaleContext } from "@/lib/i18n";
+import { D } from "@/lib/dictionary";
+import { setActiveLocale } from "@/lib/format";
+import type { Locale } from "@/lib/locale";
+
+/**
+ * Shared storefront chrome (bars, navigation, cart surfaces).
+ * `locale` drives every string; `dir` is applied by the locale layout.
+ */
+export function Chrome({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: React.ReactNode;
+}) {
+  // Keep the formatter in sync for call sites that only pass a number.
+  useEffect(() => {
+    setActiveLocale(locale);
+  }, [locale]);
+
+  const t = locale === "en" ? D.en : D.ar;
+
+  return (
+    <LocaleContext.Provider value={locale}>
+      <div dir={locale === "en" ? "ltr" : "rtl"} className="flex min-h-screen flex-col pb-cartbar">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-accent-foreground focus:shadow-lg"
+        >
+          {t.skipToContent}
+        </a>
+        <AnnouncementBar />
+        <Navbar />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <Footer />
+        <CartDrawer />
+        <CartToast />
+        <MobileCartBar />
+      </div>
+    </LocaleContext.Provider>
+  );
+}

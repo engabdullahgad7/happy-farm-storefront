@@ -1,0 +1,325 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Check, Languages, Menu, ShoppingBag, X } from "lucide-react";
+import { SITE_CONFIG } from "@/data/site";
+import { computeCartSummary, useCartStore } from "@/store/cart";
+import { BackButton } from "@/components/ui/BackButton";
+import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { useIsEnglish } from "@/lib/i18n";
+import { D } from "@/lib/dictionary";
+
+export function Navbar() {
+  const pathname = usePathname();
+  const isEn = useIsEnglish();
+  const t = isEn ? D.en : D.ar;
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [cartPulse, setCartPulse] = useState(false);
+  const items = useCartStore((s) => s.items);
+  const lastAdded = useCartStore((s) => s.lastAdded);
+  const openDrawer = useCartStore((s) => s.openDrawer);
+
+  // Strip the /en prefix so the same component works in both storefronts.
+  const bare = pathname?.replace(/^\/en(?=\/|$)/, "") || "/";
+  const link = (href: string) => (isEn ? `/en${href === "/" ? "" : href}` : href);
+
+  const isHome = bare === "/" || bare === "";
+  const fallbackBackHref = bare.startsWith("/shop/")
+    ? link("/shop")
+    : bare.startsWith("/bundles/")
+      ? link("/bundles")
+      : link("/");
+
+  const sectionLabels = isEn
+    ? {
+        shopDetail: "Catalogue / Cut details",
+        shop: "Individual catalogue",
+        bundleDetail: "Boxes / Box details",
+        bundles: "Curated boxes",
+        checkout: "Checkout",
+        ourFarm: "Our farm & quality promise",
+        admin: "Admin",
+        default: "Browse the store",
+      }
+    : {
+        shopDetail: "الكتالوج الفردي / تفاصيل الصنف",
+        shop: "الكتالوج الفردي",
+        bundleDetail: "البوكسات والباقات / تفاصيل البوكس",
+        bundles: "البوكسات والباقات",
+        checkout: "إتمام الطلب",
+        ourFarm: "عن المزرعة وضمان الجودة",
+        admin: "لوحة الإدارة",
+        default: "تصفّح المتجر",
+      };
+
+  const currentSectionLabel = bare.startsWith("/shop/")
+    ? sectionLabels.shopDetail
+    : bare === "/shop"
+      ? sectionLabels.shop
+      : bare.startsWith("/bundles/")
+        ? sectionLabels.bundleDetail
+        : bare === "/bundles"
+          ? sectionLabels.bundles
+          : bare === "/checkout"
+            ? sectionLabels.checkout
+            : bare === "/our-farm"
+              ? sectionLabels.ourFarm
+            : bare === "/admin"
+              ? sectionLabels.admin
+              : sectionLabels.default;
+
+  const navLinks = isEn
+    ? [
+        { href: "/", label: "Home" },
+        { href: "/bundles", label: "Boxes" },
+        { href: "/shop", label: "Individual Cuts" },
+        { href: "/#wholesale", label: "Wholesale" },
+        { href: "/our-farm", label: "Our Farm" },
+      ]
+    : [
+        { href: "/", label: "الرئيسية" },
+        { href: "/bundles", label: "البوكسات" },
+        { href: "/shop", label: "القطعيات الفردية" },
+        { href: "/#wholesale", label: "الجملة والفنادق" },
+        { href: "/our-farm", label: "عن المزرعة" },
+      ];
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!lastAdded) return;
+    setCartPulse(true);
+    const timer = window.setTimeout(() => setCartPulse(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [lastAdded?.id]);
+
+  const { itemCount } = computeCartSummary(mounted ? items : []);
+
+  const LanguageSwitch = ({ full }: { full?: boolean }) => (
+    <Link
+      href={isEn ? "/" : "/en"}
+      aria-label={t.languageAria}
+      className={
+        full
+          ? "inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-hairline bg-surface px-3 py-3 text-sm font-semibold text-ink transition-colors hover:border-accent/60"
+          : "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border-hairline bg-surface px-2.5 text-[11px] font-bold text-ink transition-colors hover:border-accent/60 hover:text-accent"
+      }
+    >
+      <Languages className="h-3.5 w-3.5 text-accent" />
+      <span>{t.language}</span>
+    </Link>
+  );
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border-hairline bg-canvas/95 backdrop-blur-md">
+      <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <Link
+          href={link("/")}
+          className="flex shrink-0 items-center gap-2 focus:outline-none"
+          aria-label={isEn ? SITE_CONFIG.brandNameEn : SITE_CONFIG.brandNameAr}
+        >
+          <img
+            src="/images/brand/happy-farm-logo.png"
+            alt={SITE_CONFIG.brandNameEn}
+            width={44}
+            height={44}
+            className="h-10 w-auto dark:hidden sm:h-11"
+          />
+          <img
+            src="/images/brand/happy-farm-logo-dark.png"
+            alt={SITE_CONFIG.brandNameEn}
+            width={44}
+            height={44}
+            className="hidden h-10 w-auto dark:block sm:h-11"
+          />
+        </Link>
+
+        <nav aria-label={isEn ? "Main navigation" : "التنقل الرئيسي"} className="hidden items-center gap-7 lg:flex">
+          {navLinks.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? bare === "/"
+                : !item.href.includes("#") && bare.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={link(item.href)}
+                aria-current={isActive ? "page" : undefined}
+                className={`whitespace-nowrap text-sm font-medium transition-colors ${
+                  isActive
+                    ? "font-semibold text-accent"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+          <ThemeToggle />
+          <LanguageSwitch />
+          <button
+            type="button"
+            onClick={openDrawer}
+            aria-label={isEn ? "Open shopping cart" : "فتح سلة التسوق"}
+            className={`relative inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-4 text-xs font-semibold transition-all duration-300 ${
+              cartPulse
+                ? "scale-105 border-accent bg-accent/15 text-ink shadow-md ring-2 ring-accent/40"
+                : "border-border-hairline bg-surface text-ink hover:border-accent/60"
+            }`}
+          >
+            {cartPulse ? (
+              <Check className="h-4 w-4 text-accent" />
+            ) : (
+              <ShoppingBag className="h-4 w-4 text-accent" />
+            )}
+            <span>{cartPulse ? (isEn ? "Added" : "تمت الإضافة") : t.cartShort}</span>
+            {itemCount > 0 && (
+              <span
+                className={`tabular-price inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-foreground transition-transform duration-300 ${
+                  cartPulse ? "scale-125" : "scale-100"
+                }`}
+              >
+                {itemCount}
+              </span>
+            )}
+          </button>
+          <Button href={link("/bundles")} size="sm" className="whitespace-nowrap">
+            {t.orderNow}
+          </Button>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <Link
+            href={isEn ? "/" : "/en"}
+            aria-label={t.languageAria}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-3 text-[11px] font-bold text-ink transition-colors hover:border-accent/60"
+          >
+            <Languages className="h-3.5 w-3.5 text-accent" />
+            <span>{isEn ? "AR" : "EN"}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={openDrawer}
+            aria-label={isEn ? "Open shopping cart" : "فتح سلة التسوق"}
+            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-300 ${
+              cartPulse
+                ? "scale-110 border-accent bg-accent/15 text-ink ring-2 ring-accent/45"
+                : "border-border-hairline bg-surface text-ink"
+            }`}
+          >
+            {cartPulse ? (
+              <Check className="h-4 w-4 text-accent" />
+            ) : (
+              <ShoppingBag className="h-4 w-4 text-accent" />
+            )}
+            {itemCount > 0 && (
+              <span
+                className={`tabular-price absolute -left-1 -top-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground transition-transform duration-300 ${
+                  cartPulse ? "scale-125" : "scale-100"
+                }`}
+              >
+                {itemCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-label={
+              mobileOpen
+                ? isEn ? "Close menu" : "إغلاق القائمة"
+                : isEn ? "Open menu" : "فتح القائمة"
+            }
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {!isHome && !mobileOpen && (
+        <div className="border-t border-border-hairline/70 bg-subtle/50">
+          <div className="mx-auto flex h-11 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+            <BackButton compact fallbackHref={fallbackBackHref} labelAr={t.back} />
+            <p className="truncate text-[11px] font-medium text-ink-muted sm:text-xs">
+              <Link href={link("/")} className="transition-colors hover:text-accent">
+                {t.home}
+              </Link>
+              <span className="mx-1.5 opacity-60">/</span>
+              <span className="text-ink-secondary">{currentSectionLabel}</span>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {mobileOpen && (
+        <div className="border-t border-border-hairline bg-canvas px-4 pb-6 pt-4 lg:hidden">
+          <nav
+            className="flex flex-col gap-1"
+            aria-label={isEn ? "Mobile navigation" : "التنقل على الهاتف"}
+          >
+            {navLinks.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? bare === "/"
+                  : !item.href.includes("#") && bare.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={link(item.href)}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-accent/12 font-bold text-accent"
+                      : "text-ink hover:bg-subtle"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-4 flex flex-col gap-2 border-t border-border-hairline pt-4">
+            <Button href={link("/bundles")} className="w-full" onClick={() => setMobileOpen(false)}>
+              {isEn ? "Browse curated boxes" : "تصفّح البوكسات المنسّقة"}
+            </Button>
+            <Button
+              href={link("/shop")}
+              variant="outline"
+              className="w-full"
+              onClick={() => setMobileOpen(false)}
+            >
+              {isEn ? "Individual catalogue (38 cuts)" : "الكتالوج الفردي (38 صنفاً)"}
+            </Button>
+            <LanguageSwitch full />
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

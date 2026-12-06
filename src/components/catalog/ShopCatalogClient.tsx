@@ -1,0 +1,694 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Check,
+  LayoutGrid,
+  List,
+  Minus,
+  Plus,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
+import type { CategoryMeta } from "@/data/products";
+import type { Product, ProductCategoryId } from "@/types/store";
+import { formatEGP, formatWeightKg } from "@/lib/format";
+import { resolveMediaSrc } from "@/lib/media";
+import { useCartStore } from "@/store/cart";
+import { useLiveProducts } from "@/hooks/useLiveProducts";
+import { useLocale } from "@/lib/i18n";
+import { D } from "@/lib/dictionary";
+import {
+  CATEGORY_SUBTITLES_EN,
+  CATEGORY_TITLES_EN,
+  localizeProduct,
+} from "@/lib/locale";
+
+interface ShopCatalogClientProps {
+  categories: CategoryMeta[];
+  products: Product[];
+}
+
+const VALID_CATEGORIES = new Set<string>(["steaks", "artisan", "dairy"]);
+
+/** Short chip labels — the full department name would wrap over the photo. */
+const SHORT_CATEGORY_AR: Record<string, string> = {
+  steaks: "قطعيات",
+  artisan: "جاهز للطهي",
+  dairy: "ألبان ودواجن",
+};
+const SHORT_CATEGORY_EN: Record<string, string> = {
+  steaks: "Steaks",
+  artisan: "Ready-to-cook",
+  dairy: "Dairy & poultry",
+};
+const shortCategoryAr = (c: string) => SHORT_CATEGORY_AR[c] ?? c;
+const shortCategoryEn = (c: string) => SHORT_CATEGORY_EN[c] ?? c;
+
+const DEFAULT_PER_KG_WEIGHT = 1;
+const MIN_PER_KG_WEIGHT = 1;
+const MAX_PER_KG_WEIGHT = 20;
+const WEIGHT_STEP_KG = 0.5;
+
+export function ShopCatalogClient({
+  categories,
+  products,
+}: ShopCatalogClientProps) {
+  const locale = useLocale();
+  const isEn = locale === "en";
+  const t = isEn ? D.en : D.ar;
+  const searchParams = useSearchParams();
+  const urlCategory = searchParams.get("category");
+  const defaultCat: "all" | ProductCategoryId =
+    urlCategory && VALID_CATEGORIES.has(urlCategory)
+      ? (urlCategory as ProductCategoryId)
+      : "all";
+
+  const [activeCategory, setActiveCategory] = useState<
+    "all" | ProductCategoryId
+  >(defaultCat);
+  const [query, setQuery] = useState("");
+  const [selectedWeights, setSelectedWeights] = useState<Record<string, number>>(
+    {}
+  );
+  const [mounted, setMounted] = useState(false);
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [layoutReady, setLayoutReady] = useState(false);
+
+  // Default density: compact list on phones (5+ products per screen, no heavy
+  // scrolling) and grid on tablets/desktops. An explicit user choice wins via
+  // localStorage — seeded from a cookie set by the header toggle.
+  useEffect(() => {
+    const saved = window.localStorage.getItem("hf.shop.layout");
+    const initial =
+      saved === "grid" || saved === "list"
+        ? saved
+        : window.matchMedia("(max-width: 639px)").matches
+          ? "list"
+          : "grid";
+    setLayout(initial);
+    setLayoutReady(true);
+  }, []);
+
+  const changeLayout = (next: "grid" | "list") => {
+    setLayout(next);
+    window.localStorage.setItem("hf.shop.layout", next);
+  };
+
+  const liveProductsRaw = useLiveProducts(products);
+  const liveProducts = useMemo(
+    () => liveProductsRaw.map((p) => localizeProduct(p, locale)),
+    [liveProductsRaw, locale]
+  );
+  const cartItems = useCartStore((s) => s.items);
+  const addItem = useCartStore((s) => s.addItem);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (urlCategory && VALID_CATEGORIES.has(urlCategory)) {
+      setActiveCategory(urlCategory as ProductCategoryId);
+    }
+  }, [urlCategory]);
+
+  const categoryTitleMap = useMemo(
+    () =>
+      new Map(
+        categories.map((c) => [
+          c.id,
+          isEn ? CATEGORY_TITLES_EN[c.id] ?? c.titleAr : c.titleAr,
+        ])
+      ),
+    [categories, isEn]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return liveProducts.filter((p) => {
+      const matchesCat =
+        activeCategory === "all" || p.category === activeCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        p.nameAr.toLowerCase().includes(q) ||
+        (p.nameEn && p.nameEn.toLowerCase().includes(q)) ||
+        p.shortDescAr.toLowerCase().includes(q)
+      );
+    });
+  }, [liveProducts, activeCategory, query]);
+
+  const handleQuickAdd = (product: Product) => {
+    const defaultCut =
+      (isEn ? product.cutOptions[0]?.labelEn : product.cutOptions[0]?.labelAr) ||
+      (isEn ? "Standard cut" : "تقطيع قياسي");
+    const isPerKg = product.pricingMode === "per_kg";
+    const chosenWeight = isPerKg
+      ? selectedWeights[product.id] ?? DEFAULT_PER_KG_WEIGHT
+      : 1;
+    const unitText = isPerKg
+      ? formatWeightKg(chosenWeight, locale)
+      : `1 ${product.unitLabelAr}`;
+    const calculatedUnitPrice =
+      product.priceEgp !== null
+        ? Math.round(product.priceEgp * chosenWeight)
+        : null;
+
+    addItem(
+      {
+        uid: `product:${product.id}:${unitText}:${defaultCut}`,
+        kind: "product",
+        refId: product.id,
+        slug: product.slug,
+        nameAr: product.nameAr,
+        variantSummaryAr: `${unitText} • ${defaultCut}`,
+        unitPriceEgp: calculatedUnitPrice,
+        isMarketRate: product.pricingMode === "daily_market_rate",
+      },
+      1,
+      { openDrawer: false }
+    );
+    setJustAddedId(product.id);
+    window.setTimeout(() => {
+      setJustAddedId((curr) => (curr === product.id ? null : curr));
+    }, 1500);
+  };
+
+  const adjustWeight = (productId: string, delta: number) => {
+    setSelectedWeights((prev) => {
+      const current = prev[productId] ?? DEFAULT_PER_KG_WEIGHT;
+      const next = Math.min(
+        MAX_PER_KG_WEIGHT,
+        Math.max(MIN_PER_KG_WEIGHT, Math.round((current + delta) * 2) / 2)
+      );
+      return { ...prev, [productId]: next };
+    });
+  };
+
+
+  const renderListRow = (product: Product) => {
+    const src = resolveMediaSrc(product.imagePath);
+    const isPerKg = product.pricingMode === "per_kg";
+    const chosenWeight = isPerKg
+      ? selectedWeights[product.id] ?? DEFAULT_PER_KG_WEIGHT
+      : 1;
+    const livePrice =
+      product.priceEgp !== null
+        ? Math.round(product.priceEgp * chosenWeight)
+        : null;
+    const inCartCount = mounted
+      ? cartItems
+          .filter((ci) => ci.refId === product.id)
+          .reduce((sum, ci) => sum + ci.quantity, 0)
+      : 0;
+    const isJustAdded = justAddedId === product.id;
+
+    return (
+      <article
+        key={product.id}
+        className="liquid-card group flex flex-row items-stretch hover:-translate-y-0.5"
+      >
+        <div className="relative aspect-square w-[86px] shrink-0 overflow-hidden sm:w-[104px]">
+          <Link href={`/shop/${product.slug}`} className="block h-full w-full">
+            {src ? (
+              <img
+                src={src}
+                alt={product.nameAr}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#27201B] to-[#120F0D]">
+                <img
+                  src="/images/brand/happy-farm-logo-dark.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-8 w-auto opacity-60"
+                />
+              </div>
+            )}
+          </Link>
+        </div>
+
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-1 px-2.5 py-2 sm:px-3.5">
+          <div className="flex items-center gap-1.5">
+            <Link href={`/shop/${product.slug}`} className="min-w-0 flex-1">
+              <h2 className="line-clamp-1 font-serif text-[13px] font-bold leading-tight text-[#FAF6EE] transition-colors group-hover:text-[#E2C584] sm:text-[15px]">
+                {product.nameAr}
+              </h2>
+            </Link>
+            {product.badgeAr && (
+              <span className="shrink-0 rounded bg-oxblood/85 px-1 py-px text-[8px] font-semibold text-[#FFF8F2]">
+                {product.badgeAr}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-end justify-between gap-1.5">
+            <div className="min-w-0">
+              <p className="tabular-price font-serif text-[14px] font-bold leading-none text-[#FAF6EE] sm:text-[16px]">
+                {livePrice !== null ? formatEGP(livePrice, locale) : t.shopDailyPrice}
+              </p>
+              <p className="mt-0.5 truncate text-[8.5px] leading-tight text-[#A89D8E]">
+                {livePrice !== null
+                  ? isPerKg
+                    ? `${t.shopWeightFor} ${formatWeightKg(chosenWeight, locale)} · ${t.shopPerKg} ${formatEGP(product.priceEgp!, locale)}`
+                    : `${t.shopEach} ${product.unitLabelAr}`
+                  : t.shopPriceByPhone}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {isPerKg && product.priceEgp !== null && (
+                <div
+                  className="flex shrink-0 items-center gap-0.5 rounded-md border border-[#D8B66C]/25 bg-white/[0.04] px-0.5 py-0.5"
+                  aria-label={`${t.weightLabel}: ${product.nameAr}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => adjustWeight(product.id, WEIGHT_STEP_KG)}
+                    disabled={chosenWeight >= MAX_PER_KG_WEIGHT}
+                    aria-label={`${t.weightIncrease}: ${product.nameAr}`}
+                    className="grid h-6 w-6 place-items-center rounded border border-[#D8B66C]/35 bg-[#D8B66C]/15 text-[#F5DFA8] active:scale-95 disabled:opacity-30"
+                  >
+                    <Plus className="h-2.5 w-2.5" />
+                  </button>
+                  <span className="tabular-price min-w-[30px] text-center text-[9.5px] font-bold text-[#FAF6EE]">
+                    {formatWeightKg(chosenWeight, locale)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => adjustWeight(product.id, -WEIGHT_STEP_KG)}
+                    disabled={chosenWeight <= MIN_PER_KG_WEIGHT}
+                    aria-label={`${t.weightDecrease}: ${product.nameAr}`}
+                    className="grid h-6 w-6 place-items-center rounded border border-white/15 bg-white/[0.05] text-[#E5DDD0] active:scale-95 disabled:opacity-25"
+                  >
+                    <Minus className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+              )}
+
+              {product.inStock ? (
+                <button
+                  type="button"
+                  onClick={() => handleQuickAdd(product)}
+                  aria-label={`${t.shopAddToCart}: ${product.nameAr}`}
+                  className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all active:scale-95 ${
+                    isJustAdded
+                      ? "bg-emerald-600 text-white"
+                      : inCartCount > 0
+                        ? "border border-[#D8B66C]/60 bg-[#D8B66C]/18 text-[#F5DFA8]"
+                        : "btn-champagne"
+                  }`}
+                >
+                  {isJustAdded ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Plus className="h-3 w-3" />
+                  )}
+                  <span>
+                    {inCartCount > 0 ? `(${inCartCount})` : isEn ? "Add" : "أضف"}
+                  </span>
+                </button>
+              ) : (
+                <span className="shrink-0 rounded-lg border border-white/15 px-1.5 py-1 text-[9px] text-white/55">
+                  {isEn ? "Sold out" : "نفذت"}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-3 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+      {/* Header — compact on mobile so the catalog starts above the fold */}
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="text-[11px] font-semibold tracking-wider text-accent sm:text-xs">
+          {t.shopKicker}
+        </p>
+        <h1 className="mt-1 font-serif text-[22px] font-bold leading-tight text-ink sm:mt-1.5 sm:text-2xl lg:text-3xl">
+          {t.shopTitle}
+        </h1>
+        <p className="mt-1.5 hidden text-sm leading-relaxed text-ink-secondary sm:mt-2 sm:block sm:text-[13px] lg:hidden">
+          {t.shopIntro}
+        </p>
+      </div>
+
+      {/* Search + Category Pills */}
+      <div className="mt-4 space-y-3 sm:mt-5 sm:space-y-3">
+        <div className="mx-auto max-w-xl">
+          <label htmlFor="catalog-search" className="sr-only">
+            {t.shopSearchLabel}
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              id="catalog-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.shopSearchPlaceholder}
+              className="h-11 w-full rounded-full border border-border-hairline bg-surface pr-11 pl-4 text-[13px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none sm:h-10 sm:text-[13px]"
+            />
+          </div>
+        </div>
+
+        {/* Horizontally scrollable single-row strip on mobile / centered wrap on tablet+ */}
+        <div
+          role="tablist"
+          aria-label={isEn ? "Catalogue categories" : "أقسام الكتالوج"}
+          className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === "all"}
+            onClick={() => setActiveCategory("all")}
+            className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-full border px-3 text-[11.5px] font-semibold transition-all sm:min-h-[32px] sm:px-3.5 sm:text-[12px] ${
+              activeCategory === "all"
+                ? "border-accent bg-accent text-accent-foreground"
+                : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+            }`}
+          >
+            {t.shopAll} ({liveProducts.length})
+          </button>
+          {categories.map((cat) => {
+            const count = liveProducts.filter(
+              (p) => p.category === cat.id
+            ).length;
+            const isSelected = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-full border px-3 text-[11.5px] font-semibold transition-all sm:min-h-[32px] sm:px-3.5 sm:text-[12px] ${
+                  isSelected
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+                }`}
+              >
+                {isEn ? CATEGORY_TITLES_EN[cat.id] ?? cat.titleAr : cat.titleAr} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Poultry Daily Market Rate Info Banner (poultry now lives in the dairy department) */}
+      {(activeCategory === "dairy" || activeCategory === "all") && (
+        <div className="mt-7 rounded-[22px] border border-border-hairline bg-subtle/70 px-5 py-4 text-center">
+          <p className="text-xs font-semibold text-accent">{t.shopPoultryBoard}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+            {t.shopPoultryBody}
+          </p>
+        </div>
+      )}
+
+      {/* Results Count */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted sm:mt-4 sm:text-xs">
+        <span className="inline-flex items-center gap-1.5">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          <span>
+            {t.shopShowing} {filteredProducts.length} {t.shopItems}
+          </span>
+        </span>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/bundles"
+            className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+          >
+            {t.shopSaveMore}
+          </Link>
+          <div
+            role="group"
+            aria-label={t.shopLayout}
+            className="flex items-center gap-0.5 rounded-full border border-border-hairline bg-surface p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => changeLayout("grid")}
+              aria-pressed={layout === "grid"}
+              aria-label={t.shopGrid}
+              className={`grid h-6 w-6 place-items-center rounded-full transition-colors ${
+                layout === "grid"
+                  ? "bg-accent text-accent-foreground"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <LayoutGrid className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => changeLayout("list")}
+              aria-pressed={layout === "list"}
+              aria-label={t.shopList}
+              className={`grid h-6 w-6 place-items-center rounded-full transition-colors ${
+                layout === "list"
+                  ? "bg-accent text-accent-foreground"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <List className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Product Grid — Seamless Liquid Glass + Silk Melt Cards */}
+      {filteredProducts.length === 0 ? (
+        <div className="mt-8 rounded-[26px] border border-border-hairline bg-surface px-6 py-14 text-center">
+          <p className="font-serif text-xl font-bold text-ink">
+            {t.shopNoResults}
+          </p>
+          <p className="mt-2 text-sm text-ink-secondary">
+            {t.shopNoResultsBody}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setActiveCategory("all");
+            }}
+            className="mt-5 rounded-full border border-border-hairline bg-subtle px-5 py-2.5 text-xs font-semibold text-ink hover:border-ink/40"
+          >
+            {t.shopShowAll}
+          </button>
+        </div>
+      ) : (
+        <div
+          className={
+            layout === "list"
+              ? "mt-3 flex flex-col gap-1.5 sm:mt-4 sm:gap-2"
+              : "mt-4 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 xl:grid-cols-5"
+          }
+        >
+          {layout === "list"
+            ? filteredProducts.map(renderListRow)
+            : filteredProducts.map((product) => {
+            const src = resolveMediaSrc(product.imagePath);
+            const isPerKg = product.pricingMode === "per_kg";
+            const chosenWeight = isPerKg
+              ? selectedWeights[product.id] ?? DEFAULT_PER_KG_WEIGHT
+              : 1;
+            const livePrice =
+              product.priceEgp !== null
+                ? Math.round(product.priceEgp * chosenWeight)
+                : null;
+
+            return (
+              <article
+                key={product.id}
+                className="liquid-card group flex flex-col hover:-translate-y-1"
+              >
+                {/* Photo Frame — native 3:2 (crop-free) */}
+                <div className="relative aspect-[3/2] w-full overflow-hidden sm:aspect-[16/10]">
+                  {src ? (
+                    <Link
+                      href={`/shop/${product.slug}`}
+                      className="block h-full w-full"
+                    >
+                      <img
+                        src={src}
+                        alt={product.nameAr}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center transition-transform duration-700 will-change-transform group-hover:scale-[1.05]"
+                      />
+                    </Link>
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#27201B] via-[#1B1613] to-[#120F0D] text-center">
+                      <img
+                        src="/images/brand/happy-farm-logo-dark.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="h-12 w-auto opacity-60"
+                      />
+                    </div>
+                  )}
+
+                  <div className="luxury-photo-melt pointer-events-none absolute -bottom-px inset-x-0 top-0" />
+
+                  {/* Quiet Luxury Top Corner Pills — grid view only */}
+                  <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-1 p-2 sm:gap-2 sm:p-3.5">
+                    <span
+                      className={`max-w-[58%] truncate rounded-md px-2 py-[3px] text-[9.5px] font-semibold leading-tight shadow-[0_2px_10px_rgba(0,0,0,0.6)] backdrop-blur-[2px] sm:max-w-[unset] sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-[10.5px] ${
+                        product.badgeAr
+                          ? "bg-[#5E1512]/95 text-[#FFE9D8] ring-1 ring-white/10"
+                          : "bg-[#1C1713]/95 text-[#E7D6AE] ring-1 ring-[#D8B66C]/30"
+                      }`}
+                    >
+                      {product.badgeAr ||
+                        (isEn
+                          ? shortCategoryEn(product.category)
+                          : shortCategoryAr(product.category))}
+                    </span>
+
+                    <Link
+                      href={`/shop/${product.slug}`}
+                      aria-label={`${t.shopCut}: ${product.nameAr}`}
+                      className="glass-pill hidden items-center gap-1 rounded-lg px-3 py-1 text-[10.5px] font-medium transition-colors hover:border-[#D8B66C]/50 hover:text-[#F5DFA8] sm:inline-flex"
+                    >
+                      <span>{t.shopCut}</span>
+                      <ArrowLeft className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Borderless Continuous Velvet Body (Zero Nested Inner Box) */}
+                <div className="relative z-10 flex flex-1 flex-col justify-between px-2.5 pb-2.5 pt-1 sm:px-3.5 sm:pb-3 sm:pt-1.5">
+                  <div>
+                    <Link href={`/shop/${product.slug}`} className="block">
+                      <h2 className="line-clamp-1 font-serif text-[13px] font-bold leading-snug text-[#FFFDF8] [text-shadow:0_1px_10px_rgba(0,0,0,0.65)] transition-colors group-hover:text-[#E2C584] sm:text-[15px] lg:text-base">
+                        {product.nameAr}
+                      </h2>
+                    </Link>
+                    <p className="mt-0.5 hidden line-clamp-2 text-[11px] leading-snug text-[#CFC5B6] sm:block">
+                      {product.shortDescAr}
+                    </p>
+
+                    {/* Royal 0.5 kg Stepper (Auto-Starts at 2 kg with 40px − / + Touch Targets) */}
+                    {isPerKg && product.priceEgp !== null && (
+                      <div
+                        className="mt-1 flex items-center justify-between gap-0.5 rounded-lg border border-[#D8B66C]/25 bg-white/[0.04] p-0.5 sm:mt-2 sm:gap-1 sm:rounded-lg sm:p-1"
+                        aria-label={`${t.weightLabel}: ${product.nameAr}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => adjustWeight(product.id, WEIGHT_STEP_KG)}
+                          disabled={chosenWeight >= MAX_PER_KG_WEIGHT}
+                          aria-label={`${t.weightIncrease}: ${product.nameAr}`}
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#D8B66C]/35 bg-[#D8B66C]/15 text-[#F5DFA8] transition-all hover:bg-[#D8B66C] hover:text-[#14100C] active:scale-95 disabled:opacity-35 sm:h-8 sm:w-8 sm:rounded-md"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+
+                        <div className="min-w-0 text-center">
+                          <span className="tabular-price block text-[10.5px] font-bold leading-tight text-[#FFFDF8] sm:text-xs">
+                            {formatWeightKg(chosenWeight, locale)}
+                          </span>
+                          <span className="tabular-price hidden text-[10px] text-[#C4BAAB] sm:block">
+                            {t.shopPerKg} {formatEGP(product.priceEgp, locale)} · ± ½ kg
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            adjustWeight(product.id, -WEIGHT_STEP_KG)
+                          }
+                          disabled={chosenWeight <= MIN_PER_KG_WEIGHT}
+                          aria-label={`${t.weightDecrease}: ${product.nameAr}`}
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/[0.05] text-[#E5DDD0] transition-all hover:border-[#D8B66C]/50 hover:text-[#F5DFA8] active:scale-95 disabled:opacity-30 sm:h-8 sm:w-8 sm:rounded-md"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Unhurried Price + Satin-Champagne Architectural CTA */}
+                  <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-[#D8B66C]/15 pt-1.5 sm:mt-2.5 sm:gap-2 sm:pt-2.5">
+                    <div className="min-w-0">
+                      <p className="tabular-price whitespace-nowrap font-serif text-[15px] font-bold leading-none text-[#FAF6EE] sm:text-lg lg:text-xl">
+                        {livePrice !== null
+                          ? formatEGP(livePrice, locale)
+                          : t.shopDailyPrice}
+                      </p>
+                      <p className="mt-0.5 hidden truncate text-[8.5px] text-[#A89D8E] sm:mt-1 sm:block sm:text-[10.5px]">
+                        {livePrice !== null
+                          ? isPerKg
+                            ? chosenWeight === 1
+                              ? `${t.shopWeightFor} 1 kg · ${t.shopFasterShipping}`
+                              : `${t.shopWeightFor} ${formatWeightKg(chosenWeight, locale)}`
+                            : `${t.shopEach} ${product.unitLabelAr}`
+                          : t.shopPriceByPhone}
+                      </p>
+                    </div>
+
+                    {product.inStock ? (() => {
+                      const inCartCount = mounted
+                        ? cartItems
+                            .filter((ci) => ci.refId === product.id)
+                            .reduce((s, ci) => s + ci.quantity, 0)
+                        : 0;
+                      const isJustAdded = justAddedId === product.id;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAdd(product)}
+                          aria-label={`${t.shopAddToCart}: ${product.nameAr}`}
+                          className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-[10.5px] font-bold transition-all active:scale-95 sm:h-8 sm:gap-1 sm:px-2.5 sm:text-[10.5px] ${
+                            isJustAdded
+                              ? "bg-emerald-600 text-white"
+                              : inCartCount > 0
+                                ? "border border-[#D8B66C]/60 bg-[#D8B66C]/18 text-[#F5DFA8] hover:bg-[#D8B66C] hover:text-[#14100C]"
+                                : "btn-champagne"
+                          }`}
+                        >
+                          {isJustAdded ? (
+                            <>
+                              <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                              <span>{t.shopAdded}</span>
+                            </>
+                          ) : inCartCount > 0 ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#D8B66C] sm:h-3.5 sm:w-3.5" />
+                              <span className="tabular-price">
+                                ({inCartCount}) +
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                              <span>{t.shopAddToCart}</span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })() : (
+                      <span className="inline-flex h-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] px-2 text-[10px] font-medium text-white/55 sm:h-10 sm:rounded-xl sm:px-3.5 sm:text-[11px]">
+                        {t.shopOutOfStock}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </article>
+              );
+            })}
+        </div>
+      )}
+    </div>
+  );
+}

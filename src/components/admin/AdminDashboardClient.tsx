@@ -1,0 +1,847 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Check,
+  Database,
+  ExternalLink,
+  Lock,
+  LogOut,
+  Package,
+  RefreshCw,
+  Save,
+  Search,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
+import type { CategoryMeta } from "@/data/products";
+import type { OrderRecord, OrderStatus, Product } from "@/types/store";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  applyProductOverrides,
+  readLocalProductOverrides,
+  updateDailyPoultryBoard,
+  updateProductPriceAndStock,
+} from "@/services/admin";
+import { getOrders, updateOrderStatus } from "@/services/orders";
+import { buildWhatsAppUrl, formatEGP } from "@/lib/format";
+import { Button } from "@/components/ui/Button";
+
+interface AdminDashboardClientProps {
+  categories: CategoryMeta[];
+  initialProducts: Product[];
+}
+
+type AdminTab = "poultry" | "orders" | "catalog";
+
+const ORDER_STATUS_META: Record<
+  OrderStatus,
+  { labelAr: string; badgeClass: string }
+> = {
+  pending_confirmation: {
+    labelAr: "بانتظار التأكيد",
+    badgeClass: "border-accent/50 bg-accent/15 text-ink",
+  },
+  confirmed: {
+    labelAr: "مؤكّد",
+    badgeClass: "border-ink/30 bg-subtle text-ink",
+  },
+  preparing: {
+    labelAr: "قيد التجهيز والتقطيع",
+    badgeClass: "border-oxblood/40 bg-oxblood/10 text-oxblood",
+  },
+  delivered: {
+    labelAr: "تم التوصيل",
+    badgeClass: "border-border-hairline bg-subtle text-ink-muted",
+  },
+};
+
+export function AdminDashboardClient({
+  categories,
+  initialProducts,
+}: AdminDashboardClientProps) {
+  const supabaseEnabled = isSupabaseConfigured();
+
+  const [mounted, setMounted] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("poultry");
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Fast-edit draft states
+  const [poultryDrafts, setPoultryDrafts] = useState<
+    Record<string, { priceText: string; inStock: boolean }>
+  >({});
+  const [catalogPriceDrafts, setCatalogPriceDrafts] = useState<
+    Record<string, string>
+  >({});
+  const [savingPoultry, setSavingPoultry] = useState(false);
+  const [savingProductId, setSavingProductId] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  useEffect(() => {
+    setMounted(true);
+
+    // Verify authenticated session via Supabase Auth OR signed HttpOnly server cookie
+    const checkSession = async () => {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) setAuthenticated(true);
+      } else {
+        try {
+          const res = await fetch("/api/admin/auth", { cache: "no-store" });
+          if (res.ok) {
+            const data = (await res.json()) as { authenticated?: boolean };
+            if (data.authenticated) setAuthenticated(true);
+          }
+        } catch {
+          // Stay locked
+        }
+      }
+    };
+    checkSession();
+  }, []);
+
+  // Load merged products + orders once authenticated
+  useEffect(() => {
+    if (!mounted || !authenticated) return;
+
+    const overrides = readLocalProductOverrides();
+    const merged = applyProductOverrides(initialProducts, overrides);
+    setProducts(merged);
+
+    const pDrafts: Record<string, { priceText: string; inStock: boolean }> = {};
+    const cDrafts: Record<string, string> = {};
+    merged.forEach((p) => {
+      cDrafts[p.id] = p.priceEgp !== null ? String(p.priceEgp) : "";
+      if (p.pricingMode === "daily_market_rate" || p.category === "dairy") {
+        pDrafts[p.id] = {
+          priceText: p.priceEgp !== null ? String(p.priceEgp) : "",
+          inStock: p.inStock,
+        };
+      }
+    });
+    setPoultryDrafts(pDrafts);
+    setCatalogPriceDrafts(cDrafts);
+
+    getOrders().then(setOrders);
+  }, [mounted, authenticated, initialProducts]);
+
+  const poultryProducts = useMemo(
+    () =>
+      products.filter(
+        (p) => p.category === "dairy" && p.pricingMode === "daily_market_rate"
+      ),
+    [products]
+  );
+
+  const filteredCatalog = useMemo(() => {
+    const q = catalogQuery.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.nameAr.toLowerCase().includes(q) ||
+        (p.nameEn && p.nameEn.toLowerCase().includes(q))
+    );
+  }, [products, catalogQuery]);
+
+  const categoryTitleMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.titleAr])),
+    [categories]
+  );
+
+  const totalRevenueEgp = useMemo(
+    () => orders.reduce((sum, o) => sum + o.totalEgp, 0),
+    [orders]
+  );
+
+  const inStockCount = useMemo(
+    () => products.filter((p) => p.inStock).length,
+    [products]
+  );
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthLoading(true);
+
+    try {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          setAuthError("بيانات الدخول غير صحيحة. تأكد من البريد وكلمة المرور.");
+          return;
+        }
+        setAuthenticated(true);
+      } else {
+        const res = await fetch("/api/admin/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          setAuthError(data.error || "بيانات الدخول غير صحيحة.");
+          return;
+        }
+        setPassword("");
+        setAuthenticated(true);
+      }
+    } catch {
+      setAuthError("تعذّر التحقق من بيانات الدخول حالياً.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    } else {
+      await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => {});
+    }
+    setAuthenticated(false);
+  };
+
+  const handleSavePoultryBoard = async () => {
+    setSavingPoultry(true);
+    try {
+      const updates = poultryProducts.map((p) => {
+        const draft = poultryDrafts[p.id];
+        const parsed =
+          draft && draft.priceText.trim() !== ""
+            ? Number(draft.priceText.trim())
+            : null;
+        return {
+          id: p.id,
+          priceEgp:
+            parsed !== null && !Number.isNaN(parsed) && parsed > 0
+              ? Math.round(parsed)
+              : null,
+          inStock: draft ? draft.inStock : p.inStock,
+        };
+      });
+
+      const result = await updateDailyPoultryBoard(updates);
+      const refreshed = applyProductOverrides(
+        initialProducts,
+        readLocalProductOverrides()
+      );
+      setProducts(refreshed);
+      showToast(
+        result.mode === "supabase"
+          ? `تم تحديث أسعار الـ ${result.count} أصناف دواجن على Supabase فوراً`
+          : `تم تحديث بورصة الدواجن (${result.count} أصناف) وتفعيلها فوراً في المتجر`
+      );
+    } finally {
+      setSavingPoultry(false);
+    }
+  };
+
+  const handleSaveCatalogItem = async (product: Product, nextInStock?: boolean) => {
+    setSavingProductId(product.id);
+    try {
+      const rawText = catalogPriceDrafts[product.id] ?? "";
+      const parsed = rawText.trim() === "" ? null : Number(rawText.trim());
+      const validPrice =
+        parsed !== null && !Number.isNaN(parsed) && parsed > 0
+          ? Math.round(parsed)
+          : null;
+      const finalStock =
+        typeof nextInStock === "boolean" ? nextInStock : product.inStock;
+
+      await updateProductPriceAndStock(product.id, validPrice, finalStock);
+      const refreshed = applyProductOverrides(
+        initialProducts,
+        readLocalProductOverrides()
+      );
+      setProducts(refreshed);
+      showToast(`تم حفظ تحديث "${product.nameAr}" بنجاح`);
+    } finally {
+      setSavingProductId(null);
+    }
+  };
+
+  const handleStatusChange = async (orderNumber: string, status: OrderStatus) => {
+    await updateOrderStatus(orderNumber, status);
+    setOrders((prev) =>
+      prev.map((o) => (o.orderNumber === orderNumber ? { ...o, status } : o))
+    );
+    showToast(`تم تحديث حالة الطلب ${orderNumber}`);
+  };
+
+  if (!mounted) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-20 text-center text-sm text-ink-muted">
+        جارٍ تحميل لوحة الإدارة...
+      </div>
+    );
+  }
+
+  // Protected Login Gate
+  if (!authenticated) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 sm:px-6 sm:py-24">
+        <div className="rounded-card border border-border-hairline bg-surface p-7 sm:p-9">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border-hairline bg-subtle text-accent">
+              <Lock className="h-5 w-5" />
+            </div>
+            <p className="mt-4 text-xs font-semibold tracking-wider text-accent">
+              إدارة المزرعة السعيدة — HAPPY FARM
+            </p>
+            <h1 className="mt-1 font-serif text-2xl font-bold text-ink">
+              تسجيل الدخول للوحة التحكم
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+              {supabaseEnabled
+                ? "مرتبط بـ Supabase Auth — أدخل حساب المدير المعتمد."
+                : "منطقة محمية خاصة بإدارة المزرعة السعيدة. أدخل رمز الدخول المعتمد."}
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            {supabaseEnabled && (
+              <div>
+                <label
+                  htmlFor="admin-email"
+                  className="block text-xs font-semibold text-ink-secondary"
+                >
+                  البريد الإلكتروني للمدير
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  dir="ltr"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@happyfarm.eg"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-border-hairline bg-canvas px-4 text-sm text-ink focus:border-accent focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold text-ink-secondary"
+              >
+                كلمة المرور
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="mt-1.5 h-11 w-full rounded-xl border border-border-hairline bg-canvas px-4 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            {authError && (
+              <p className="rounded-xl border border-oxblood/40 bg-oxblood/10 px-3.5 py-2.5 text-xs font-medium text-oxblood">
+                {authError}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={authLoading}
+              className="w-full"
+            >
+              {authLoading ? "جارٍ التحقق..." : "دخول لوحة الإدارة"}
+            </Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-accent bg-ink px-5 py-2.5 text-xs font-semibold text-canvas shadow-xl"
+        >
+          <Check className="h-4 w-4 text-accent" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Top Admin Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-6 sm:flex-row sm:items-end">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-subtle px-3 py-1 text-[11px] font-semibold text-ink">
+              <Database className="h-3.5 w-3.5 text-accent" />
+              <span>
+                {supabaseEnabled
+                  ? "متصل بقاعدة بيانات Supabase"
+                  : "وضع المعاينة المحلية (جاهز لربط Supabase)"}
+              </span>
+            </span>
+          </div>
+          <h1 className="mt-3 font-serif text-3xl font-bold text-ink sm:text-4xl">
+            لوحة إدارة المزرعة السعيدة
+          </h1>
+          <p className="mt-1 text-sm text-ink-secondary">
+            حدّث بورصة الدواجن في 10 ثوانٍ، راقب الطلبات الواردة، وتابع أسعار
+            الـ 38 صنفاً من مكان واحد.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button href="/shop" variant="outline" size="sm">
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>عرض المتجر</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleLogout}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>تسجيل الخروج</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-card border border-border-hairline bg-surface p-5">
+          <p className="text-xs text-ink-muted">الطلبات المسجّلة</p>
+          <p className="tabular-price mt-1 font-serif text-3xl font-bold text-ink">
+            {orders.length}
+          </p>
+        </div>
+        <div className="rounded-card border border-border-hairline bg-surface p-5">
+          <p className="text-xs text-ink-muted">إجمالي قيمة الطلبات</p>
+          <p className="tabular-price mt-1 font-serif text-3xl font-bold text-ink">
+            {formatEGP(totalRevenueEgp)}
+          </p>
+        </div>
+        <div className="rounded-card border border-border-hairline bg-surface p-5">
+          <p className="text-xs text-ink-muted">الأصناف المتوفرة حالياً</p>
+          <p className="tabular-price mt-1 font-serif text-3xl font-bold text-ink">
+            {inStockCount} / {products.length}
+          </p>
+        </div>
+      </div>
+
+      {/* Executive Navigation Tabs */}
+      <div
+        role="tablist"
+        aria-label="أقسام لوحة الإدارة"
+        className="mt-8 flex flex-wrap gap-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "poultry"}
+          onClick={() => setActiveTab("poultry")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
+            activeTab === "poultry"
+              ? "border-accent bg-accent text-accent-foreground"
+              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>بورصة الدواجن اليومية (5 أصناف)</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "orders"}
+          onClick={() => setActiveTab("orders")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
+            activeTab === "orders"
+              ? "border-accent bg-accent text-accent-foreground"
+              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+          }`}
+        >
+          <ShoppingBag className="h-4 w-4" />
+          <span>الطلبات الواردة ({orders.length})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "catalog"}
+          onClick={() => setActiveTab("catalog")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
+            activeTab === "catalog"
+              ? "border-accent bg-accent text-accent-foreground"
+              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+          }`}
+        >
+          <Package className="h-4 w-4" />
+          <span>إدارة الكتالوج والأسعار ({products.length})</span>
+        </button>
+      </div>
+
+      {/* TAB 1: 10-Second Daily Poultry Board */}
+      {activeTab === "poultry" && (
+        <section className="mt-8 rounded-card border border-border-hairline bg-surface p-6 sm:p-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-5 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-xs font-semibold text-accent">
+                تحديث صباحي في 10 ثوانٍ
+              </p>
+              <h2 className="mt-1 font-serif text-2xl font-bold text-ink">
+                لوحة أسعار الدواجن الطازجة اليوم
+              </h2>
+              <p className="mt-1 text-xs text-ink-secondary">
+                أدخل سعر الكيلو لكل صنف (أو اتركه فارغاً ليظهر في المتجر كـ
+                &quot;حسب سعر بورصة اليوم&quot;).
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="lg"
+              disabled={savingPoultry}
+              onClick={handleSavePoultryBoard}
+            >
+              <Save className="h-4 w-4" />
+              <span>
+                {savingPoultry
+                  ? "جارٍ الحفظ..."
+                  : "حفظ ونشر أسعار الدواجن الآن"}
+              </span>
+            </Button>
+          </div>
+
+          <div className="mt-6 divide-y divide-border-hairline">
+            {poultryProducts.map((item) => {
+              const draft = poultryDrafts[item.id] ?? {
+                priceText: item.priceEgp !== null ? String(item.priceEgp) : "",
+                inStock: item.inStock,
+              };
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="text-base font-bold text-ink">{item.nameAr}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {item.shortDescAr}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        step={1}
+                        dir="ltr"
+                        aria-label={`سعر ${item.nameAr}`}
+                        value={draft.priceText}
+                        onChange={(e) =>
+                          setPoultryDrafts((prev) => ({
+                            ...prev,
+                            [item.id]: { ...draft, priceText: e.target.value },
+                          }))
+                        }
+                        placeholder="سعر اليوم"
+                        className="tabular-price h-11 w-32 rounded-xl border border-border-hairline bg-canvas px-3 text-center text-sm font-bold text-ink placeholder:text-xs placeholder:font-normal placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                      />
+                      <span className="text-xs text-ink-muted">ج.م / كجم</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPoultryDrafts((prev) => ({
+                          ...prev,
+                          [item.id]: { ...draft, inStock: !draft.inStock },
+                        }))
+                      }
+                      className={`h-10 rounded-full border px-4 text-xs font-semibold transition-colors ${
+                        draft.inStock
+                          ? "border-accent/50 bg-accent/15 text-ink"
+                          : "border-border-hairline bg-subtle text-ink-muted"
+                      }`}
+                    >
+                      {draft.inStock ? "متوفر اليوم" : "غير متوفر"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-hairline pt-5">
+            <Link
+              href="/shop?category=dairy"
+              className="text-xs font-semibold text-accent underline underline-offset-4"
+            >
+              معاينة قسم الدواجن في المتجر الآن ←
+            </Link>
+            <Button
+              type="button"
+              size="md"
+              disabled={savingPoultry}
+              onClick={handleSavePoultryBoard}
+            >
+              <Save className="h-4 w-4" />
+              <span>حفظ أسعار البورصة</span>
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {/* TAB 2: Orders Management */}
+      {activeTab === "orders" && (
+        <section className="mt-8 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-2xl font-bold text-ink">
+              الطلبات الواردة ({orders.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => getOrders().then(setOrders)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 py-2 text-xs font-semibold text-ink hover:border-ink/40"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>تحديث</span>
+            </button>
+          </div>
+
+          {orders.map((order) => {
+            const statusInfo = ORDER_STATUS_META[order.status];
+            const customerPhoneIntl = order.phone.startsWith("0")
+              ? `2${order.phone}`
+              : order.phone;
+            const replyWa = buildWhatsAppUrl(
+              `أهلاً أستاذ ${order.customerName}، معك فريق المزرعة السعيدة (HAPPY FARM) بخصوص طلبك رقم ${order.orderNumber} بإجمالي ${formatEGP(
+                order.totalEgp
+              )}.`,
+              customerPhoneIntl
+            );
+
+            return (
+              <article
+                key={order.orderNumber}
+                className="rounded-card border border-border-hairline bg-surface p-6"
+              >
+                <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-4 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="tabular-price font-serif text-lg font-bold text-ink">
+                        {order.orderNumber}
+                      </span>
+                      <span
+                        className={`rounded-full border px-3 py-0.5 text-[11px] font-semibold ${statusInfo.badgeClass}`}
+                      >
+                        {statusInfo.labelAr}
+                      </span>
+                      <span className="rounded-full border border-border-hairline bg-subtle px-3 py-0.5 text-[11px] font-medium text-ink-secondary">
+                        {order.paymentLabelAr}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-semibold text-ink">
+                      {order.customerName} ·{" "}
+                      <span className="tabular-price" dir="ltr">
+                        {order.phone}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {order.zoneNameAr} — {order.address}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-secondary">
+                      العنوان: {order.address}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <select
+                      aria-label={`تغيير حالة الطلب ${order.orderNumber}`}
+                      value={order.status}
+                      onChange={(e) =>
+                        handleStatusChange(
+                          order.orderNumber,
+                          e.target.value as OrderStatus
+                        )
+                      }
+                      className="h-10 rounded-full border border-border-hairline bg-canvas px-4 text-xs font-semibold text-ink focus:border-accent focus:outline-none"
+                    >
+                      <option value="pending_confirmation">بانتظار التأكيد</option>
+                      <option value="confirmed">مؤكّد</option>
+                      <option value="preparing">قيد التجهيز والتقطيع</option>
+                      <option value="delivered">تم التوصيل</option>
+                    </select>
+
+                    <Button
+                      href={replyWa}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="outline"
+                      size="sm"
+                    >
+                      واتساب العميل
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Order Items */}
+                <div className="mt-4 space-y-2 text-xs">
+                  {order.items.map((item, idx) => (
+                    <div
+                      key={`${order.orderNumber}-${idx}`}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <span className="text-ink-secondary">
+                        <strong className="text-ink">{item.nameAr}</strong> (
+                        {item.variantSummaryAr}) × {item.quantity}
+                      </span>
+                      <span className="tabular-price font-semibold text-ink">
+                        {item.unitPriceEgp !== null
+                          ? formatEGP(item.unitPriceEgp * item.quantity)
+                          : "بسعر اليوم"}
+                      </span>
+                    </div>
+                  ))}
+                  {order.notes && (
+                    <p className="pt-1 text-xs text-oxblood">
+                      ملاحظة العميل: {order.notes}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-border-hairline pt-3">
+                  <span className="text-xs text-ink-muted">
+                    الشحن:{" "}
+                    {order.deliveryFeeEgp === 0
+                      ? "مجاني"
+                      : formatEGP(order.deliveryFeeEgp)}
+                  </span>
+                  <span className="tabular-price font-serif text-xl font-bold text-ink">
+                    الإجمالي: {formatEGP(order.totalEgp)}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {/* TAB 3: Full 38-Item Catalog Price & Stock Manager */}
+      {activeTab === "catalog" && (
+        <section className="mt-8 rounded-card border border-border-hairline bg-surface p-6">
+          <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-serif text-2xl font-bold text-ink">
+                أسعار وتوفر الكتالوج الكامل ({products.length} صنفاً)
+              </h2>
+              <p className="mt-1 text-xs text-ink-secondary">
+                عدّل أي سعر أو أوقف صنفاً مؤقتاً وسينعكس التحديث على المتجر
+                فوراً.
+              </p>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <input
+                type="search"
+                value={catalogQuery}
+                onChange={(e) => setCatalogQuery(e.target.value)}
+                placeholder="ابحث باسم الصنف..."
+                className="h-10 w-full rounded-full border border-border-hairline bg-canvas pr-10 pl-4 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 divide-y divide-border-hairline">
+            {filteredCatalog.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <span className="text-[11px] font-semibold text-accent">
+                    {categoryTitleMap.get(item.category)}
+                  </span>
+                  <p className="text-sm font-bold text-ink">{item.nameAr}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <input
+                    type="number"
+                    min={0}
+                    dir="ltr"
+                    aria-label={`تعديل سعر ${item.nameAr}`}
+                    value={catalogPriceDrafts[item.id] ?? ""}
+                    onChange={(e) =>
+                      setCatalogPriceDrafts((prev) => ({
+                        ...prev,
+                        [item.id]: e.target.value,
+                      }))
+                    }
+                    placeholder="سعر اليوم"
+                    className="tabular-price h-9 w-24 rounded-xl border border-border-hairline bg-canvas px-2.5 text-center text-xs font-bold text-ink focus:border-accent focus:outline-none"
+                  />
+                  <span className="text-[11px] text-ink-muted">
+                    ج.م / {item.unitLabelAr}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSaveCatalogItem(item, !item.inStock)}
+                    className={`h-9 rounded-full border px-3 text-[11px] font-semibold transition-colors ${
+                      item.inStock
+                        ? "border-accent/50 bg-accent/15 text-ink"
+                        : "border-border-hairline bg-subtle text-ink-muted"
+                    }`}
+                  >
+                    {item.inStock ? "متوفر" : "نفذت الكمية"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={savingProductId === item.id}
+                    onClick={() => handleSaveCatalogItem(item)}
+                    className="inline-flex h-9 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-semibold text-canvas transition-opacity hover:opacity-90"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>
+                      {savingProductId === item.id ? "..." : "حفظ"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
