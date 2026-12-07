@@ -101,3 +101,7 @@ under *Settings → Environment Variables (Production)*.
 ## 📄 License
 
 Proprietary — © 2026 HAPPY FARM. All rights reserved.
+
+---
+
+_آخر تحديث: 7 ديسمبر 2026_
