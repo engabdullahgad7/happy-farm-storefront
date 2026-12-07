@@ -327,6 +327,13 @@
 html,
 body {
   max-width: 100%;
+}
+
+/* Horizontal clipping lives on <body> only: clipping the root element silently
+   turns the document into a clip container, which detaches `position: sticky`
+   (the header stopped following the page as soon as the mobile menu locked
+   scrolling). */
+body {
   overflow-x: clip;
 }
 

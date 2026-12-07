@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Check, Languages, Menu, ShoppingBag, X } from "lucide-react";
@@ -17,6 +17,11 @@ export function Navbar() {
   const isEn = useIsEnglish();
   const t = isEn ? D.en : D.ar;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  // The mobile panel is rendered outside <header> (a sticky + backdrop-blurred
+  // ancestor would trap a fixed overlay), so its top edge is measured from the
+  // navigation bar itself and kept in sync while the page moves.
+  const [panelTop, setPanelTop] = useState(72);
   const [mounted, setMounted] = useState(false);
   const [cartPulse, setCartPulse] = useState(false);
   const items = useCartStore((s) => s.items);
@@ -106,6 +111,46 @@ export function Navbar() {
   }, [mobileOpen]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const measure = () => {
+      const rect = barRef.current?.getBoundingClientRect();
+      if (rect) setPanelTop(Math.max(0, Math.round(rect.bottom)));
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const firstLink = document.querySelector<HTMLElement>(
+      "#mobile-nav-panel a, #mobile-nav-panel button",
+    );
+    firstLink?.focus({ preventScroll: true });
+  }, [mobileOpen]);
+
+  const toggleMobileMenu = () => {
+    if (!mobileOpen) {
+      const rect = barRef.current?.getBoundingClientRect();
+      if (rect) setPanelTop(Math.max(0, Math.round(rect.bottom)));
+    }
+    setMobileOpen((prev) => !prev);
+  };
+
+  useEffect(() => {
     if (!lastAdded) return;
     setCartPulse(true);
     const timer = window.setTimeout(() => setCartPulse(false), 1600);
@@ -130,8 +175,12 @@ export function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-hairline bg-canvas/95 backdrop-blur-md">
-      <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+    <>
+      <header className="sticky top-0 z-40 border-b border-border-hairline bg-canvas/95 backdrop-blur-md">
+      <div
+        ref={barRef}
+        className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-2 px-4 sm:px-6"
+      >
         <Link
           href={link("/")}
           className="flex shrink-0 items-center gap-2 focus:outline-none"
@@ -247,8 +296,9 @@ export function Navbar() {
           </button>
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={toggleMobileMenu}
             aria-expanded={mobileOpen}
+            aria-controls={mobileOpen ? "mobile-nav-panel" : undefined}
             aria-label={
               mobileOpen
                 ? isEn ? "Close menu" : "إغلاق القائمة"
@@ -276,8 +326,28 @@ export function Navbar() {
         </div>
       )}
 
+      </header>
+
       {mobileOpen && (
-        <div className="border-t border-border-hairline bg-canvas px-4 pb-6 pt-4 lg:hidden">
+        <>
+          <div
+            className="fixed inset-x-0 bottom-0 z-40 bg-black/45 lg:hidden"
+            style={{ top: panelTop }}
+            aria-hidden="true"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div
+            className="fixed inset-x-0 z-[45] lg:hidden"
+            style={{ top: panelTop }}
+            id="mobile-nav-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={isEn ? "Mobile navigation" : "التنقل على الهاتف"}
+          >
+            <div
+              className="overflow-y-auto border-t border-border-hairline bg-canvas px-4 pb-6 pt-4 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)]"
+              style={{ maxHeight: `calc(100dvh - ${panelTop}px)` }}
+            >
           <nav
             className="flex flex-col gap-1"
             aria-label={isEn ? "Mobile navigation" : "التنقل على الهاتف"}
@@ -318,8 +388,10 @@ export function Navbar() {
             </Button>
             <LanguageSwitch full />
           </div>
-        </div>
+            </div>
+          </div>
+        </>
       )}
-    </header>
+    </>
   );
 }
