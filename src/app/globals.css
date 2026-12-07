@@ -351,13 +351,14 @@ select:-webkit-autofill {
 }
 .hf-autofill {}
 
-/* Always-on cart rail: keep the footer clear of the fixed bar on every screen */
+/* Always-on cart rail: reserve exactly as much space as the bar occupies.
+   The bar publishes its own height in --cart-bar-h (see MobileCartBar). */
 .pb-cartbar {
-  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--cart-bar-h, 92px) + env(safe-area-inset-bottom));
 }
 @media (min-width: 1024px) {
   /* Desktop keeps the same always-on rail, so the footer stays clear too */
   .pb-cartbar {
-    padding-bottom: 112px;
+    padding-bottom: calc(var(--cart-bar-h, 100px) + 8px);
   }
 }

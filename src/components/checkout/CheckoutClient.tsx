@@ -11,7 +11,6 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
 import {
   DELIVERY_ZONES,
@@ -25,12 +24,10 @@ import {
   submitOrder,
 } from "@/services/orders";
 import { buildWhatsAppUrl, formatEGP } from "@/lib/format";
-import { getSmartRecommendations } from "@/lib/recommendations";
 import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
 import { useIsEnglish } from "@/lib/i18n";
 import { lineItemName } from "@/data/i18n/productNames.en";
-import { localizeProduct } from "@/lib/locale";
 import { PAYMENT_METHODS_EN } from "@/data/site";
 import { InvoiceReceiptCard } from "@/components/checkout/InvoiceReceiptCard";
 import { LocationMapPicker } from "@/components/checkout/LocationMapPicker";
@@ -53,7 +50,6 @@ export function CheckoutClient() {
   const base = isEn ? "/en" : "";
   const [mounted, setMounted] = useState(false);
   const items = useCartStore((s) => s.items);
-  const addItem = useCartStore((s) => s.addItem);
   const clearCart = useCartStore((s) => s.clearCart);
 
   const [customerName, setCustomerName] = useState("");
@@ -352,7 +348,7 @@ export function CheckoutClient() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-6xl px-3 pb-40 pt-5 sm:pb-24 sm:px-6 sm:pt-12">
       <div className="mb-4 sm:mb-8">
         <p className="text-[11px] font-semibold tracking-wider text-accent sm:text-xs">
           {isEn ? "Checkout — chilled delivery" : "إتمام الطلب — توصيل مبرد"}
@@ -594,6 +590,45 @@ export function CheckoutClient() {
             )}
 
           </section>
+
+          {/* Confirm action: placed at the end of the flow, after the map and the
+              payment choice, so nothing has to be scrolled back up. On phones it
+              stays docked above the bottom edge (the header sits on top of it). */}
+          <section
+            id="checkout-confirm"
+            className="fixed inset-x-0 bottom-0 z-20 border-t border-border-hairline bg-canvas px-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-12px_32px_rgba(0,0,0,0.18)] backdrop-blur-md sm:static sm:z-auto sm:rounded-card sm:border sm:bg-surface sm:p-5 sm:shadow-none sm:backdrop-blur-none"
+          >
+            {errorMsg && (
+              <p
+                role="alert"
+                className="mb-2 rounded-xl border border-oxblood/40 bg-oxblood/10 px-3 py-2 text-[11.5px] font-semibold text-oxblood sm:mb-3 sm:text-xs"
+              >
+                {errorMsg}
+              </p>
+            )}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting}
+              className="w-full"
+            >
+              {submitting
+                ? isEn
+                  ? "Confirming your order…"
+                  : "جارٍ تأكيد الطلب..."
+                : isEn
+                  ? "Confirm order & create invoice"
+                  : "تأكيد الطلب وإنشاء الفاتورة"}
+            </Button>
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[10.5px] text-ink-muted sm:mt-3 sm:text-[11px]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-accent" />
+              <span>
+                {isEn
+                  ? "Cash on delivery with no prepayment, InstaPay or e-wallet."
+                  : "الدفع عند الاستلام بدون دفع مسبق، أو إنستا باي، أو محفظة."}
+              </span>
+            </p>
+          </section>
         </div>
 
         {/* Sticky Order Summary Sidebar */}
@@ -647,101 +682,6 @@ export function CheckoutClient() {
               ))}
             </div>
 
-            {/* Smart Last-Chance Impulse Add-On Strip */}
-            {(() => {
-              const checkoutUpsells = getSmartRecommendations(
-                items,
-                summary.remainingForFreeShippingEgp,
-                2
-              );
-              if (checkoutUpsells.length === 0) return null;
-              return (
-                <div className="mt-4 hidden rounded-2xl border border-accent/30 bg-subtle/60 p-3.5 sm:block">
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-accent" />
-                    <p className="text-xs font-bold text-ink">
-                      {summary.remainingForFreeShippingEgp > 0
-                        ? isEn
-                          ? `${formatEGP(summary.remainingForFreeShippingEgp, "en")} left for free delivery — add in one tap:`
-                          : `متبقي ${formatEGP(summary.remainingForFreeShippingEgp)} للتوصيل المجاني — أضف بضغطة:`
-                        : isEn
-                          ? "One last touch to complete your table, with no extra shipping:"
-                          : "لمسة أخيرة تكمّل سفرتك بدون أي شحن إضافي:"}
-                    </p>
-                  </div>
-                  <div className="mt-2.5 space-y-2">
-                    {checkoutUpsells.map((rawRec) => {
-                      const rec = {
-                        ...rawRec,
-                        product: localizeProduct(
-                          rawRec.product,
-                          isEn ? "en" : "ar"
-                        ),
-                      };
-                      return (
-                      <div
-                        key={rec.uid}
-                        className="flex items-center justify-between gap-2.5 rounded-xl border border-border-hairline bg-surface p-2"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          {rec.imageSrc && (
-                            <img
-                              src={rec.imageSrc}
-                              alt={rec.product.nameAr}
-                              className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-ink">
-                              {rec.product.nameAr}
-                            </p>
-                            <p className="truncate text-[10px] text-ink-muted">
-                              {rec.reasonAr}
-                            </p>
-                            <p className="tabular-price text-[11px] font-bold text-accent">
-                              {rec.unitPriceEgp !== null
-                                ? formatEGP(rec.unitPriceEgp, isEn ? "en" : "ar")
-                                : isEn
-                                  ? "Market rate"
-                                  : "بسعر اليوم"}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            addItem(
-                              {
-                                uid: rec.uid,
-                                kind: "product",
-                                refId: rec.product.id,
-                                slug: rec.product.slug,
-                                nameAr: isEn
-                                  ? rec.product.nameAr
-                                  : rawRec.product.nameAr,
-                                variantSummaryAr: rec.variantSummaryAr,
-                                unitPriceEgp: rec.unitPriceEgp,
-                                isMarketRate:
-                                  rec.product.pricingMode ===
-                                  "daily_market_rate",
-                              },
-                              1,
-                              { openDrawer: false }
-                            )
-                          }
-                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 text-[11px] font-bold text-accent-foreground transition-transform active:scale-95"
-                        >
-                          <Plus className="h-3 w-3" />
-                          <span>{isEn ? "Add" : "أضف"}</span>
-                        </button>
-                      </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
             <div className="mt-4 space-y-2 border-t border-border-hairline pt-4 text-sm">
               <div className="flex justify-between text-ink-secondary">
                 <span>{isEn ? "Subtotal" : "المجموع الفرعي"}</span>
@@ -773,38 +713,6 @@ export function CheckoutClient() {
               </div>
             </div>
 
-            {errorMsg && (
-              <p
-                role="alert"
-                className="mt-4 rounded-xl border border-oxblood/40 bg-oxblood/10 px-4 py-3 text-xs font-semibold text-oxblood"
-              >
-                {errorMsg}
-              </p>
-            )}
-
-            <Button
-              type="submit"
-              size="lg"
-              disabled={submitting}
-              className="mt-6 w-full"
-            >
-              {submitting
-                ? isEn
-                  ? "Confirming your order…"
-                  : "جارٍ تأكيد الطلب..."
-                : isEn
-                  ? "Confirm order & create invoice"
-                  : "تأكيد الطلب وإنشاء الفاتورة"}
-            </Button>
-
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
-              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
-              <span>
-                {isEn
-                  ? "Flexible payment: cash on delivery with no prepayment, InstaPay or e-wallet."
-                  : "خيارات دفع مرنة: عند الاستلام بدون دفع مسبق، أو إنستا باي، أو محفظة."}
-              </span>
-            </p>
           </div>
         </aside>
       </form>

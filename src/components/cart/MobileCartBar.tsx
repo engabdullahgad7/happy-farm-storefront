@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ShoppingBag, Truck } from "lucide-react";
 import { computeCartSummary, useCartStore } from "@/store/cart";
@@ -18,10 +18,32 @@ export function MobileCartBar() {
   const items = useCartStore((s) => s.items);
   const isDrawerOpen = useCartStore((s) => s.isDrawerOpen);
   const openDrawer = useCartStore((s) => s.openDrawer);
+  const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Publish the real bar height so page padding can follow it (no clipped footer,
+  // no dead gap on the checkout screen where the bar is hidden).
+  useEffect(() => {
+    const node = barRef.current;
+    const root = document.documentElement;
+    if (!node) {
+      root.style.removeProperty("--cart-bar-h");
+      return;
+    }
+    const publish = () => {
+      root.style.setProperty("--cart-bar-h", `${Math.round(node.getBoundingClientRect().height)}px`);
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cart-bar-h");
+    };
+  });
 
   if (!mounted || isDrawerOpen) return null;
   const bare = pathname?.replace(/^\/en(?=\/|$)/, "") || "/";
@@ -34,32 +56,24 @@ export function MobileCartBar() {
 
   return (
     <div
+      ref={barRef}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border-hairline bg-canvas px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-12px_32px_rgba(0,0,0,0.2)] backdrop-blur-md"
       data-cart-bar
     >
       <div className="mx-auto w-full max-w-6xl">
-      {/* Mini Live Free-Shipping Progress Cue */}
-      <div className="mb-2 flex items-center justify-between gap-2 px-1 text-[10.5px]">
-        <span className="inline-flex items-center gap-1 font-semibold text-ink">
+      {/* One quiet delivery line; the cart drawer carries the progress bar. */}
+      <p className="mb-2 flex items-center justify-between gap-2 px-1 text-[10.5px] font-semibold text-ink">
+        <span className="inline-flex items-center gap-1">
           <Truck className="h-3 w-3 text-accent" />
           {summary.qualifiesFreeShipping
             ? isEn
               ? "Free chilled delivery unlocked"
-              : "مبروك! التوصيل المبرد مجاني بالكامل"
+              : "التوصيل المبرد مجاني بالكامل"
             : isEn
               ? `${formatEGP(summary.remainingForFreeShippingEgp, locale)} to free chilled delivery`
               : `متبقي ${formatEGP(summary.remainingForFreeShippingEgp, locale)} للتوصيل المبرد المجاني`}
         </span>
-        <span className="tabular-price font-bold text-accent">
-          {summary.freeShippingProgressPct}%
-        </span>
-      </div>
-      <div className="mb-2.5 h-1 w-full overflow-hidden rounded-full bg-border-hairline">
-        <div
-          className="h-full rounded-full bg-accent transition-all duration-300"
-          style={{ width: `${summary.freeShippingProgressPct}%` }}
-        />
-      </div>
+      </p>
 
       <button
         type="button"
