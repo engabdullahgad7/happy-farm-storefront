@@ -73,6 +73,7 @@ const STORE_JSON_LD = {
     `+2${SITE_CONFIG.phones.secondaryDisplay}`,
   ],
   priceRange: "EGP 120 - 19,500",
+  sameAs: [SITE_CONFIG.social.facebookUrl],
   areaServed: {
     "@type": "Country",
     name: "Egypt",

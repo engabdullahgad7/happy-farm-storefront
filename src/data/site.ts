@@ -26,6 +26,10 @@ export const SITE_CONFIG = {
       process.env.NEXT_PUBLIC_WHATSAPP_TRANSFER || "201153079081",
     recipientNameAr: "المزرعة السعيدة — HAPPY FARM",
   },
+  social: {
+    facebookPage: "ElmazraElsaeida",
+    facebookUrl: "https://www.facebook.com/ElmazraElsaeida",
+  },
   freeShippingThresholdEgp: 2000,
   vipDepositThresholdEgp: 5000,
 } as const;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Banknote,
   ChevronLeft,
+  Facebook,
   MessageCircle,
   Phone,
   ShieldCheck,
@@ -162,15 +163,31 @@ export function Footer() {
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
                   {isEn ? "Order & enquiries" : "للحجز والاستفسار الفوري"}
                 </p>
-                <a
-                  href={`https://wa.me/${SITE_CONFIG.phones.primaryWhatsApp}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent/35 bg-accent/5 px-2.5 py-1 text-[10.5px] font-bold text-accent transition-colors hover:bg-accent/12"
-                >
-                  <MessageCircle className="h-3 w-3" />
-                  {isEn ? "WhatsApp" : "واتساب"}
-                </a>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <a
+                    href={`https://wa.me/${SITE_CONFIG.phones.primaryWhatsApp}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent/35 bg-accent/5 px-2.5 py-1 text-[10.5px] font-bold text-accent transition-colors hover:bg-accent/12"
+                  >
+                    <MessageCircle className="h-3 w-3" />
+                    {isEn ? "WhatsApp" : "واتساب"}
+                  </a>
+                  <a
+                    href={SITE_CONFIG.social.facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={
+                      isEn
+                        ? "Happy Farm on Facebook"
+                        : `صفحة ${SITE_CONFIG.brandNameAr} على فيسبوك`
+                    }
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-hairline bg-subtle px-2.5 py-1 text-[10.5px] font-bold text-ink-secondary transition-colors hover:border-accent/45 hover:text-accent"
+                  >
+                    <Facebook className="h-3 w-3" />
+                    {isEn ? "Facebook" : "فيسبوك"}
+                  </a>
+                </div>
               </div>
 
               <ul className="mt-3 space-y-1">
@@ -242,6 +259,23 @@ export function Footer() {
         </div>
 
         {/* ── Engineering signature ────────────────────────────────── */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn}`,
+              url: process.env.NEXT_PUBLIC_SITE_URL || "https://happy-farm-storefront.vercel.app",
+              telephone: [
+                `+2${SITE_CONFIG.phones.primaryDisplay}`,
+                `+2${SITE_CONFIG.phones.secondaryDisplay}`,
+              ],
+              sameAs: [SITE_CONFIG.social.facebookUrl],
+            }),
+          }}
+        />
+
         <div className="mt-5 border-t border-border-hairline/60 pt-4 text-center">
           <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10.5px] font-medium leading-relaxed tracking-[0.12em] text-ink-muted/85">
             {isEn ? (
