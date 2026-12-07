@@ -128,12 +128,17 @@ export function LocationMapPicker({ value, onChange, isEn }: LocationMapPickerPr
         setLocating(false);
         onChange({ lat: pos.coords.latitude, lng: pos.coords.longitude });
       },
-      () => {
+      (failure) => {
         setLocating(false);
+        const denied = failure?.code === 1;
         setError(
           isEn
-            ? "We could not read your location — move the pin on the map manually."
-            : "تعذر تحديد موقعك — حرّك الدبوس على الخريطة بنفسك."
+            ? denied
+              ? "Location sharing is switched off. Turn on location (GPS) for your browser and allow access, then tap again — or move the pin on the map."
+              : "We could not read your location. Make sure location (GPS) is on, then tap again — or move the pin on the map."
+            : denied
+              ? "خدمة الموقع (GPS) مقفولة للمتصفح. فعّلها من إعدادات الموبايل واسمح بالوصول للموقع، وبعدها اضغط تاني — أو حرّك الدبوس على الخريطة."
+              : "تعذر قراءة موقعك. اتأكد إن خدمة الموقع (GPS) شغّالة، واضغط تاني — أو حرّك الدبوس على الخريطة."
         );
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
@@ -142,11 +147,54 @@ export function LocationMapPicker({ value, onChange, isEn }: LocationMapPickerPr
 
   return (
     <div className="sm:col-span-2">
+      {/* Clear, unmissable notice: on the phone the map only works when location
+          (GPS) is enabled, and a shared location is what makes sorting and
+          delivery fast and accurate. */}
+      <div
+        role="note"
+        className="mb-3 rounded-xl border border-accent/45 bg-accent/10 p-3.5"
+      >
+        <p className="flex items-start gap-2 text-[12.5px] font-bold leading-snug text-ink">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          <span>
+            {isEn
+              ? "Important: share your location to get the order right"
+              : "مهم: شارك اللوكيشن عشان طلبك يوصل صح"}
+          </span>
+        </p>
+        <ul className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-ink-secondary">
+          <li className="flex gap-1.5">
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
+            <span>
+              {isEn
+                ? "Turn on location (GPS) on your phone and allow the browser to use it — otherwise the map cannot show where you are."
+                : "فعّل خدمة الموقع (GPS) في الموبايل واسمح للمتصفح يستخدمها — من غيرها الخريطة مش هتعرف مكانك."}
+            </span>
+          </li>
+          <li className="flex gap-1.5">
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
+            <span>
+              {isEn
+                ? "Tap “Use my current location”, or drag the pin exactly onto the delivery door."
+                : "اضغط «استخدم موقعي الحالي»، أو اسحب الدبوس على مكان التسليم بالظبط."}
+            </span>
+          </li>
+          <li className="flex gap-1.5">
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
+            <span>
+              {isEn
+                ? "The location is sent with your order: it speeds up sorting, packing and delivery, and avoids a delayed or mis-routed order."
+                : "اللوكيشن بيتبعت مع طلبك: بيسهّل الفرز والتجهيز والتوزيع، وبيمنع تأخير الطلب أو توصيله لمكان غلط."}
+            </span>
+          </li>
+        </ul>
+      </div>
+
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold text-ink-secondary">
           {isEn
-            ? "Pin the delivery spot on the map (optional)"
-            : "حدّد مكان التوصيل على الخريطة (اختياري)"}
+            ? "Pin the delivery spot on the map (strongly recommended)"
+            : "حدّد مكان التوصيل على الخريطة (موصى به بشدّة)"}
         </span>
         <button
           type="button"
@@ -183,17 +231,17 @@ export function LocationMapPicker({ value, onChange, isEn }: LocationMapPickerPr
               <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" />
               <span>
                 {isEn
-                  ? "Location confirmed — tap the map or drag the pin to adjust."
-                  : "تم تأكيد الموقع — اضغط على الخريطة أو اسحب الدبوس للتعديل."}
+                  ? "Location confirmed — it goes with your order. Tap the map or drag the pin to adjust."
+                  : "تم تأكيد اللوكيشن — بيتبعت مع طلبك. اضغط على الخريطة أو اسحب الدبوس للتعديل."}
               </span>
             </>
           ) : (
             <>
-              <MapPin className="h-3.5 w-3.5 text-accent" />
-              <span>
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-oxblood" />
+              <span className="font-semibold text-ink">
                 {isEn
-                  ? "Optional — tap the map to help the driver, or just write the address above."
-                  : "اختياري — اضغط على الخريطة لتسهيل التوصيل، أو اكتفِ بكتابة العنوان بالأعلى."}
+                  ? "No location shared yet — tap the map or use your current location so the driver reaches you."
+                  : "لسه ما شاركتش اللوكيشن — اضغط على الخريطة أو استخدم موقعك الحالي عشان المندوب يوصلك بسرعة."}
               </span>
             </>
           )}
