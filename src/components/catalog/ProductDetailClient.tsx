@@ -267,60 +267,45 @@ export function ProductDetailClient({
             </Link>
           </div>
 
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Small cards, side by side: one glance, no second hero section */}
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {relatedProducts.map((rel) => {
               const relSrc = resolveMediaSrc(rel.imagePath);
               return (
                 <Link
                   key={rel.id}
                   href={`${base}/shop/${rel.slug}`}
-                  className="liquid-card group flex min-h-[330px] flex-col justify-between"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-border-hairline bg-surface transition-colors hover:border-accent"
                 >
-                  {relSrc ? (
-                    <img
-                      src={relSrc}
-                      alt={rel.nameAr}
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 will-change-transform group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[#191411]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-subtle">
+                    {relSrc ? (
                       <img
-                        src="/images/brand/happy-farm-logo-dark.png"
-                        alt=""
-                        aria-hidden="true"
-                        className="h-10 w-auto opacity-55"
+                        src={relSrc}
+                        alt={rel.nameAr}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.04]"
                       />
-                    </div>
-                  )}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0806]/45 via-transparent to-transparent" />
-                  <div className="relative z-10 p-3">
-                    {rel.badgeAr && (
-                      <span className="rounded-full bg-[#7A1B17] px-2.5 py-1 text-[10px] font-bold text-[#FFF3E6] ring-1 ring-[#FFD8B0]/30 shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
-                        {rel.badgeAr}
-                      </span>
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <img
+                          src="/images/brand/happy-farm-logo-dark.png"
+                          alt=""
+                          aria-hidden="true"
+                          className="h-8 w-auto opacity-55"
+                        />
+                      </div>
                     )}
                   </div>
-
-                  {/* Solid velvet text panel — the words never fight the photo */}
-                  <div className="relative z-10 mt-auto border-t border-[#D8B66C]/45 bg-[#100C08] px-4 pb-3.5 pt-3">
-                    <h3 className="font-serif text-xl font-bold leading-tight text-[#FFFFFF] [text-shadow:0_1px_10px_rgba(0,0,0,0.9)] transition-colors group-hover:text-[#FFE2A8]">
+                  <div className="flex flex-1 flex-col justify-between p-2.5">
+                    <h3 className="line-clamp-1 font-serif text-[13px] font-bold leading-snug text-ink">
                       {rel.nameAr}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed font-medium text-[#DED4C4]">
-                      {rel.shortDescAr}
+                    <p className="tabular-price mt-1 text-[11.5px] font-bold text-accent">
+                      {rel.priceEgp !== null
+                        ? `${formatEGP(rel.priceEgp, locale)} / ${rel.unitLabelAr}`
+                        : t.shopDailyPrice}
                     </p>
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <span className="tabular-price text-[15px] font-bold text-[#FFDC9E] [text-shadow:0_1px_10px_rgba(0,0,0,0.85)]">
-                        {rel.priceEgp !== null
-                          ? `${formatEGP(rel.priceEgp, locale)} / ${rel.unitLabelAr}`
-                          : t.shopDailyPrice}
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D8B66C]/20 px-2.5 py-1 text-[11px] font-bold text-[#FFE2A8] ring-1 ring-[#D8B66C]/55 transition-colors group-hover:bg-[#D8B66C] group-hover:text-[#14100C]">
-                        {isEn ? "Select →" : "اختر ←"}
-                      </span>
-                    </div>
                   </div>
                 </Link>
               );
