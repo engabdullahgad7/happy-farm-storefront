@@ -8,7 +8,7 @@ import { formatEGP } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
 import { useIsEnglish } from "@/lib/i18n";
 import { SECTIONS_EN } from "@/data/i18n/sections.en";
-import { CATEGORY_SUBTITLES_EN, CATEGORY_TITLES_EN } from "@/lib/locale";
+import { CATEGORY_TITLES_EN } from "@/lib/locale";
 
 interface CategoryGatewaysProps {
   categories: CategoryMeta[];
@@ -21,11 +21,11 @@ const CATEGORY_PREVIEW_META: Record<
 > = {
   steaks: {
     imagePath: "/images/categories/cat-steaks.jpg",
-    sampleCutsAr: "فلتو · ريب آي · موزة · مفروم",
+    sampleCutsAr: "فلتو · ريب آي · كبدة · موزة",
   },
   artisan: {
     imagePath: "/images/categories/cat-artisan.jpg",
-    sampleCutsAr: "حواوشي · سجق · كبدة · كوارع",
+    sampleCutsAr: "حواوشي · سجق · كفتة · ممبار",
   },
   dairy: {
     imagePath: "/images/categories/cat-dairy.jpg",

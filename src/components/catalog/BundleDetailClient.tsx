@@ -127,23 +127,6 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
             labelAr={bundle.photoGuideAr}
             fileHint={bundle.imagePath}
           />
-
-          <div className="hidden rounded-card border border-border-hairline bg-surface p-5 lg:block">
-            <p className="text-xs font-semibold text-accent">
-              {isEn ? "Why customers choose it" : "لماذا يختاره عملاؤنا؟"}
-            </p>
-            <ul className="mt-3 space-y-2.5">
-              {bundle.highlightsAr.map((point) => (
-                <li
-                  key={point}
-                  className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-secondary"
-                >
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
 
         {/* Decision Column: Step 1 Tier Cards (with inline Add-to-Cart!) -> Step 2 Exact Contents -> Step 3 Final Price Card */}
@@ -162,13 +145,8 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
           <div className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-ink">
-                {isEn ? "1. Pick a size to preview its contents, or add it straight to the cart" : "1. اختر مقاس الباقة لمعاينة مكوناتها أو أضفه مباشرة للسلة"}
+                {isEn ? "1. Pick a size to see its exact contents" : "1. اختر المقاس تشوف مكوناته بالظبط"}
               </p>
-              {bundle.sizes.length > 1 && (
-                <span className="text-[11px] text-ink-muted">
-                  {isEn ? "Tap a size to preview its contents below" : "اضغط على المقاس لعرض محتوياته أدناه"}
-                </span>
-              )}
             </div>
 
             <div
@@ -179,8 +157,6 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
               {bundle.sizes.map((size, idx) => {
                 const isSelected = idx === selectedIndex;
                 const sizeTotalKg = getSizeTotalKg(size);
-                const qtyInCart = getSizeQtyInCart(size);
-                const isJustAdded = justAddedKey === size.sizeLabelAr;
 
                 return (
                   <div
@@ -237,14 +213,6 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
                         </span>
                       </div>
 
-                      {computeBundleSavings(size).hasMeaningfulSavings && (
-                        <p className="mt-1.5 inline-flex items-center rounded-full bg-emerald-600/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                          {isEn ? "Save" : "وفّر"}{" "}
-                          {formatEGP(computeBundleSavings(size).savingsEgp, locale)}{" "}
-                          {isEn ? "vs. retail" : "عن القطاعي"}
-                        </p>
-                      )}
-
                       <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">
                         {isEn
                           ? BUNDLE_SERVINGS_NOTE_EN[size.servingsNoteAr] ??
@@ -253,40 +221,6 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
                       </p>
                     </div>
 
-                    {/* Direct Inline Add-to-Cart Button on EVERY Choice Card */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        addSpecificSize(size, idx, false);
-                      }}
-                      className={`mt-3.5 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-all active:scale-[0.98] ${
-                        isJustAdded
-                          ? "bg-emerald-600 text-white shadow-sm"
-                          : qtyInCart > 0
-                            ? "border border-accent bg-accent/20 text-ink hover:bg-accent hover:text-accent-foreground"
-                            : "bg-accent text-accent-foreground shadow-sm hover:brightness-95"
-                      }`}
-                    >
-                      {isJustAdded ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{isEn ? "Added to cart ✓" : "تمت الإضافة للسلة ✓"}</span>
-                        </>
-                      ) : qtyInCart > 0 ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-accent" />
-                          <span className="tabular-price">
-                            {isEn ? `In cart (${qtyInCart}) · add another +` : `في السلة (${qtyInCart}) · أضف آخر +`}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>{isEn ? "Add this size to cart" : "أضف هذا المقاس للسلة"}</span>
-                        </>
-                      )}
-                    </button>
                   </div>
                 );
               })}
@@ -299,7 +233,7 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
               <div className="flex items-center gap-2">
                 <PackageCheck className="h-4 w-4 text-accent" />
                 <h2 className="text-sm font-bold text-ink">
-                  {isEn ? "2. Full contents of the" : "2. تفاصيل محتويات مقاس"} ({activeSize.sizeLabelAr})
+                  {isEn ? "2. Contents of" : "2. محتويات"} ({activeSize.sizeLabelAr})
                 </h2>
               </div>
               <span className="tabular-price rounded-full border border-accent/40 bg-accent/15 px-3 py-0.5 text-xs font-bold text-ink">
@@ -361,12 +295,6 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
                 </span>
               )}
             </div>
-            <p className="mt-2 text-xs font-medium text-ink-secondary">
-              {isEn
-                ? BUNDLE_SERVINGS_NOTE_EN[activeSize.servingsNoteAr] ??
-                  activeSize.servingsNoteAr
-                : activeSize.servingsNoteAr}
-            </p>
             <p className="mt-1.5 text-xs text-ink-muted">
               {isEn
                 ? "Pay on delivery — no prepayment — or via InstaPay / e-wallet."
@@ -401,135 +329,23 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
         </div>
       </div>
 
-      {/* Side-by-Side All-Tiers Comparison — ALSO with direct Add-to-Cart per tier */}
-      {bundle.sizes.length > 1 && (
-        <section className="mt-14 border-t border-border-hairline pt-12">
-          <div className="mb-6">
-            <p className="text-xs font-semibold tracking-wider text-accent">
-              {isEn ? "Quick size comparison" : "مقارنة سريعة بين المقاسات"}
-            </p>
-            <h2 className="mt-1 font-serif text-2xl font-bold text-ink sm:text-3xl">
-              {isEn ? `Every size of ${bundle.nameAr}, side by side` : `قارن تفاصيل جميع أسعار ${bundle.nameAr}`}
-            </h2>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            {bundle.sizes.map((size, idx) => {
-              const isSelected = idx === selectedIndex;
-              const sizeTotalKg = getSizeTotalKg(size);
-              const qtyInCart = getSizeQtyInCart(size);
-              const isJustAdded = justAddedKey === size.sizeLabelAr;
-
-              return (
-                <div
-                  key={`compare-${size.sizeLabelAr}`}
-                  className={`flex flex-col rounded-card border p-6 transition-colors ${
-                    isSelected
-                      ? "border-accent bg-surface ring-1 ring-accent/30"
-                      : "border-border-hairline bg-surface"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3 border-b border-border-hairline pb-4">
-                    <div>
-                      <p className="text-base font-bold text-ink">
-                        {isEn ? sizeLabelEn(size.sizeLabelAr) : size.sizeLabelAr}
-                      </p>
-                      <p className="mt-1 text-xs text-ink-muted">
-                        {isEn ? "Total" : "إجمالي"} {formatWeightKg(sizeTotalKg, locale)} ·{" "}
-                        {isEn
-                          ? BUNDLE_SERVINGS_NOTE_EN[size.servingsNoteAr] ??
-                            size.servingsNoteAr
-                          : size.servingsNoteAr}
-                      </p>
-                    </div>
-                    <p className="tabular-price shrink-0 font-serif text-2xl font-bold text-ink">
-                      {formatEGP(size.priceEgp, locale)}
-                    </p>
-                  </div>
-
-                  <ul className="mt-4 flex-1 space-y-2.5">
-                    {size.items.map((item) => (
-                      <li
-                        key={`cmp-${size.sizeLabelAr}-${item.productNameAr}`}
-                        className="flex items-center justify-between gap-2 text-xs sm:text-sm"
-                      >
-                        <span className="text-ink-secondary">
-                          <strong className="font-semibold text-ink">
-                            {lineItemName(item.productNameAr, locale)}
-                          </strong>{" "}
-                          <span className="text-ink-muted">
-                            ({isEn ? cutDetailEn(item.cutDetailAr) : item.cutDetailAr})
-                          </span>
-                        </span>
-                        <span className="tabular-price shrink-0 font-semibold text-ink">
-                          {formatWeightKg(item.weightKg, locale)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => addSpecificSize(size, idx, false)}
-                      className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-bold transition-all active:scale-[0.98] ${
-                        isJustAdded
-                          ? "bg-emerald-600 text-white"
-                          : "bg-accent text-accent-foreground hover:brightness-95"
-                      }`}
-                    >
-                      {isJustAdded ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{isEn ? "Added ✓" : "تمت الإضافة ✓"}</span>
-                        </>
-                      ) : qtyInCart > 0 ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span className="tabular-price">
-                            {isEn ? `In cart (${qtyInCart}) · + add another` : `في السلة (${qtyInCart}) · + أضف آخر`}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <ShoppingBag className="h-3.5 w-3.5" />
-                          <span>{t.shopAddToCart} ({formatEGP(size.priceEgp, locale)})</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Who It's For + Highlights */}
-      <section className="mt-12 grid gap-6 md:grid-cols-2">
-        <div className="rounded-card border border-border-hairline bg-surface p-6 sm:p-7">
-          <p className="text-xs font-semibold text-accent">{t.bdWhoFor}</p>
-          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-            {bundle.whoIsItForAr}
-          </p>
-        </div>
-
-        <div className="rounded-card border border-border-hairline bg-surface p-6 sm:p-7">
-          <p className="text-xs font-semibold text-accent">
-            {isEn ? "Preparation & packaging" : "مميزات التجهيز والتغليف"}
-          </p>
-          <ul className="mt-3 space-y-2.5">
-            {bundle.highlightsAr.map((point) => (
-              <li
-                key={point}
-                className="flex items-start gap-2.5 text-sm text-ink-secondary"
-              >
-                <Check className="mt-1 h-4 w-4 shrink-0 text-accent" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* One closing card: who it is for, plus the farm notes — nothing already said above */}
+      <section className="mt-12 rounded-card border border-border-hairline bg-surface p-6 sm:p-7">
+        <p className="text-xs font-semibold text-accent">{t.bdWhoFor}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+          {bundle.whoIsItForAr}
+        </p>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {bundle.highlightsAr.map((point) => (
+            <li
+              key={point}
+              className="flex items-start gap-2 text-xs leading-relaxed text-ink-muted"
+            >
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

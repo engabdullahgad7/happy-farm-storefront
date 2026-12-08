@@ -14,8 +14,8 @@ export const SECTIONS_EN = {
     cta: "Browse the full catalogue (38 cuts)",
     explore: "Explore",
     tags: {
-      steaks: "Tenderloin · Ribeye · Shank · Mince",
-      artisan: "Hawawshi · Sausage · Liver · Trotters",
+      steaks: "Tenderloin · Ribeye · Liver · Shank",
+      artisan: "Hawawshi · Sausage · Kofta · Mombar",
       dairy: "Buffalo butter · Honey · Poultry board",
     },
     marketRate: "Daily market price",

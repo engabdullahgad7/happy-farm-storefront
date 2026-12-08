@@ -23,7 +23,6 @@ import { useLiveProducts } from "@/hooks/useLiveProducts";
 import { useLocale } from "@/lib/i18n";
 import { D } from "@/lib/dictionary";
 import {
-  CATEGORY_SUBTITLES_EN,
   CATEGORY_TITLES_EN,
   localizeProduct,
 } from "@/lib/locale";
@@ -37,13 +36,13 @@ const VALID_CATEGORIES = new Set<string>(["steaks", "artisan", "dairy"]);
 
 /** Short chip labels — the full department name would wrap over the photo. */
 const SHORT_CATEGORY_AR: Record<string, string> = {
-  steaks: "قطعيات",
-  artisan: "جاهز للطهي",
+  steaks: "طازة",
+  artisan: "مصنعات",
   dairy: "ألبان ودواجن",
 };
 const SHORT_CATEGORY_EN: Record<string, string> = {
-  steaks: "Steaks",
-  artisan: "Ready-to-cook",
+  steaks: "Fresh",
+  artisan: "Ready to cook",
   dairy: "Dairy & poultry",
 };
 const shortCategoryAr = (c: string) => SHORT_CATEGORY_AR[c] ?? c;
@@ -339,9 +338,6 @@ export function ShopCatalogClient({
         <h1 className="mt-1 font-serif text-[22px] font-bold leading-tight text-ink sm:mt-1.5 sm:text-2xl lg:text-3xl">
           {t.shopTitle}
         </h1>
-        <p className="mt-1.5 hidden text-sm leading-relaxed text-ink-secondary sm:mt-2 sm:block sm:text-[13px] lg:hidden">
-          {t.shopIntro}
-        </p>
         {/* The scale rules: grams, exact weight, no trimming to hit a round number */}
         <p className="mx-auto mt-2 flex max-w-xl items-start justify-center gap-1.5 rounded-lg bg-subtle/70 px-3 py-1.5 text-[10.5px] leading-relaxed text-ink-secondary sm:text-[11px]">
           <Scale className="mt-0.5 h-3 w-3 shrink-0 text-accent" />

@@ -3,29 +3,20 @@ import type { Product, ProductCategoryId } from "@/types/store";
 export interface CategoryMeta {
   id: ProductCategoryId;
   titleAr: string;
-  subtitleAr: string;
-  kickerAr: string;
 }
 
 export const PRODUCT_CATEGORIES: CategoryMeta[] = [
   {
     id: "steaks",
-    titleAr: "قطعيات الستيك والشواء والروستو واللحوم البلدي اليومية",
-    subtitleAr:
-      "فلتو وريب آي وبوفتيك للجريل والفرن، وموزة وخضار ومفروم للطبخ اليومي",
-    kickerAr: "قطعيات وأساسيات البيت",
+    titleAr: "طازة",
   },
   {
     id: "artisan",
-    titleAr: "مصنّعات اللحوم الجاهزة للطهي والكبدة ومختارات التراث البلدي",
-    subtitleAr: "حواوشي وسجق وكفتة وممبار بتتبيلة المزرعة، وكبدة وكوارع وطواجن منظّفة",
-    kickerAr: "جاهز للطهي",
+    titleAr: "مصنعات",
   },
   {
     id: "dairy",
-    titleAr: "منتجات الألبان والعسل الطبيعي والدواجن الطازجة",
-    subtitleAr: "زبدة فلاحي وعسل صافي، وفراخ بلدي وبانيه بسعر بورصة اليوم",
-    kickerAr: "خيرات المزرعة وبورصة اليوم",
+    titleAr: "ألبان وعسل ودواجن طازة",
   },
 ];
 
@@ -477,7 +468,7 @@ export const PRODUCTS: Product[] = [
     slug: "kebda-pure",
     nameAr: "كبدة بقري صافي",
     nameEn: "Fresh Baladi Beef Liver",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "per_kg",
     priceEgp: 420,
     unitLabelAr: "كجم",
@@ -497,7 +488,7 @@ export const PRODUCTS: Product[] = [
     slug: "kebda-mix",
     nameAr: "كبدة مشكل",
     nameEn: "Mixed Liver & Heart",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "per_kg",
     priceEgp: 370,
     unitLabelAr: "كجم",
@@ -516,7 +507,7 @@ export const PRODUCTS: Product[] = [
     slug: "kaware-front",
     nameAr: "كوارع أمامي",
     nameEn: "Cleaned Front Trotters",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "fixed_unit",
     priceEgp: 370,
     unitLabelAr: "قطعة",
@@ -534,7 +525,7 @@ export const PRODUCTS: Product[] = [
     slug: "mombar-clean",
     nameAr: "ممبار بلدي فاضي متنضف",
     nameEn: "Cleaned Empty Mombar",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "per_kg",
     priceEgp: 240,
     unitLabelAr: "كجم",
@@ -550,7 +541,7 @@ export const PRODUCTS: Product[] = [
     slug: "head-meat",
     nameAr: "لحمة راس",
     nameEn: "Cleaned Beef Head Meat",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "per_kg",
     priceEgp: 230,
     unitLabelAr: "كجم",
@@ -566,7 +557,7 @@ export const PRODUCTS: Product[] = [
     slug: "fasha",
     nameAr: "فشة",
     nameEn: "Cleaned Beef Lung",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "per_kg",
     priceEgp: 150,
     unitLabelAr: "كجم",
@@ -582,7 +573,7 @@ export const PRODUCTS: Product[] = [
     slug: "kersha-clean",
     nameAr: "كرشة متنضفة",
     nameEn: "Cleaned Tripe",
-    category: "artisan",
+    category: "steaks",
     pricingMode: "per_kg",
     priceEgp: 120,
     unitLabelAr: "كجم",

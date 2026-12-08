@@ -54,8 +54,6 @@ export const D = {
     // ── shop / catalog ─────────────────────────────────────────────────
     shopKicker: "الكتالوج الفردي — 38 صنفاً طازجاً",
     shopTitle: "اختر قطعياتك على مقاس مطبخك",
-    shopIntro:
-      "كل قطعية تُقطّع طازجة عند الطلب وتُغلّف باكدج بإحكام — اختر الوزن مباشرةً من على البطاقة أو ادخل لتحديد سُمك التقطيع.",
     shopSearchPlaceholder: "ابحث عن قطعية.. مثل: فلتو، بوفتيك، موزة، سجق، زبدة...",
     shopSearchLabel: "ابحث عن قطعية",
     shopAll: "الكل",
@@ -88,7 +86,7 @@ export const D = {
 
     // ── product detail ─────────────────────────────────────────────────
     pdChooseCut: "اختر التقطيع",
-    pdChooseWeight: "حدّد الوزن المطلوب (يبدأ من 250 جم ويتحرك بخطوات 250 جم)",
+    pdChooseWeight: "حدّد الوزن المطلوب",
     pdPackaging: "التغليف",
     pdButcherNote: "ملاحظة للجزار (اختياري)",
     pdButcherPlaceholder: "مثال: شرائح رقيقة للستيك، أو مكعبات كبيرة للطاجن...",
@@ -194,8 +192,6 @@ export const D = {
     // ── shop / catalog ─────────────────────────────────────────────────
     shopKicker: "Individual catalogue — 38 fresh cuts",
     shopTitle: "Choose your cuts, sized for your kitchen",
-    shopIntro:
-      "Every cut is trimmed fresh to order and tightly packed — pick the weight right on the card, or open it to choose the thickness.",
     shopSearchPlaceholder: "Search a cut… tenderloin, escalope, shank, sausage, butter",
     shopSearchLabel: "Search for a cut",
     shopAll: "All",
@@ -227,7 +223,7 @@ export const D = {
 
     // ── product detail ─────────────────────────────────────────────────
     pdChooseCut: "Choose your cut",
-    pdChooseWeight: "Choose your weight (starts at 250 g, moves in 250 g steps)",
+    pdChooseWeight: "Choose your weight",
     pdPackaging: "Packaging",
     pdButcherNote: "Note for the butcher (optional)",
     pdButcherPlaceholder: "e.g. thin steaks, or large cubes for a tagine…",

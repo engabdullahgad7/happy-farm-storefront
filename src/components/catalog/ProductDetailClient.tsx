@@ -201,8 +201,8 @@ export function ProductDetailClient({
                 {isPerKg && product.priceEgp !== null && (
                   <p className="tabular-price text-[11px] text-ink-muted">
                     {isEn
-                      ? `${formatEGP(product.priceEgp, locale)} / kg · 250 g steps`
-                      : `${formatEGP(product.priceEgp, locale)} / الكيلو · بخطوات 250 جم`}
+                      ? `${formatEGP(product.priceEgp, locale)} / kg`
+                      : `${formatEGP(product.priceEgp, locale)} / الكيلو`}
                   </p>
                 )}
               </div>

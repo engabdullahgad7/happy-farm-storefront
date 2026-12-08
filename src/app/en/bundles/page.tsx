@@ -31,8 +31,7 @@ export default async function EnglishBundlesPage() {
           Boxes built for your kitchen and your table
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-          Every box is itemised down to the kilo — pick your size and add it
-          straight to the cart, or review the full contents first.
+          Compare the four, pick a size, add it to the cart.
         </p>
       </div>
 

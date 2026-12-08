@@ -6,18 +6,9 @@ import { cutLabelEn } from "@/data/i18n/cutLabels.en";
 export type Locale = "ar" | "en";
 
 export const CATEGORY_TITLES_EN: Record<ProductCategoryId, string> = {
-  steaks: "Steaks, Grills, Roasts & Everyday Baladi Beef",
-  artisan: "Ready-to-Cook Butchery, Offal & Heritage Cuts",
-  dairy: "Dairy & Pure Honey, plus Fresh Poultry (Daily Market)",
-};
-
-export const CATEGORY_SUBTITLES_EN: Record<ProductCategoryId, string> = {
-  steaks:
-    "Tenderloin, ribeye and escalope for the grill and oven, plus shank, stew beef and daily mince",
-  artisan:
-    "Hawawshi, sausage, kofta and mombar with our farm blend, plus liver, trotters and tagines",
-  dairy:
-    "Pure farm butter and honey, plus baladi chicken and escalope at today's market price",
+  steaks: "Fresh",
+  artisan: "Ready to cook",
+  dairy: "Dairy, honey & fresh poultry",
 };
 
 /** Tell other components which language dictionary to use. */

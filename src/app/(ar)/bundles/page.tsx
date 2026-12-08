@@ -31,8 +31,7 @@ export default async function BundlesPage() {
           بوكسات مصممة لبيتك وعزومتك
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-          كل بوكس محدّد المكونات بالكيلو — اختر المقاس وأضفه للسلة مباشرة، أو
-          استعرض المكونات التفصيلية قبل الطلب.
+          قارن الأربعة، اختار المقاس، وأضفه للسلة.
         </p>
       </div>
 

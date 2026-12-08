@@ -29,9 +29,7 @@ export function FeaturedBundles({ bundles }: FeaturedBundlesProps) {
           {isEn ? en.title : "تشكيلات مدروسة بدون حيرة"}
         </h2>
         <p className="mt-2 text-sm text-ink-secondary">
-          {isEn
-            ? "Pick the size on the card, then add it to the cart."
-            : "اختر المقاس من الكارت وأضفه للسلة مباشرة."}
+          {isEn ? "Compare the four, pick a size." : "قارن الأربعة واختار المقاس."}
         </p>
       </div>
 

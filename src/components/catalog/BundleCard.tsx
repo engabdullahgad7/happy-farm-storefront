@@ -129,9 +129,6 @@ export function BundleCard({ bundle: rawBundle, large = false }: BundleCardProps
             >
               {bundle.nameAr}
             </h3>
-            <p className="mt-1 line-clamp-1 text-[11.5px] leading-relaxed text-[#CFC5B6]">
-              {bundle.shortAr ?? bundle.summaryAr}
-            </p>
           </Link>
 
           {/* Refined Architectural Size Switcher */}
@@ -157,7 +154,7 @@ export function BundleCard({ bundle: rawBundle, large = false }: BundleCardProps
           </div>
         </div>
 
-        {/* Unhurried Editorial Price & Satin-Champagne Architectural CTA */}
+        {/* One comparison line: the three facts a buyer actually compares */}
         <div className="mt-3 border-t border-[#D8B66C]/15 pt-2.5">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="tabular-price font-serif text-xl font-bold leading-none text-[#FAF6EE] sm:text-[23px]">
