@@ -247,9 +247,9 @@ export function CheckoutClient() {
             <p className="mt-4 text-xs font-semibold tracking-wider text-accent">
               {isEn ? "Your order was recorded successfully" : "تم تسجيل طلبك بنجاح"}
             </p>
-            <h1 className="mt-1 font-serif text-3xl font-bold text-ink">
+            <h2 className="mt-1 font-serif text-3xl font-bold text-ink">
               {isEn ? "Thank you for trusting Happy Farm" : "شكراً لثقتك في المزرعة السعيدة"}
-            </h1>
+            </h2>
             <p className="mt-2 text-sm text-ink-secondary">
               {isEn ? "Order number:" : "رقم الطلب:"}{" "}
               <span className="tabular-price font-bold text-ink">
@@ -334,9 +334,9 @@ export function CheckoutClient() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-border-hairline bg-subtle text-ink-muted">
           <ShoppingBag className="h-6 w-6" />
         </div>
-        <h1 className="mt-5 font-serif text-3xl font-bold text-ink">
+        <h2 className="mt-5 font-serif text-3xl font-bold text-ink">
           {isEn ? "Your cart is empty" : "سلة التسوق فارغة حالياً"}
-        </h1>
+        </h2>
         <p className="mt-2 text-sm text-ink-secondary">
           {isEn
             ? "Add a curated box or individual cuts first to complete a chilled delivery order."
@@ -360,9 +360,9 @@ export function CheckoutClient() {
         <p className="text-[11px] font-semibold tracking-wider text-accent sm:text-xs">
           {isEn ? "Checkout — chilled delivery" : "إتمام الطلب — توصيل مبرد"}
         </p>
-        <h1 className="mt-1 font-serif text-2xl font-bold leading-tight text-ink sm:text-4xl">
+        <h2 className="mt-1 font-serif text-2xl font-bold leading-tight text-ink sm:text-4xl">
           {isEn ? "Delivery details & invoice confirmation" : "بيانات التوصيل وتأكيد الفاتورة"}
-        </h1>
+        </h2>
       </div>
 
       <form

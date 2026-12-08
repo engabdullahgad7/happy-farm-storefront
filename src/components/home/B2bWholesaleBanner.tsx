@@ -78,9 +78,9 @@ export function B2bWholesaleBanner() {
               <span>{isEn ? en.kicker : "توريدات الجملة والضيافة · B2B & HORECA"}</span>
             </p>
 
-            <h2 className="mt-3 font-serif text-3xl font-bold leading-snug text-[#FAF6EE] sm:text-4xl">
+            <h1 className="mt-3 font-serif text-3xl font-bold leading-snug text-[#FAF6EE] sm:text-4xl">
               {isEn ? en.title : "أسعار خاصة للجملة والمصانع والفنادق والمطاعم"}
-            </h2>
+            </h1>
 
             <p className="mt-3 text-xs leading-relaxed text-[#C7BDB0] sm:text-sm">
               {isEn

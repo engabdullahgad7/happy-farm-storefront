@@ -52,8 +52,8 @@ export const D = {
     cartMarketRateNote: "أسعار الدواجن تُؤكَّد هاتفياً حسب بورصة اليوم",
 
     // ── shop / catalog ─────────────────────────────────────────────────
-    shopKicker: "المنيو الرئيسي — 38 صنفاً طازجاً",
-    shopTitle: "اختر قطعياتك على مقاس مطبخك",
+    shopKicker: "38 صنفاً طازجاً بتقطيع على مزاجك",
+    shopTitle: "المنيو الرئيسي",
     shopSearchPlaceholder: "ابحث عن قطعية.. مثل: فلتو، بوفتيك، موزة، سجق، زبدة...",
     shopSearchLabel: "ابحث عن قطعية",
     shopAll: "الكل",
@@ -187,8 +187,8 @@ export const D = {
     cartMarketRateNote: "Poultry prices are confirmed by phone against today's market",
 
     // ── shop / catalog ─────────────────────────────────────────────────
-    shopKicker: "Main menu — 38 fresh cuts",
-    shopTitle: "Choose your cuts, sized for your kitchen",
+    shopKicker: "38 fresh cuts, cut the way you like",
+    shopTitle: "Main menu",
     shopSearchPlaceholder: "Search a cut… tenderloin, escalope, shank, sausage, butter",
     shopSearchLabel: "Search for a cut",
     shopAll: "All",

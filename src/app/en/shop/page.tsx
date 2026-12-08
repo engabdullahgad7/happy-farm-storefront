@@ -17,14 +17,18 @@ export default async function EnglishShopPage() {
   ]);
 
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-20 text-center text-sm text-ink-muted">
-          Loading the menu…
-        </div>
-      }
-    >
-      <ShopCatalogClient categories={categories} products={products} />
-    </Suspense>
+    <>
+      {/* Server-rendered heading so crawlers and first paint always have an <h1>. */}
+      <h1 className="sr-only">Main menu</h1>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-6xl px-4 py-20 text-center text-sm text-ink-muted">
+            Loading the menu…
+          </div>
+        }
+      >
+        <ShopCatalogClient categories={categories} products={products} />
+      </Suspense>
+    </>
   );
 }

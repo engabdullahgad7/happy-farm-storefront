@@ -106,6 +106,8 @@ const THEME_INIT_SCRIPT = `
 })();
 `;
 
+const LANG_INIT_SCRIPT = `(function(){try{if(location.pathname==="/en"||location.pathname.indexOf("/en/")===0){var r=document.documentElement;r.setAttribute("lang","en");r.setAttribute("dir","ltr");document.documentElement.classList.add("lang-en");}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -116,10 +118,13 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       suppressHydrationWarning
+      data-shell="ar"
       className={`${ibmPlexArabic.variable} ${amiri.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* The root shell is Arabic; English routes correct lang/dir on load. */}
+        <script dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <ThemeProvider>{children}</ThemeProvider>

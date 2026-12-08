@@ -33,6 +33,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    {
+      url: `${BASE_URL}/wholesale`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
   ];
 
   const bundleRoutes: MetadataRoute.Sitemap = BUNDLES.map((b) => ({
@@ -48,6 +54,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/en/bundles`, priority: 0.9 },
     { url: `${BASE_URL}/en/shop`, priority: 0.9 },
     { url: `${BASE_URL}/en/our-farm`, priority: 0.8 },
+    { url: `${BASE_URL}/en/wholesale`, priority: 0.7 },
   ].map((r) => ({
     ...r,
     lastModified: now,

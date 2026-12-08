@@ -9,5 +9,12 @@ export const metadata: Metadata = {
 };
 
 export default function CheckoutPage() {
-  return <CheckoutClient />;
+  return (
+    <>
+      {/* Server-rendered heading: checkout is a client component, so the page
+          itself must carry an <h1> for crawlers and first paint. */}
+      <h1 className="sr-only">إتمام الطلب — بيانات التوصيل وتأكيد الفاتورة</h1>
+      <CheckoutClient />
+    </>
+  );
 }

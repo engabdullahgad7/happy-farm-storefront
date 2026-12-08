@@ -145,7 +145,7 @@ export function Footer() {
               {QUICK_LINKS.map((l) => (
                 <li key={l.href}>
                   <Link
-                    href={l.href}
+                    href={isEn ? `/en${l.href}` : l.href}
                     className="group inline-flex items-center gap-1 transition-colors hover:text-accent"
                   >
                     <ChevronLeft className="h-3 w-3 -translate-x-1 text-accent/0 transition-all group-hover:translate-x-0 group-hover:text-accent" />

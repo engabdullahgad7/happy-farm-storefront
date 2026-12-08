@@ -239,9 +239,9 @@ export function ShopCatalogClient({
         <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-1 px-2.5 py-2 sm:px-3.5">
           <div className="flex items-center gap-1.5">
             <Link href={`/shop/${product.slug}`} className="min-w-0 flex-1">
-              <h2 className="line-clamp-1 font-serif text-[13px] font-bold leading-tight text-[#FAF6EE] transition-colors group-hover:text-[#E2C584] sm:text-[15px]">
+              <p className="line-clamp-1 font-serif text-[13px] font-bold leading-tight text-[#FAF6EE] transition-colors group-hover:text-[#E2C584] sm:text-[15px]">
                 {product.nameAr}
-              </h2>
+              </p>
             </Link>
             {product.badgeAr && (
               <span className="shrink-0 rounded bg-oxblood/85 px-1 py-px text-[8px] font-semibold text-[#FFF8F2]">
@@ -333,11 +333,12 @@ export function ShopCatalogClient({
       {/* Header — compact on mobile so the catalog starts above the fold */}
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-[11px] font-semibold tracking-wider text-accent sm:text-xs">
-          {t.shopKicker}
+          {isEn ? "Happy Farm departments" : "أقسام دار المزرعة السعيدة"}
         </p>
-        <h1 className="mt-1 font-serif text-[22px] font-bold leading-tight text-ink sm:mt-1.5 sm:text-2xl lg:text-3xl">
+        {/* The page-level <h1> is server-rendered in app/shop/page.tsx. */}
+        <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight text-ink sm:mt-1.5 sm:text-2xl lg:text-3xl">
           {t.shopTitle}
-        </h1>
+        </h2>
         {/* The scale rule: half-kilo steps, final price on the butcher's scale */}
         <p className="mx-auto mt-2 flex max-w-xl items-start justify-center gap-1.5 rounded-lg bg-subtle/70 px-3 py-1.5 text-[10.5px] leading-relaxed text-ink-secondary sm:text-[11px]">
           <Scale className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
@@ -566,9 +567,9 @@ export function ShopCatalogClient({
                 <div className="relative z-10 flex flex-1 flex-col justify-between px-2.5 pb-2.5 pt-1 sm:px-3.5 sm:pb-3 sm:pt-1.5">
                   <div>
                     <Link href={`/shop/${product.slug}`} className="block">
-                      <h2 className="line-clamp-1 font-serif text-[13px] font-bold leading-snug text-[#FFFDF8] [text-shadow:0_1px_10px_rgba(0,0,0,0.65)] transition-colors group-hover:text-[#E2C584] sm:text-[15px] lg:text-base">
+                      <h3 className="line-clamp-1 font-serif text-[13px] font-bold leading-snug text-[#FFFDF8] [text-shadow:0_1px_10px_rgba(0,0,0,0.65)] transition-colors group-hover:text-[#E2C584] sm:text-[15px] lg:text-base">
                         {product.nameAr}
-                      </h2>
+                      </h3>
                     </Link>
                     <p className="mt-0.5 hidden line-clamp-2 text-[11px] leading-snug text-[#CFC5B6] sm:block">
                       {product.shortDescAr}

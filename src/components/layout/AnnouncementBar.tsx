@@ -7,16 +7,16 @@ export function AnnouncementBar() {
   const isEn = useIsEnglish();
   return (
     <div className="border-b border-border-hairline bg-subtle text-ink dark:border-white/10 dark:bg-[#171310] dark:text-[#F7F1E7]">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-3 py-2 text-[11px] font-medium sm:gap-x-7 sm:text-xs">
+      <div className="mx-auto flex max-w-6xl items-center justify-center gap-x-3 overflow-hidden px-3 py-2 text-[11px] font-medium sm:gap-x-7 sm:text-xs">
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <Truck className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />
           <span>{isEn ? "Free chilled delivery over EGP 4,000" : "شحن مبرد مجاني فوق 4,000 ج.م"}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5]">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-secondary dark:text-[#DFD4C5]">
           <Snowflake className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />
           <span>{isEn ? "Every order arrives in our chilled fleet" : "كل الطلبات بتوصلك بشحن مبرد"}</span>
         </span>
-        <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5] md:inline-flex">
+        <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5] lg:inline-flex">
           <ShieldCheck className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />
           <span>{isEn ? "Cash on delivery or InstaPay" : "الدفع عند الاستلام أو InstaPay"}</span>
         </span>

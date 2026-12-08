@@ -17,14 +17,18 @@ export default async function ShopPage() {
   ]);
 
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-20 text-center text-sm text-ink-muted">
-          جارٍ تحميل المنيو...
-        </div>
-      }
-    >
-      <ShopCatalogClient categories={categories} products={products} />
-    </Suspense>
+    <>
+      {/* Server-rendered heading so crawlers and first paint always have an <h1>. */}
+      <h1 className="sr-only">المنيو الرئيسي</h1>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-6xl px-4 py-20 text-center text-sm text-ink-muted">
+            جارٍ تحميل المنيو...
+          </div>
+        }
+      >
+        <ShopCatalogClient categories={categories} products={products} />
+      </Suspense>
+    </>
   );
 }

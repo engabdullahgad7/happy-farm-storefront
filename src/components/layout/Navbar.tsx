@@ -82,7 +82,7 @@ export function Navbar() {
         { href: "/", label: "Home" },
         { href: "/bundles", label: "Boxes" },
         { href: "/shop", label: "Main Menu" },
-        { href: "/en/wholesale", label: "Wholesale" },
+        { href: "/wholesale", label: "Wholesale" },
         { href: "/our-farm", label: "Follow the Farm" },
       ]
     : [
