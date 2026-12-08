@@ -3,14 +3,35 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, Languages, Menu, ShoppingBag, X } from "lucide-react";
+import { Check, Languages, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
 import { computeCartSummary, useCartStore } from "@/store/cart";
+import { SearchButton } from "@/components/search/SearchButton";
+import { useSearch } from "@/components/search/SearchProvider";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useIsEnglish } from "@/lib/i18n";
 import { D } from "@/lib/dictionary";
+
+/** Mobile-panel search field: opens the same site-wide search overlay. */
+function MobileSearchRow({ onNavigate }: { onNavigate: () => void }) {
+  const { open } = useSearch();
+  const isEn = useIsEnglish();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        onNavigate();
+        open();
+      }}
+      className="flex w-full items-center gap-2 rounded-xl border border-border-hairline bg-surface px-3 py-3 text-start text-sm font-medium text-ink-secondary transition-colors hover:border-accent/60 hover:text-ink"
+    >
+      <Search className="h-4 w-4 text-accent" />
+      <span>{isEn ? "Search the whole site" : "ابحث في الموقع كله"}</span>
+    </button>
+  );
+}
 
 export function Navbar() {
   const pathname = usePathname();
@@ -202,7 +223,7 @@ export function Navbar() {
           />
         </Link>
 
-        <nav aria-label={isEn ? "Main navigation" : "التنقل الرئيسي"} className="hidden items-center gap-7 lg:flex">
+        <nav aria-label={isEn ? "Main navigation" : "التنقل الرئيسي"} className="hidden items-center gap-5 lg:flex xl:gap-7">
           {navLinks.map((item) => {
             const isActive =
               item.href === "/"
@@ -226,6 +247,7 @@ export function Navbar() {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+          <SearchButton />
           <ThemeToggle />
           <LanguageSwitch />
           <button
@@ -259,8 +281,8 @@ export function Navbar() {
           </Button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 lg:hidden">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+          <SearchButton compact />
           <Link
             href={isEn ? "/" : "/en"}
             aria-label={t.languageAria}
@@ -375,6 +397,13 @@ export function Navbar() {
             })}
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-border-hairline pt-4">
+            <MobileSearchRow onNavigate={() => setMobileOpen(false)} />
+            <div className="flex items-center justify-between rounded-xl border border-border-hairline bg-surface px-3 py-2.5">
+              <span className="text-sm font-medium text-ink-secondary">
+                {isEn ? "Theme" : "المظهر"}
+              </span>
+              <ThemeToggle />
+            </div>
             <Button href={link("/bundles")} className="w-full" onClick={() => setMobileOpen(false)}>
               {isEn ? "Browse curated boxes" : "تصفّح البوكسات المنسّقة"}
             </Button>

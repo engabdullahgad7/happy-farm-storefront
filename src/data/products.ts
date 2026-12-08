@@ -543,7 +543,7 @@ export const PRODUCTS: Product[] = [
     nameEn: "Cleaned Beef Head Meat",
     category: "steaks",
     pricingMode: "per_kg",
-    priceEgp: 230,
+    priceEgp: 250,
     unitLabelAr: "كجم",
     shortDescAr: "منظّفة ومقطّعة وجاهزة للطواجن والفتة.",
     cutOptions: [{ id: "stew-cut", labelAr: "مقطّعة للطاجن" }],
@@ -575,7 +575,7 @@ export const PRODUCTS: Product[] = [
     nameEn: "Cleaned Tripe",
     category: "steaks",
     pricingMode: "per_kg",
-    priceEgp: 120,
+    priceEgp: 150,
     unitLabelAr: "كجم",
     shortDescAr: "تنظيف أبيض ناصع ومقطّعة جاهزة للطهي مباشرة.",
     cutOptions: [

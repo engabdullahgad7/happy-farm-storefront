@@ -7,6 +7,8 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartToast } from "@/components/cart/CartToast";
 import { MobileCartBar } from "@/components/cart/MobileCartBar";
+import { GlobalSearchOverlay } from "@/components/search/GlobalSearchOverlay";
+import { SearchProvider } from "@/components/search/SearchProvider";
 import { LocaleContext } from "@/lib/i18n";
 import { D } from "@/lib/dictionary";
 import { setActiveLocale } from "@/lib/format";
@@ -32,6 +34,7 @@ export function Chrome({
 
   return (
     <LocaleContext.Provider value={locale}>
+      <SearchProvider>
       <div dir={locale === "en" ? "ltr" : "rtl"} className="flex min-h-screen flex-col pb-cartbar">
         <a
           href="#main-content"
@@ -48,7 +51,9 @@ export function Chrome({
         <CartDrawer />
         <CartToast />
         <MobileCartBar />
+        <GlobalSearchOverlay />
       </div>
+      </SearchProvider>
     </LocaleContext.Provider>
   );
 }

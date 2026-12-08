@@ -70,7 +70,9 @@ export function ShopCatalogClient({
   const [activeCategory, setActiveCategory] = useState<
     "all" | ProductCategoryId
   >(defaultCat);
-  const [query, setQuery] = useState("");
+  // A site-wide search can deep-link straight into a filtered menu (?q=…).
+  const urlQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(urlQuery);
   const [selectedWeights, setSelectedWeights] = useState<Record<string, number>>(
     {}
   );
@@ -78,6 +80,11 @@ export function ShopCatalogClient({
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [layoutReady, setLayoutReady] = useState(false);
+
+  // Keep the field in sync when the visitor arrives from another search box.
+  useEffect(() => {
+    setQuery(urlQuery);
+  }, [urlQuery]);
 
   // Default density: compact list on phones (5+ products per screen, no heavy
   // scrolling) and grid on tablets/desktops. An explicit user choice wins via
