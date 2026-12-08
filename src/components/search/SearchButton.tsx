@@ -16,9 +16,9 @@ export function SearchButton({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={open}
         aria-label={label}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink transition-colors hover:border-accent/60"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink transition-colors hover:border-accent/60 sm:inline-flex sm:h-10 sm:w-10"
       >
-        <Search className="h-4 w-4 text-accent" />
+        <Search className="h-3.5 w-3.5 text-accent" />
       </button>
     );
   }
@@ -28,10 +28,10 @@ export function SearchButton({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={open}
       aria-label={label}
-      className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-border-hairline bg-surface px-2.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent/60 hover:text-ink xl:px-3"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-hairline bg-surface px-2.5 text-[11px] font-semibold text-ink-secondary transition-colors hover:border-accent/60 hover:text-ink xl:h-10 xl:text-xs"
     >
-      <Search className="h-4 w-4 text-accent" />
-      <span className="hidden xl:inline">{label}</span>
+      <Search className="h-3.5 w-3.5 text-accent" />
+      <span>{label}</span>
     </button>
   );
 }

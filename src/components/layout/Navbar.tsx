@@ -246,9 +246,9 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
           <SearchButton />
-          <ThemeToggle />
+          <ThemeToggle hideLabel />
           <LanguageSwitch />
           <button
             type="button"
@@ -283,6 +283,10 @@ export function Navbar() {
 
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           <SearchButton compact />
+          {/* Phones keep the header lean; the theme row lives inside the menu. */}
+          <div className="hidden sm:max-lg:block">
+            <ThemeToggle hideLabel />
+          </div>
           <Link
             href={isEn ? "/" : "/en"}
             aria-label={t.languageAria}
