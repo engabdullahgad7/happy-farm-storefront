@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Check, Minus, Plus, Scale, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/store";
 import { buildWhatsAppUrl, formatEGP, formatWeightKg } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
@@ -34,12 +34,14 @@ export function ProductDetailClient({
   const product = useLiveProduct(initialProduct);
   const isPerKg = product.pricingMode === "per_kg";
 
+  // Per-kg cuts are sold by the gram: the stepper starts at 250 g and moves in
+  // 250 g steps, so a customer can order 750 g, 1.25 kg or 2 kg exactly.
   const [selectedWeight, setSelectedWeight] = useState<number>(
-    isPerKg ? 1 : 1
+    isPerKg ? 0.25 : 1
   );
 
-  const stepAmount = isPerKg ? 0.5 : 1;
-  const minWeight = isPerKg ? 1 : 1;
+  const stepAmount = isPerKg ? 0.25 : 1;
+  const minWeight = isPerKg ? 0.25 : 1;
   const maxWeight = isPerKg ? 25 : 20;
 
   const handleStepWeight = (delta: number) => {
@@ -170,7 +172,7 @@ export function ProductDetailClient({
             {product.shortDescAr}
           </p>
 
-          {/* Stepper — starts at 1 kg (was 2 kg), moves in ½ kg steps */}
+          {/* Stepper — the scale weighs in grams: starts at 250 g, moves in 250 g steps */}
           <div className="mt-7">
             <p className="text-xs font-semibold text-ink-muted">
               {isPerKg
@@ -199,8 +201,8 @@ export function ProductDetailClient({
                 {isPerKg && product.priceEgp !== null && (
                   <p className="tabular-price text-[11px] text-ink-muted">
                     {isEn
-                      ? `${formatEGP(product.priceEgp, locale)} / kg · ½ kg steps`
-                      : `${formatEGP(product.priceEgp, locale)} / الكيلو · بخطوات ½ كجم`}
+                      ? `${formatEGP(product.priceEgp, locale)} / kg · 250 g steps`
+                      : `${formatEGP(product.priceEgp, locale)} / الكيلو · بخطوات 250 جم`}
                   </p>
                 )}
               </div>
@@ -216,6 +218,17 @@ export function ProductDetailClient({
               </button>
             </div>
           </div>
+
+          {isPerKg && (
+            <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-muted">
+              <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+              <span>
+                {isEn
+                  ? "The scale weighs in grams (250 g increments) so the cut is weighed exactly without trimming or damaging it."
+                  : "الميزان بالجرام (بخطوات 250 جم) عشان القطعية تتوزن بالظبط من غير أي قص أو إتلاف."}
+              </span>
+            </p>
+          )}
 
           {/* Price Box */}
           <div className="mt-6 rounded-card border border-border-hairline bg-subtle/60 p-5">

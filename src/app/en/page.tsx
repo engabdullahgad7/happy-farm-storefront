@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
 import { CategoryGateways } from "@/components/home/CategoryGateways";
-import { VipSpotlight } from "@/components/home/VipSpotlight";
 import { B2bWholesaleBanner } from "@/components/home/B2bWholesaleBanner";
 import { buildWhatsAppUrl } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
@@ -11,7 +10,6 @@ import {
   getCategories,
   getFeaturedBundles,
   getProducts,
-  getVipBundles,
 } from "@/services/catalog";
 
 export const metadata: Metadata = {
@@ -32,9 +30,8 @@ const TRUST = [
 ];
 
 export default async function EnglishHomePage() {
-  const [featuredBundles, vipBundles, categories, products] = await Promise.all([
+  const [featuredBundles, categories, products] = await Promise.all([
     getFeaturedBundles(),
-    getVipBundles(),
     getCategories(),
     getProducts(),
   ]);
@@ -144,9 +141,7 @@ export default async function EnglishHomePage() {
         <CategoryGateways categories={categories} products={products} />
       </RoyalReveal>
 
-      <RoyalReveal>
-        <VipSpotlight vipBundles={vipBundles} />
-      </RoyalReveal>
+      
 
       <RoyalReveal>
         <B2bWholesaleBanner />

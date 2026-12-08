@@ -10,6 +10,7 @@ import {
   List,
   Minus,
   Plus,
+  Scale,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -341,6 +342,15 @@ export function ShopCatalogClient({
         <p className="mt-1.5 hidden text-sm leading-relaxed text-ink-secondary sm:mt-2 sm:block sm:text-[13px] lg:hidden">
           {t.shopIntro}
         </p>
+        {/* The scale rules: grams, exact weight, no trimming to hit a round number */}
+        <p className="mx-auto mt-2 flex max-w-xl items-start justify-center gap-1.5 rounded-lg bg-subtle/70 px-3 py-1.5 text-[10.5px] leading-relaxed text-ink-secondary sm:text-[11px]">
+          <Scale className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
+          <span>
+            {isEn
+              ? "Sold by the kilo and the gram — the scale weighs in grams so the cut stays intact."
+              : "البيع بالكيلو والجرام — الميزان بالجرام والقطعية تتوزن بالظبط من غير قص أو إتلاف."}
+          </span>
+        </p>
       </div>
 
       {/* Search + Category Pills */}
@@ -599,7 +609,7 @@ export function ShopCatalogClient({
                             {formatWeightKg(chosenWeight, locale)}
                           </span>
                           <span className="tabular-price hidden text-[10px] text-[#C4BAAB] sm:block">
-                            {t.shopPerKg} {formatEGP(product.priceEgp, locale)} · ± ½ kg
+                            {t.shopPerKg} {formatEGP(product.priceEgp, locale)} · {isEn ? "250 g" : "250 جم"}
                           </span>
                         </div>
 

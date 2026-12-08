@@ -35,7 +35,7 @@ export function FeaturedBundles({ bundles }: FeaturedBundlesProps) {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+      <div className="mt-10 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
         {bundles.map((bundle) => (
           <BundleCard key={bundle.id} bundle={bundle} />
         ))}
@@ -43,7 +43,7 @@ export function FeaturedBundles({ bundles }: FeaturedBundlesProps) {
 
       <div className="mt-10 text-center">
         <Button href={`${base}/bundles`} variant="outline" size="md">
-          {isEn ? en.cta : "عرض كل البوكسات وباقات العزومات (VIP)"}
+          {isEn ? "Browse the boxes" : "تصفّح البوكسات"}
         </Button>
       </div>
     </section>

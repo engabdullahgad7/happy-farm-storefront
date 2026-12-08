@@ -77,6 +77,10 @@ export const SECTIONS_EN = {
         a: "Absolutely. You can split weights into half-kilo packs or specify the thickness of each cut for steaks, tagines or grilling — just add a note for the butcher.",
       },
       {
+        q: "How is each cut weighed, and can I order by the gram?",
+        a: "The scale weighs in grams, in 250 g steps, and we never trim a cut down to hit a round number, so it stays whole and keeps its quality. You can order 750 g, 1.25 kg or 2 kg and pay for exactly that weight.",
+      },
+      {
         q: "Which payment methods do you accept?",
         a: "You have full freedom: cash on delivery with no prepayment, or InstaPay / e-wallet transfer. VIP orders can be settled on inspection as well.",
       },

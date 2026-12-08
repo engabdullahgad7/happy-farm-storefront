@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
 import { CategoryGateways } from "@/components/home/CategoryGateways";
-import { VipSpotlight } from "@/components/home/VipSpotlight";
 import { B2bWholesaleBanner } from "@/components/home/B2bWholesaleBanner";
 import { SITE_CONFIG } from "@/data/site";
 import { buildWhatsAppUrl } from "@/lib/format";
@@ -11,13 +10,11 @@ import {
   getCategories,
   getFeaturedBundles,
   getProducts,
-  getVipBundles,
 } from "@/services/catalog";
 
 export default async function HomePage() {
-  const [featuredBundles, vipBundles, categories, products] = await Promise.all([
+  const [featuredBundles, categories, products] = await Promise.all([
     getFeaturedBundles(),
-    getVipBundles(),
     getCategories(),
     getProducts(),
   ]);
@@ -101,7 +98,7 @@ export default async function HomePage() {
                 href="/shop"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-accent/40 bg-surface/80 px-6 text-sm font-semibold text-ink backdrop-blur-md transition-all hover:border-accent hover:bg-surface dark:border-[#D8B66C]/35 dark:bg-white/[0.04] dark:text-[#FAF6EE] dark:hover:border-[#E5C98A]/70 dark:hover:bg-white/[0.09]"
               >
-                تسوّق بالقطعية (بالكيلو)
+                تسوّق بالقطعية (بالكيلو والجرام)
               </a>
             </div>
           </div>
@@ -155,9 +152,7 @@ export default async function HomePage() {
       </RoyalReveal>
 
       {/* 7. VIP & Grand Hosting Collection Spotlight */}
-      <RoyalReveal>
-        <VipSpotlight vipBundles={vipBundles} />
-      </RoyalReveal>
+      
 
       {/* 8. Wholesale / HORECA / Hotels / Factories Concierge */}
       <RoyalReveal>

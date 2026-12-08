@@ -14,17 +14,13 @@ export async function getBundles(): Promise<Bundle[]> {
   return BUNDLES;
 }
 
-/** Home-page rail: the two household boxes, then the flagship monthly storage box. */
-const FEATURED_BUNDLE_IDS = [
-  "bundle-family-table",
-  "bundle-grill-master",
-  "bundle-monthly-estate",
-];
-
+/**
+ * All four curated boxes, always shown together, always in the same order.
+ * The owner keeps the collection in one set everywhere (home, /bundles), so no
+ * page should split it into separate sections again.
+ */
 export async function getFeaturedBundles(): Promise<Bundle[]> {
-  return FEATURED_BUNDLE_IDS.map((id) =>
-    BUNDLES.find((b) => b.id === id)
-  ).filter((b): b is Bundle => Boolean(b));
+  return BUNDLES;
 }
 
 /** Grand hosting tier only — the monthly box now sits in the featured rail. */
