@@ -11,7 +11,7 @@ export const D = {
     navBundles: "البوكسات",
     navShop: "القطعيات الفردية",
     navWholesale: "الجملة والفنادق",
-    navStory: "عن المزرعة",
+    navStory: "تابع المزرعة",
     myCart: "سلتك",
     cartShort: "السلة",
     orderNow: "اطلب الان",
@@ -101,7 +101,7 @@ export const D = {
       "تُغلَّف فاكيوم منفصلة، صالحة في الفريزر حتى 3 أشهر وفي الثلاجة حتى 3 أيام.",
     pdDelivery: "التوصيل",
     pdDeliveryBody:
-      "توصيل مبرد 0° – 4° داخل القاهرة والجيزة، مع حق المعاينة الكامل عند الاستلام.",
+      "توصيل مبرد 0° – 4° داخل القاهرة والجيزة.",
     pdSwitch: "تغيير اللغة",
 
     // ── bundles ────────────────────────────────────────────────────────
@@ -151,7 +151,7 @@ export const D = {
     navBundles: "Boxes",
     navShop: "Individual Cuts",
     navWholesale: "Wholesale",
-    navStory: "Our Farm",
+    navStory: "Follow the Farm",
     myCart: "Your cart",
     cartShort: "Cart",
     orderNow: "Order now",
@@ -240,7 +240,7 @@ export const D = {
       "Vacuum sealed separately — up to 3 months in the freezer, 3 days in the fridge.",
     pdDelivery: "Delivery",
     pdDeliveryBody:
-      "Chilled delivery at 0° – 4° across Cairo & Giza, with full inspection on arrival.",
+      "Chilled delivery at 0° – 4° across Cairo & Giza.",
     pdSwitch: "Switch language",
 
     // ── bundles ────────────────────────────────────────────────────────

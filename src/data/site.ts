@@ -43,7 +43,7 @@ export const NAV_LINKS = [
   { href: "/bundles", labelAr: "البوكسات" },
   { href: "/shop", labelAr: "القطعيات الفردية" },
   { href: "/#wholesale", labelAr: "الجملة والفنادق" },
-  { href: "/our-farm", labelAr: "عن المزرعة" },
+  { href: "/our-farm", labelAr: "تابع المزرعة" },
 ] as const;
 
 /** English labels for the checkout option lists (display only). */
@@ -75,7 +75,7 @@ export const PAYMENT_METHODS_EN: Record<
 > = {
   cod: {
     label: "Cash on delivery (no prepayment)",
-    note: "Pay in cash when your order arrives after you have inspected it fully — no transfer in advance.",
+    note: "Pay in cash when your order arrives — no transfer in advance.",
   },
   instapay: {
     label: "InstaPay transfer",

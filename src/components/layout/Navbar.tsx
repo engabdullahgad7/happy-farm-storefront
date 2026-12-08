@@ -56,7 +56,7 @@ export function Navbar() {
         bundleDetail: "البوكسات والباقات / تفاصيل البوكس",
         bundles: "البوكسات والباقات",
         checkout: "إتمام الطلب",
-        ourFarm: "عن المزرعة وضمان الجودة",
+        ourFarm: "تابع المزرعة والأسئلة الشائعة",
         admin: "لوحة الإدارة",
         default: "تصفّح المتجر",
       };
@@ -83,14 +83,14 @@ export function Navbar() {
         { href: "/bundles", label: "Boxes" },
         { href: "/shop", label: "Individual Cuts" },
         { href: "/#wholesale", label: "Wholesale" },
-        { href: "/our-farm", label: "Our Farm" },
+        { href: "/our-farm", label: "Follow the Farm" },
       ]
     : [
         { href: "/", label: "الرئيسية" },
         { href: "/bundles", label: "البوكسات" },
         { href: "/shop", label: "القطعيات الفردية" },
         { href: "/#wholesale", label: "الجملة والفنادق" },
-        { href: "/our-farm", label: "عن المزرعة" },
+        { href: "/our-farm", label: "تابع المزرعة" },
       ];
 
   useEffect(() => {

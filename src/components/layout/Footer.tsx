@@ -70,8 +70,8 @@ const QUICK_LINKS = [
   },
   {
     href: "/our-farm",
-    label: "عن المزرعة وضمان الجودة",
-    labelEn: "Our farm & quality promise",
+    label: "تابع المزرعة والأسئلة الشائعة",
+    labelEn: "Follow the farm & FAQs",
   },
 ] as const;
 
@@ -107,8 +107,8 @@ export function Footer() {
             </p>
             <p className="mt-4 max-w-md text-xs leading-relaxed text-ink-muted">
               {isEn
-                ? "Daily delivery in chilled vans (0° – 4°) across Greater Cairo and Giza, with full inspection on arrival and an instant replacement guarantee."
-                : "توصيل يومي بسيارات مبردة (0° – 4°) داخل القاهرة الكبرى والجيزة مع حق المعاينة الكاملة عند الاستلام وضمان الاستبدال الفوري."}
+                ? "Daily delivery in chilled vans (0° – 4°) across Greater Cairo and Giza, with no prepayment needed."
+                : "توصيل يومي بسيارات مبردة (0° – 4°) داخل القاهرة الكبرى والجيزة بدون أي دفع مسبق."}
             </p>
             <ul className="mt-5 flex flex-wrap gap-1.5">
               {(isEn
@@ -153,6 +153,33 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+            </ul>
+
+            {/* Follow the farm: page + groups live on the social page */}
+            <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+              {isEn ? "Follow the farm" : "تابع المزرعة"}
+            </p>
+            <ul className="mt-2 space-y-1.5 text-center text-xs text-ink-secondary sm:inline-block">
+              <li>
+                <a
+                  href={SITE_CONFIG.social.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
+                >
+                  <Facebook className="h-3 w-3 text-[#1877F2]" />
+                  <span>{isEn ? "Facebook page" : "صفحة الفيسبوك"}</span>
+                </a>
+              </li>
+              <li>
+                <Link
+                  href={isEn ? "/en/our-farm" : "/our-farm"}
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
+                >
+                  <MessageCircle className="h-3 w-3 text-[#25D366]" />
+                  <span>{isEn ? "WhatsApp groups" : "جروبات الواتس"}</span>
+                </Link>
+              </li>
             </ul>
           </div>
 

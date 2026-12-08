@@ -369,8 +369,8 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
             </p>
             <p className="mt-1.5 text-xs text-ink-muted">
               {isEn
-                ? "Pay on delivery after inspecting your order — no prepayment — or via InstaPay / e-wallet."
-                : "الدفع متاح عند الاستلام بعد المعاينة بدون دفع مسبق، أو عبر إنستا باي / المحفظة الإلكترونية."}
+                ? "Pay on delivery — no prepayment — or via InstaPay / e-wallet."
+                : "الدفع متاح عند الاستلام بدون دفع مسبق، أو عبر إنستا باي / المحفظة الإلكترونية."}
             </p>
 
             <div className="mt-3.5">

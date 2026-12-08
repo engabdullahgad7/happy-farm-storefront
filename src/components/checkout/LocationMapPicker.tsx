@@ -147,48 +147,15 @@ export function LocationMapPicker({ value, onChange, isEn }: LocationMapPickerPr
 
   return (
     <div className="sm:col-span-2">
-      {/* Clear, unmissable notice: on the phone the map only works when location
-          (GPS) is enabled, and a shared location is what makes sorting and
-          delivery fast and accurate. */}
-      <div
-        role="note"
-        className="mb-3 rounded-xl border border-accent/45 bg-accent/10 p-3.5"
-      >
-        <p className="flex items-start gap-2 text-[12.5px] font-bold leading-snug text-ink">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <span>
-            {isEn
-              ? "Important: share your location to get the order right"
-              : "مهم: شارك اللوكيشن عشان طلبك يوصل صح"}
-          </span>
-        </p>
-        <ul className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-ink-secondary">
-          <li className="flex gap-1.5">
-            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
-            <span>
-              {isEn
-                ? "Turn on location (GPS) on your phone and allow the browser to use it — otherwise the map cannot show where you are."
-                : "فعّل خدمة الموقع (GPS) في الموبايل واسمح للمتصفح يستخدمها — من غيرها الخريطة مش هتعرف مكانك."}
-            </span>
-          </li>
-          <li className="flex gap-1.5">
-            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
-            <span>
-              {isEn
-                ? "Tap “Use my current location”, or drag the pin exactly onto the delivery door."
-                : "اضغط «استخدم موقعي الحالي»، أو اسحب الدبوس على مكان التسليم بالظبط."}
-            </span>
-          </li>
-          <li className="flex gap-1.5">
-            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
-            <span>
-              {isEn
-                ? "The location is sent with your order: it speeds up sorting, packing and delivery, and avoids a delayed or mis-routed order."
-                : "اللوكيشن بيتبعت مع طلبك: بيسهّل الفرز والتجهيز والتوزيع، وبيمنع تأخير الطلب أو توصيله لمكان غلط."}
-            </span>
-          </li>
-        </ul>
-      </div>
+      {/* One short red line: the phone only shows the right spot with GPS on. */}
+      <p className="mb-2.5 flex items-start gap-1.5 text-[12.5px] font-bold leading-snug text-oxblood">
+        <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          {isEn
+            ? "Turn on location (GPS) and tap “Use my current location” so the order arrives at the right place."
+            : "فعّل الموقع (GPS) واضغط «استخدم موقعي الحالي» عشان طلبك يوصل للمكان الصح."}
+        </span>
+      </p>
 
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold text-ink-secondary">

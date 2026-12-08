@@ -39,7 +39,7 @@ export function FollowTheFarm({ isEn }: { isEn: boolean }) {
             rel="noopener noreferrer"
             className="flex items-start gap-3 rounded-2xl border border-border-hairline bg-canvas p-4 transition-colors hover:border-accent/60"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-accent/35 bg-accent/10 text-accent">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#1877F2]/45 bg-[#1877F2]/12 text-[#1877F2]">
               <Facebook className="h-5 w-5" />
             </span>
             <span className="min-w-0">
@@ -63,17 +63,12 @@ export function FollowTheFarm({ isEn }: { isEn: boolean }) {
           {/* WhatsApp groups */}
           <div className="rounded-2xl border border-border-hairline bg-canvas p-4">
             <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-accent/35 bg-accent/10 text-accent">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#25D366]/50 bg-[#25D366]/12 text-[#1FA855] dark:text-[#25D366]">
                 <Users className="h-5 w-5" />
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-ink">
                   {isEn ? "Farm WhatsApp groups" : "جروبات واتساب المزرعة"}
-                </span>
-                <span className="mt-0.5 block text-[11.5px] leading-relaxed text-ink-muted">
-                  {isEn
-                    ? "Join to catch today's supply before it is booked out."
-                    : "انضم عشان تلحق متاح اليوم قبل ما يتحجز."}
                 </span>
               </span>
             </div>
@@ -85,15 +80,15 @@ export function FollowTheFarm({ isEn }: { isEn: boolean }) {
                   href={group.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-[12px] font-bold text-ink transition-colors hover:bg-accent/15"
+                  className="inline-flex items-center justify-between gap-2 rounded-xl border border-[#25D366]/45 bg-[#25D366]/10 px-3 py-2 text-[12px] font-bold text-ink transition-colors hover:bg-[#25D366]/15"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-accent" />
+                    <MessageCircle className="h-4 w-4 text-[#1FA855] dark:text-[#25D366]" />
                     {isEn
                       ? `Join WhatsApp group ${index + 1}`
                       : `انضم لجروب الواتس ${index === 0 ? "الأول" : "التاني"}`}
                   </span>
-                  <span aria-hidden="true" className="text-accent">
+                  <span aria-hidden="true" className="text-[#1FA855] dark:text-[#25D366]">
                     ↗
                   </span>
                 </a>

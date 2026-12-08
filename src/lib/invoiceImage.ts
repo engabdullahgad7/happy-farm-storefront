@@ -228,8 +228,8 @@ export function drawInvoice(
 
     text(
       isEn
-        ? "Thank you for trusting Happy Farm — chilled delivery, inspected before payment."
-        : "شكراً لثقتك في المزرعة السعيدة — توصيل مبرد ومعاينة قبل الدفع.",
+        ? "Thank you for trusting Happy Farm — chilled delivery to your door."
+        : "شكراً لثقتك في المزرعة السعيدة — توصيل مبرد حتى باب البيت.",
       W / 2,
       y + 14,
       { size: 12, color: "#7A6A55", align: "center" }
