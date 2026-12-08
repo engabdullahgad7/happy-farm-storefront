@@ -376,7 +376,7 @@ export function ShopCatalogClient({
         <div
           role="tablist"
           aria-label={isEn ? "Catalogue categories" : "أقسام الكتالوج"}
-          className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+          className="no-scrollbar -mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
         >
           <button
             type="button"
