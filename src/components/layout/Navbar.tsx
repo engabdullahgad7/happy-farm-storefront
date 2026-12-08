@@ -210,15 +210,19 @@ export function Navbar() {
           <img
             src="/images/brand/happy-farm-logo.png"
             alt={SITE_CONFIG.brandNameEn}
-            width={44}
-            height={44}
+            width={112}
+            height={86}
+            decoding="async"
+            fetchPriority="high"
             className="h-10 w-auto dark:hidden sm:h-11"
           />
           <img
             src="/images/brand/happy-farm-logo-dark.png"
             alt={SITE_CONFIG.brandNameEn}
-            width={44}
-            height={44}
+            width={112}
+            height={86}
+            decoding="async"
+            fetchPriority="high"
             className="hidden h-10 w-auto dark:block sm:h-11"
           />
         </Link>
@@ -283,8 +287,8 @@ export function Navbar() {
 
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           <SearchButton compact />
-          {/* Phones keep the header lean; the theme row lives inside the menu. */}
-          <div className="hidden sm:max-lg:block">
+          {/* Dark/light toggle is visible in the top bar on every screen size. */}
+          <div>
             <ThemeToggle hideLabel />
           </div>
           <Link

@@ -7,14 +7,17 @@ import "@/app/globals.css";
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
+  // 600/700 were only ever used at font-bold; the browser synthesises the rest,
+  // which halves the Arabic font payload without a visible difference.
+  weight: ["400", "600", "700"],
   variable: "--font-sans-ar",
   display: "swap",
 });
 
 const amiri = Amiri({
+  // Display face: only the bold weight is ever used for headings.
   subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
+  weight: ["700"],
   variable: "--font-serif-ar",
   display: "swap",
 });

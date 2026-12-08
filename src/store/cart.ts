@@ -57,11 +57,16 @@ export const useCartStore = create<CartState>()(
           priceEgp: item.unitPriceEgp,
         };
         set((state) => {
-          const existing = state.items.find((i) => i.uid === item.uid);
+          // A cut is one cart line, whichever page it was added from.
+          // Bundle sizes stay separate lines (they are different products).
+          const mergeKey = (line: { kind: "product" | "bundle"; refId: string; uid: string }) =>
+            line.kind === "bundle" ? `bundle:${line.refId}:${line.uid}` : `product:${line.refId}`;
+          const incomingKey = mergeKey(item);
+          const existing = state.items.find((i) => mergeKey(i) === incomingKey);
           if (existing) {
             return {
               items: state.items.map((i) =>
-                i.uid === item.uid
+                mergeKey(i) === incomingKey
                   ? { ...i, quantity: i.quantity + quantity }
                   : i
               ),

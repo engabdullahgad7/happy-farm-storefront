@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -17,7 +17,7 @@ import {
 import type { CategoryMeta } from "@/data/products";
 import type { Product, ProductCategoryId } from "@/types/store";
 import { formatEGP, formatWeightKg } from "@/lib/format";
-import { resolveMediaSrc } from "@/lib/media";
+import { resolveCardSrc } from "@/lib/media";
 import { useCartStore } from "@/store/cart";
 import { useLiveProducts } from "@/hooks/useLiveProducts";
 import { useLocale } from "@/lib/i18n";
@@ -135,6 +135,11 @@ export function ShopCatalogClient({
     [categories, isEn]
   );
 
+  // Department order everywhere: Fresh (طـــــازة) → Ready to cook (مصنعات) → Dairy.
+  const DEPARTMENT_ORDER: Record<string, number> = { steaks: 0, artisan: 1, dairy: 2 };
+  const byDepartment = (a: Product, b: Product) =>
+    (DEPARTMENT_ORDER[a.category] ?? 9) - (DEPARTMENT_ORDER[b.category] ?? 9);
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return liveProducts.filter((p) => {
@@ -147,7 +152,8 @@ export function ShopCatalogClient({
         (p.nameEn && p.nameEn.toLowerCase().includes(q)) ||
         p.shortDescAr.toLowerCase().includes(q)
       );
-    });
+    })
+    .sort(byDepartment);
   }, [liveProducts, activeCategory, query]);
 
   const handleQuickAdd = (product: Product) => {
@@ -199,7 +205,7 @@ export function ShopCatalogClient({
 
 
   const renderListRow = (product: Product) => {
-    const src = resolveMediaSrc(product.imagePath);
+    const src = resolveCardSrc(product.imagePath);
     const isPerKg = product.pricingMode === "per_kg";
     const chosenWeight = isPerKg
       ? selectedWeights[product.id] ?? DEFAULT_PER_KG_WEIGHT
@@ -332,6 +338,41 @@ export function ShopCatalogClient({
           </div>
         </div>
       </article>
+    );
+  };
+
+  /**
+   * Department band shown before the first card of each department when the
+   * full menu is on screen, so «طـــــازة» always leads and «مصنعات» follows.
+   */
+  const DepartmentHeading = ({
+    product,
+    previous,
+    showAll,
+    count,
+  }: {
+    product: Product;
+    previous?: Product;
+    showAll: boolean;
+    count: number;
+  }) => {
+    if (!showAll || previous?.category === product.category) return null;
+    const labels: Record<string, { ar: string; en: string }> = {
+      steaks: { ar: "طـــــازة", en: "Fresh" },
+      artisan: { ar: "مصنعات", en: "Ready to cook" },
+      dairy: { ar: "ألبان وعسل ودواجن طازة", en: "Dairy, honey & fresh poultry" },
+    };
+    const label = labels[product.category];
+    if (!label) return null;
+    return (
+      <div className="col-span-full mb-0.5 mt-3 flex items-center justify-between gap-3 rounded-xl border border-border-hairline bg-subtle/60 px-3 py-2 first:mt-0">
+        <span className="font-serif text-[15px] font-bold text-ink sm:text-lg">
+          {isEn ? label.en : label.ar}
+        </span>
+        <span className="tabular-price shrink-0 text-[10.5px] font-semibold text-ink-muted">
+          {count} {isEn ? "items" : "صنف"}
+        </span>
+      </div>
     );
   };
 
@@ -499,9 +540,19 @@ export function ShopCatalogClient({
           }
         >
           {layout === "list"
-            ? filteredProducts.map(renderListRow)
-            : filteredProducts.map((product) => {
-            const src = resolveMediaSrc(product.imagePath);
+            ? filteredProducts.map((product, index) => (
+                <Fragment key={product.id}>
+                  <DepartmentHeading
+                    product={product}
+                    previous={filteredProducts[index - 1]}
+                    showAll={activeCategory === "all" && !query.trim()}
+                    count={filteredProducts.filter((p) => p.category === product.category).length}
+                  />
+                  {renderListRow(product)}
+                </Fragment>
+              ))
+            : filteredProducts.map((product, index) => {
+            const src = resolveCardSrc(product.imagePath);
             const isPerKg = product.pricingMode === "per_kg";
             const chosenWeight = isPerKg
               ? selectedWeights[product.id] ?? DEFAULT_PER_KG_WEIGHT
@@ -512,8 +563,14 @@ export function ShopCatalogClient({
                 : null;
 
             return (
+              <Fragment key={product.id}>
+              <DepartmentHeading
+                product={product}
+                previous={filteredProducts[index - 1]}
+                showAll={activeCategory === "all" && !query.trim()}
+                count={filteredProducts.filter((p) => p.category === product.category).length}
+              />
               <article
-                key={product.id}
                 className="liquid-card group flex flex-col hover:-translate-y-1"
               >
                 {/* Photo Frame — native 3:2 (crop-free) */}
@@ -689,6 +746,7 @@ export function ShopCatalogClient({
                   </div>
                 </div>
               </article>
+              </Fragment>
               );
             })}
         </div>

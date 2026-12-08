@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, Plus } from "lucide-react";
 import type { Product } from "@/types/store";
 import { formatEGP } from "@/lib/format";
-import { resolveMediaSrc } from "@/lib/media";
+import { resolveCardSrc } from "@/lib/media";
 import { useCartStore } from "@/store/cart";
 import { useLiveProducts } from "@/hooks/useLiveProducts";
 import { useIsEnglish } from "@/lib/i18n";
@@ -116,7 +116,7 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
 
       <div className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-11 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
         {picks.map((product) => {
-          const src = resolveMediaSrc(product.imagePath);
+          const src = resolveCardSrc(product.imagePath);
           const qtyInCart = mounted
             ? (items.find((i) => i.uid === getProductUid(product))?.quantity ??
               0)
