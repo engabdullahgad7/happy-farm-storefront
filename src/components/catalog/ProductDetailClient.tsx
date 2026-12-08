@@ -141,7 +141,7 @@ export function ProductDetailClient({
               <p className="mt-0.5 text-[10px] text-ink-muted">{isEn ? "Fresh, never frozen" : "طازج غير مجمد"}</p>
             </div>
             <div className="rounded-xl border border-border-hairline bg-surface p-3">
-              <p className="text-[11px] font-semibold text-ink">{isEn ? "Vacuum sealed" : "تغليف فاكيوم"}</p>
+              <p className="text-[11px] font-semibold text-ink">{isEn ? "Tightly packed" : "تغليف محكم"}</p>
               <p className="mt-0.5 text-[10px] text-ink-muted">{isEn ? "Label with the cut name" : "ملصق باسم القطعية"}</p>
             </div>
             <div className="rounded-xl border border-border-hairline bg-surface p-3">

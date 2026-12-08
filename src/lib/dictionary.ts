@@ -23,7 +23,7 @@ export const D = {
 
     // ── announcement bar ───────────────────────────────────────────────
     annFreeShipping: "شحن مبرد مجاني فوق 2,000 ج.م",
-    annFreshDaily: "ذبح يومي طازج · تغليف فاكيوم",
+    annFreshDaily: "ذبح يومي طازج · تغليف محكم",
     annPayments: "الدفع عند الاستلام أو InstaPay",
 
     // ── cart ───────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ export const D = {
     shopKicker: "الكتالوج الفردي — 38 صنفاً طازجاً",
     shopTitle: "اختر قطعياتك على مقاس مطبخك",
     shopIntro:
-      "كل قطعية تُقطّع طازجة عند الطلب وتُغلّف فاكيوم — اختر الوزن مباشرةً من على البطاقة أو ادخل لتحديد سُمك التقطيع.",
+      "كل قطعية تُقطّع طازجة عند الطلب وتُغلّف باكدج بإحكام — اختر الوزن مباشرةً من على البطاقة أو ادخل لتحديد سُمك التقطيع.",
     shopSearchPlaceholder: "ابحث عن قطعية.. مثل: فلتو، بوفتيك، موزة، سجق، زبدة...",
     shopSearchLabel: "ابحث عن قطعية",
     shopAll: "الكل",
@@ -98,7 +98,7 @@ export const D = {
     pdAbout: "عن هذه القطعية",
     pdStorage: "التخزين والتغليف",
     pdStorageBody:
-      "تُغلَّف فاكيوم منفصلة، صالحة في الفريزر حتى 3 أشهر وفي الثلاجة حتى 3 أيام.",
+      "تُغلَّف باكدج منفصلة بإحكام وسهلة التخزين، صالحة في الفريزر حتى 3 أشهر وفي الثلاجة حتى 3 أيام.",
     pdDelivery: "التوصيل",
     pdDeliveryBody:
       "توصيل مبرد 0° – 4° داخل القاهرة والجيزة.",
@@ -163,7 +163,7 @@ export const D = {
 
     // ── announcement bar ───────────────────────────────────────────────
     annFreeShipping: "Free chilled delivery over EGP 2,000",
-    annFreshDaily: "Slaughtered daily · Vacuum sealed",
+    annFreshDaily: "Slaughtered daily · Tightly packed",
     annPayments: "Cash on delivery or InstaPay",
 
     // ── cart ───────────────────────────────────────────────────────────
@@ -195,7 +195,7 @@ export const D = {
     shopKicker: "Individual catalogue — 38 fresh cuts",
     shopTitle: "Choose your cuts, sized for your kitchen",
     shopIntro:
-      "Every cut is trimmed fresh to order and vacuum sealed — pick the weight right on the card, or open it to choose the thickness.",
+      "Every cut is trimmed fresh to order and tightly packed — pick the weight right on the card, or open it to choose the thickness.",
     shopSearchPlaceholder: "Search a cut… tenderloin, escalope, shank, sausage, butter",
     shopSearchLabel: "Search for a cut",
     shopAll: "All",
@@ -237,7 +237,7 @@ export const D = {
     pdAbout: "About this cut",
     pdStorage: "Storage & packing",
     pdStorageBody:
-      "Vacuum sealed separately — up to 3 months in the freezer, 3 days in the fridge.",
+      "Packed separately in tightly sealed wrapping that stores easily — up to 3 months in the freezer, 3 days in the fridge.",
     pdDelivery: "Delivery",
     pdDeliveryBody:
       "Chilled delivery at 0° – 4° across Cairo & Giza.",

@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     "fresh meat delivery Cairo",
     "beef boxes Egypt",
     "grass fed beef Cairo",
-    "vacuum sealed meat delivery",
+    "tightly packed meat delivery",
   ],
   openGraph: {
     type: "website",

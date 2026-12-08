@@ -118,10 +118,10 @@ export default async function HomePage() {
             </div>
             <div className="sm:px-5">
               <p className="font-serif text-xl font-bold text-ink dark:text-[#FAF6EE] sm:text-2xl">
-                فاكيوم
+                باكدج
               </p>
               <p className="mt-0.5 text-[11px] text-ink-secondary dark:text-[#BFB5A6] sm:text-xs">
-                تغليف مفرّغ يحفظ الطراوة
+                تغليف محكم سهل التخزين
               </p>
             </div>
             <div className="sm:px-5">

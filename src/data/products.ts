@@ -167,7 +167,7 @@ export const PRODUCTS: Product[] = [
     ],
     allowedWeightsKg: [0.5, 1, 2, 3],
     imagePath: "/images/cuts/kebab-halla.jpg",
-    photoGuideAr: "مكعبات كباب حلة متناسقة الحجم داخل عبوة فاكيوم",
+    photoGuideAr: "مكعبات كباب حلة متناسقة الحجم داخل عبوة باكدج",
     inStock: true,
   },
 
@@ -288,7 +288,7 @@ export const PRODUCTS: Product[] = [
     ],
     allowedWeightsKg: [0.5, 1, 2, 5],
     imagePath: "/images/cuts/mafrum-special.jpg",
-    photoGuideAr: "لحم مفروم مميز أحمر صافي داخل عبوة فاكيوم",
+    photoGuideAr: "لحم مفروم مميز أحمر صافي داخل عبوة باكدج",
     inStock: true,
   },
   {
@@ -324,7 +324,7 @@ export const PRODUCTS: Product[] = [
     shortDescAr: "مجهّز يومياً بتوابل المزرعة الطبيعية وجاهز للشواء أو الطاسة.",
     badgeAr: "الأكثر طلباً",
     cutOptions: [
-      { id: "pack-1kg", labelAr: "تغليف فاكيوم 1 كجم" },
+      { id: "pack-1kg", labelAr: "تغليف محكم 1 كجم" },
       { id: "split-half", labelAr: "تقسيم عبوات نص كيلو" },
     ],
     allowedWeightsKg: [0.5, 1, 2, 4],
@@ -508,7 +508,7 @@ export const PRODUCTS: Product[] = [
     ],
     allowedWeightsKg: [0.5, 1, 2],
     imagePath: "/images/cuts/kebda-mix.jpg",
-    photoGuideAr: "تشكيلة كبدة مشكل طازجة في عبوة فاكيوم",
+    photoGuideAr: "تشكيلة كبدة مشكل طازجة في عبوة باكدج",
     inStock: true,
   },
   {
@@ -542,7 +542,7 @@ export const PRODUCTS: Product[] = [
     cutOptions: [{ id: "cleaned", labelAr: "تنظيف فائق جاهز للحشو" }],
     allowedWeightsKg: [0.5, 1, 2],
     imagePath: "/images/cuts/mombar-clean.jpg",
-    photoGuideAr: "ممبار بلدي منظّف تماماً ومغلف فاكيوم",
+    photoGuideAr: "ممبار بلدي منظّف تماماً ومغلف بإحكام",
     inStock: true,
   },
   {
@@ -574,7 +574,7 @@ export const PRODUCTS: Product[] = [
     cutOptions: [{ id: "whole-clean", labelAr: "سليمة منظّفة" }],
     allowedWeightsKg: [0.5, 1, 2],
     imagePath: "/images/cuts/fasha.jpg",
-    photoGuideAr: "فشة طازجة منظّفة داخل عبوة فاكيوم",
+    photoGuideAr: "فشة طازجة منظّفة داخل عبوة باكدج",
     inStock: true,
   },
   {
@@ -593,7 +593,7 @@ export const PRODUCTS: Product[] = [
     ],
     allowedWeightsKg: [0.5, 1, 2],
     imagePath: "/images/cuts/kersha-clean.jpg",
-    photoGuideAr: "كرشة بيضاء ناصعة النظافة ومغلفة فاكيوم",
+    photoGuideAr: "كرشة بيضاء ناصعة النظافة ومغلفة بإحكام",
     inStock: true,
   },
 

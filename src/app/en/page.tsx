@@ -17,7 +17,7 @@ import {
 export const metadata: Metadata = {
   title: "Happy Farm | Premium Baladi Beef, Cut Fresh to Order",
   description:
-    "Premium baladi beef, ready-to-cook butchery and farm dairy — cut fresh to order, vacuum sealed and delivered chilled across Cairo & Giza.",
+    "Premium baladi beef, ready-to-cook butchery and farm dairy — cut fresh to order, tightly packed and delivered chilled across Cairo & Giza.",
   alternates: {
     canonical: "/en",
     languages: { ar: "/", en: "/en" },
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 const TRUST = [
   { value: "100%", label: "Baladi beef from our own farm" },
-  { value: "Vacuum", label: "Sealed to lock in freshness" },
+  { value: "Packed", label: "Tightly sealed, easy to store" },
   { value: "0° – 4°", label: "Chilled delivery, every day" },
   { value: "B2B & retail", label: "Homes, hotels and factories" },
 ];
@@ -104,7 +104,7 @@ export default async function EnglishHomePage() {
 
             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-secondary dark:text-[#CFC6B8] sm:mt-5 sm:text-base">
               Hand-selected baladi beef, ready-to-cook butchery and pure farm
-              dairy — cut fresh to order, vacuum sealed and delivered chilled
+              dairy — cut fresh to order, tightly packed and delivered chilled
               across Cairo &amp; Giza.
             </p>
 

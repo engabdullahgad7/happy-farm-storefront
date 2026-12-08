@@ -21,9 +21,9 @@ const WHOLESALE_PILLARS = [
     titleAr: "مواصفات الشيف وإشراف بيطري",
     titleEn: "Chef specs & veterinary supervision",
     descEn:
-      "Trimming, denuding and vacuum packing to each kitchen's exact specification (defined fat ratios, uniform steak weights, baladi prepared items).",
+      "Trimming, denuding and tightly sealed packing to each kitchen's exact specification (defined fat ratios, uniform steak weights, baladi prepared items).",
     descAr:
-      "تقطيع وتشفية وتغليف فاكيوم بالمواصفة الدقيقة لكل مطبخ (نِسَب دهن محددة، قطعيات ستيك موحّدة الأوزان، ومصنّعات بلدي).",
+      "تقطيع وتشفية وتغليف محكم (باكدج واستريتش) بالمواصفة الدقيقة لكل مطبخ (نِسَب دهن محددة، قطعيات ستيك موحّدة الأوزان، ومصنّعات بلدي).",
   },
   {
     icon: Truck,

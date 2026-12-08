@@ -14,7 +14,7 @@ export function AnnouncementBar() {
         </span>
         <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5] sm:inline-flex">
           <Snowflake className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />
-          <span>{isEn ? "Slaughtered daily · Vacuum sealed" : "ذبح اليوم طازج · تغليف فاكيوم"}</span>
+          <span>{isEn ? "Slaughtered daily · Tightly packed" : "ذبح اليوم طازج · تغليف محكم"}</span>
         </span>
         <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5] md:inline-flex">
           <ShieldCheck className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />

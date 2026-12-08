@@ -28,7 +28,7 @@ export const BUNDLES: Bundle[] = [
     tier: "standard",
     freeDeliveryIncluded: true,
     imagePath: "/images/bundles/family-table-box.jpg",
-    photoGuideAr: "بوكس المزرعة السعيدة ممتلئ بعبوات فاكيوم مرتبة مع بطاقة المكونات",
+    photoGuideAr: "بوكس المزرعة السعيدة ممتلئ بعبوات باكدج مرتبة مع بطاقة المكونات",
     sizes: [
       {
         sizeLabelAr: "5 كجم",
@@ -74,7 +74,7 @@ export const BUNDLES: Bundle[] = [
     highlightsAr: [
       "شرائح ريب اي وستيك بسُمك احترافي مناسب للفحم والجريل.",
       "مقاس 10 كجم يضيف 1 كجم عرق فلتو صولو + 10 أرغفة حواوشي بتوفير 440 ج.م (11.3%).",
-      "تغليف فاكيوم يحفظ العصارة حتى لحظة الشواء.",
+      "تغليف محكم باكدج واستريتش يحفظ العصارة حتى لحظة الشواء.",
     ],
     tier: "standard",
     freeDeliveryIncluded: true,
@@ -105,7 +105,7 @@ export const BUNDLES: Bundle[] = [
           { productNameAr: "ريب اي بلدي", cutDetailAr: "شرائح جريل", weightKg: 2 },
           { productNameAr: "ستيك بلدي", cutDetailAr: "شرائح جريل", weightKg: 2 },
           { productNameAr: "كفتة حاتي", cutDetailAr: "مصبّعة جاهزة", weightKg: 2 },
-          { productNameAr: "سجق بلدي", cutDetailAr: "تغليف فاكيوم", weightKg: 1.5 },
+          { productNameAr: "سجق بلدي", cutDetailAr: "تغليف محكم", weightKg: 1.5 },
           { productNameAr: "برجر المزرعة", cutDetailAr: "أقراص 150 جم", weightKg: 1.5 },
           { productNameAr: "5 أرغفة حواوشي", cutDetailAr: "عبوتان كاملتان (10 أرغفة نيّئة جاهزة)", weightKg: 1 },
         ],
@@ -190,7 +190,7 @@ export const BUNDLES: Bundle[] = [
     tier: "vip",
     freeDeliveryIncluded: true,
     imagePath: "/images/bundles/grand-luxe-vip.jpg",
-    photoGuideAr: "عرض راقٍ لبوكسات الضيافة الكبرى مع عروق الفلتو والتربيانكو المغلفة فاكيوم",
+    photoGuideAr: "عرض راقٍ لبوكسات الضيافة الكبرى مع عروق الفلتو والتربيانكو المغلفة بإحكام",
     sizes: [
       {
         sizeLabelAr: "العزومة الملكية (32 كجم)",
@@ -227,7 +227,7 @@ export const BUNDLES: Bundle[] = [
           { productNameAr: "وش فخذة", cutDetailAr: "تقطيع خضار وبفتيك", weightKg: 6 },
           { productNameAr: "لحم سن خضار", cutDetailAr: "مكعبات طبخ", weightKg: 6 },
           { productNameAr: "مفروم مميز", cutDetailAr: "فرم وتقسيم أنصاف كيلو", weightKg: 8 },
-          { productNameAr: "سجق بلدي", cutDetailAr: "تغليف فاكيوم", weightKg: 3 },
+          { productNameAr: "سجق بلدي", cutDetailAr: "تغليف محكم", weightKg: 3 },
           { productNameAr: "كفتة حاتي", cutDetailAr: "مصبّعة جاهزة", weightKg: 3 },
           { productNameAr: "برجر المزرعة", cutDetailAr: "أقراص 150 جم", weightKg: 2 },
           { productNameAr: "كبدة بقري صافي", cutDetailAr: "طازجة يوم الذبح", weightKg: 2 },

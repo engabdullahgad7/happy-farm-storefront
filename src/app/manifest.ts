@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "المزرعة السعيدة — HAPPY FARM | لحوم بلدي فاخرة",
     short_name: "المزرعة السعيدة",
     description:
-      "لحوم بلدي مختارة من مزارعنا مباشرة بتغليف الفاكيوم وتوصيل مبرد لباب منزلك.",
+      "لحوم بلدي مختارة من مزارعنا مباشرة بتغليف محكم باكدج وتوصيل مبرد لباب منزلك.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

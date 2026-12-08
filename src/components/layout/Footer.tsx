@@ -114,13 +114,13 @@ export function Footer() {
               {(isEn
                 ? [
                     "Fresh daily slaughter",
-                    "Vacuum sealed",
+                    "Tightly packed",
                     "Instant replacement",
                     "Wholesale pricing",
                   ]
                 : [
                     "ذبح يومي طازج",
-                    "تغليف فاكيوم",
+                    "تغليف محكم",
                     "ضمان استبدال فوري",
                     "أسعار الجملة متاحة",
                   ]

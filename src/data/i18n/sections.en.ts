@@ -50,7 +50,7 @@ export const SECTIONS_EN = {
       },
       {
         title: "Chef specs and veterinary supervision",
-        body: "Trimming, denuding and vacuum packing to each kitchen's exact specification (defined fat ratios, portion weights and cut geometry).",
+        body: "Trimming, denuding and tightly sealed packing to each kitchen's exact specification (defined fat ratios, portion weights and cut geometry).",
       },
       {
         title: "Daily chilled, reliable supply",
@@ -70,7 +70,7 @@ export const SECTIONS_EN = {
       },
       {
         q: "How is the meat packed and kept cold in transit?",
-        a: "Every cut is vacuum sealed (air removed) to lock in freshness, then packed in insulated chilled boxes and delivered in 0° – 4° refrigerated vans.",
+        a: "Every cut is bagged and stretch-wrapped tightly, labelled with its cut name, easy to store in the fridge or freezer, then delivered in 0° – 4° refrigerated vans.",
       },
       {
         q: "Can I change the cut or split weights inside a box?",

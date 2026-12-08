@@ -354,7 +354,7 @@ export function computeRewardLadder(
       overallPct: 100,
       headlineAr: "مبروك! وصلت لمستوى VIP الكامل من المزرعة",
       sublineAr:
-        "شحن مبرد مجاني + تقسيم فاكيوم مخصص + أولوية ذبح الصباح.",
+        "شحن مبرد مجاني + تقسيم وتغليف مخصص + أولوية ذبح الصباح.",
       nextGapEgp: 0,
       nextLabelAr: null,
     };
@@ -379,7 +379,7 @@ export function computeRewardLadder(
       overallPct,
       headlineAr: `متبقي ${gapToFree.toLocaleString("en-US")} ج.م فقط للشحن المبرد المجاني!`,
       sublineAr:
-        "تم فتح التقسيم الفاكيوم المجاني — أضف صنفاً أو اثنين ووفّر رسوم التوصيل (حتى 95 ج.م).",
+        "تم فتح التقسيم والتغليف المجاني — أضف صنفاً أو اثنين ووفّر رسوم التوصيل (حتى 95 ج.م).",
       nextGapEgp: gapToFree,
       nextLabelAr: "الشحن المبرد المجاني",
     };
@@ -389,7 +389,7 @@ export function computeRewardLadder(
     tiers,
     overallPct,
     headlineAr: `متبقي ${gapToFree.toLocaleString("en-US")} ج.م للتوصيل المبرد المجاني`,
-    sublineAr: `أو أضف ${(1000 - subtotalEgp).toLocaleString("en-US")} ج.م لفتح ميزة التقسيم والتغليف الفاكيوم المخصص مجاناً.`,
+    sublineAr: `أو أضف ${(1000 - subtotalEgp).toLocaleString("en-US")} ج.م لفتح ميزة التقسيم والتغليف المخصص مجاناً.`,
     nextGapEgp: gapToFree,
     nextLabelAr: "الشحن المبرد المجاني",
   };

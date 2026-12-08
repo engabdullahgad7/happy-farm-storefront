@@ -9,7 +9,7 @@ export const CUT_LABEL_EN: Record<string, string> = {
   "برطمان زجاجي محكم": "Sealed glass jar",
   "تتبيلة حارة (سبايسي)": "Hot spice blend (spicy)",
   "تتبيلة عادية (بدون شطة)": "Mild spice blend (no chilli)",
-  "تغليف فاكيوم 1 كجم": "Vacuum pack, 1 kg",
+  "تغليف محكم 1 كجم": "Tightly packed, 1 kg",
   "تقسيم عبوات نص كيلو": "Split into half-kilo packs",
   "تقطيع إسكندراني": "Alexandrian cut",
   "تقطيع خضار متوسط": "Medium stew cut",
