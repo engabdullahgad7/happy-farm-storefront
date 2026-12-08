@@ -36,7 +36,7 @@ const VALID_CATEGORIES = new Set<string>(["steaks", "artisan", "dairy"]);
 
 /** Short chip labels — the full department name would wrap over the photo. */
 const SHORT_CATEGORY_AR: Record<string, string> = {
-  steaks: "طــــــازة لحمه",
+  steaks: "طـــــازة",
   artisan: "مصنعات",
   dairy: "ألبان ودواجن",
 };

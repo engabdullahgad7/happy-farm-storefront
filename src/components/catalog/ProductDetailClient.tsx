@@ -205,8 +205,8 @@ export function ProductDetailClient({
               <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
               <span>
                 {isEn
-                  ? "The price on this card is an estimate — the final price follows the butcher's scale, slightly up or down."
-                  : "السعر ده تقديري — السعر النهائي بيتبع ميزان الجزار، بزيادة أو نقص بسيط."}
+                  ? "The final price follows the butcher's scale, slightly up or down."
+                  : "السعر النهائي بيتبع ميزان الجزار، بزيادة أو نقص بسيط."}
               </span>
             </p>
           )}
