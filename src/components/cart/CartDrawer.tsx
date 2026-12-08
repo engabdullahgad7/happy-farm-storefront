@@ -161,8 +161,8 @@ export function CartDrawer() {
               </h3>
               <p className="mt-2 max-w-xs text-xs leading-relaxed text-ink-secondary">
                 {isEn
-                  ? "Start with a curated family box, or build your own order cut by cut from our 38-item catalogue."
-                  : "ابدأ بأحد البوكسات المنسّقة للأسرة، أو كوّن طلبك من الكتالوج الفردي (38 صنفاً طازجاً)."}
+                  ? "Start with a curated family box, or build your own order cut by cut from our 38-item menu."
+                  : "ابدأ بأحد البوكسات المنسّقة للأسرة، أو كوّن طلبك من المنيو الفردي (38 صنفاً طازجاً)."}
               </p>
               <div className="mt-5 w-full max-w-xs">
                 <ReorderLastOrderCard />
@@ -178,7 +178,7 @@ export function CartDrawer() {
                   size="sm"
                   onClick={closeDrawer}
                 >
-                  {isEn ? "Individual catalogue" : "الكتالوج الفردي"}
+                  {isEn ? "Individual menu" : "المنيو الفردي"}
                 </Button>
               </div>
             </div>

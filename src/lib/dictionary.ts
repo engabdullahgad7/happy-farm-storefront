@@ -9,7 +9,7 @@ export const D = {
     home: "الرئيسية",
     navHome: "الرئيسية",
     navBundles: "البوكسات",
-    navShop: "الكتالوج الفردي",
+    navShop: "المنيو الفردي",
     navWholesale: "الجملة والفنادق",
     navStory: "تابع المزرعة",
     myCart: "سلتك",
@@ -52,7 +52,7 @@ export const D = {
     cartMarketRateNote: "أسعار الدواجن تُؤكَّد هاتفياً حسب بورصة اليوم",
 
     // ── shop / catalog ─────────────────────────────────────────────────
-    shopKicker: "الكتالوج الفردي — 38 صنفاً طازجاً",
+    shopKicker: "المنيو الفردي — 38 صنفاً طازجاً",
     shopTitle: "اختر قطعياتك على مقاس مطبخك",
     shopSearchPlaceholder: "ابحث عن قطعية.. مثل: فلتو، بوفتيك، موزة، سجق، زبدة...",
     shopSearchLabel: "ابحث عن قطعية",
@@ -103,7 +103,7 @@ export const D = {
     bdKicker: "بوكسات منسّقة",
     bdTitle: "بوكسات تُوفّر أكثر وتغطّي مطبخك أسبوعاً كاملاً",
     bdIntro:
-      "كل بوكس مكوّن من قطعيات حقيقية من الكتالوج — مبني على احتياج المطبخ المصري وموزون على توزيع الذبيحة.",
+      "كل بوكس مكوّن من قطعيات حقيقية من المنيو — مبني على احتياج المطبخ المصري وموزون على توزيع الذبيحة.",
     bdChooseSize: "اختر الحجم",
     bdContents: "مكوّنات البوكس",
     bdTotals: "ملخص السعر",
@@ -144,7 +144,7 @@ export const D = {
     home: "Home",
     navHome: "Home",
     navBundles: "Boxes",
-    navShop: "Individual Catalogue",
+    navShop: "Individual Menu",
     navWholesale: "Wholesale",
     navStory: "Follow the Farm",
     myCart: "Your cart",
@@ -187,7 +187,7 @@ export const D = {
     cartMarketRateNote: "Poultry prices are confirmed by phone against today's market",
 
     // ── shop / catalog ─────────────────────────────────────────────────
-    shopKicker: "Individual catalogue — 38 fresh cuts",
+    shopKicker: "Individual menu — 38 fresh cuts",
     shopTitle: "Choose your cuts, sized for your kitchen",
     shopSearchPlaceholder: "Search a cut… tenderloin, escalope, shank, sausage, butter",
     shopSearchLabel: "Search for a cut",
@@ -237,7 +237,7 @@ export const D = {
     bdKicker: "Curated boxes",
     bdTitle: "Boxes that save more and cover a full week",
     bdIntro:
-      "Every box is built from real catalogue cuts — shaped around Egyptian kitchens and balanced across the carcass.",
+      "Every box is built from real menu cuts — shaped around Egyptian kitchens and balanced across the carcass.",
     bdChooseSize: "Choose your size",
     bdContents: "What's inside",
     bdTotals: "Price summary",

@@ -371,7 +371,7 @@ export function ShopCatalogClient({
         {/* Horizontally scrollable single-row strip on mobile / centered wrap on tablet+ */}
         <div
           role="tablist"
-          aria-label={isEn ? "Catalogue categories" : "أقسام الكتالوج"}
+          aria-label={isEn ? "Menu categories" : "أقسام المنيو"}
           className="no-scrollbar -mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
         >
           <button

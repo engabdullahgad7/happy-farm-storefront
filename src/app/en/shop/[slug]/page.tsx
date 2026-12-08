@@ -56,7 +56,7 @@ export default async function EnglishProductDetailPage({
   if (!product) notFound();
 
   const categoryTitleEn =
-    CATEGORY_TITLES_EN[product.category] ?? "Catalogue";
+    CATEGORY_TITLES_EN[product.category] ?? "Menu";
 
   const crossSellSlugs = ["buffalo-butter", "baladi-sausage", "natural-honey"];
   const related = crossSellSlugs

@@ -11,7 +11,7 @@ export const SECTIONS_EN = {
   categoryGateways: {
     kicker: "The Happy Farm departments",
     title: "Shop by department",
-    cta: "Browse the full catalogue (38 cuts)",
+    cta: "Browse the full menu (38 cuts)",
     explore: "Explore",
     tags: {
       steaks: "Tenderloin · Ribeye · Liver · Shank",

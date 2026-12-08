@@ -47,7 +47,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   if (!product) notFound();
 
   const categoryTitleAr =
-    categories.find((c) => c.id === product.category)?.titleAr ?? "الكتالوج";
+    categories.find((c) => c.id === product.category)?.titleAr ?? "المنيو";
 
   // Pick 3 complementary cross-sell items (preferring dairy / artisan / different category)
   const crossSellSlugs = ["buffalo-butter", "baladi-sausage", "natural-honey"];

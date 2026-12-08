@@ -30,7 +30,7 @@ export function CustomBoxCard({ isEn }: { isEn: boolean }) {
             {isEn ? "Talk to the VIP order manager" : "تواصل مع مسؤول طلبات الـ VIP"}
           </Button>
           <Button href={isEn ? "/en/shop" : "/shop"} variant="outline" size="lg">
-            {isEn ? "Or build your basket from the catalogue" : "أو كوّن سلتك من الكتالوج الفردي"}
+            {isEn ? "Or build your basket from the menu" : "أو كوّن سلتك من المنيو الفردي"}
           </Button>
         </div>
       </div>

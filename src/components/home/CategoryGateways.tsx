@@ -65,7 +65,7 @@ export function CategoryGateways({
             href={`${base}/shop`}
             className="inline-flex items-center gap-1.5 border-b border-accent/45 pb-1 text-xs font-semibold text-accent transition-colors hover:border-accent hover:text-ink dark:border-[#D8B66C]/45 dark:text-[#E2C584] dark:hover:border-[#F5DFA8] dark:hover:text-[#F5DFA8]"
           >
-            <span>{isEn ? en.cta : "تصفّح الكتالوج الكامل (38 صنفاً)"}</span>
+            <span>{isEn ? en.cta : "تصفّح المنيو الكامل (38 صنفاً)"}</span>
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
         </div>

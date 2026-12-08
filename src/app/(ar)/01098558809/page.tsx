@@ -4,7 +4,7 @@ import AdminPage from "../admin/page";
 export const metadata: Metadata = {
   title: "لوحة إدارة المزرعة | المزرعة السعيدة — HAPPY FARM",
   description:
-    "لوحة التحكم لإدارة بورصة الدواجن اليومية، الطلبات الواردة، وأسعار وتوفر الكتالوج الكامل.",
+    "لوحة التحكم لإدارة بورصة الدواجن اليومية، الطلبات الواردة، وأسعار وتوفر المنيو الكامل.",
   robots: { index: false, follow: false, nocache: true },
 };
 

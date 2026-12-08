@@ -32,7 +32,7 @@ export default function NotFound() {
           تصفّح البوكسات
         </Button>
         <Button href="/shop" variant="outline" size="md">
-          الكتالوج الفردي (38 صنفاً)
+          المنيو الفردي (38 صنفاً)
         </Button>
       </div>
     </div>

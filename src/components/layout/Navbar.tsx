@@ -41,8 +41,8 @@ export function Navbar() {
 
   const sectionLabels = isEn
     ? {
-        shopDetail: "Catalogue / Cut details",
-        shop: "Individual catalogue",
+        shopDetail: "Menu / Cut details",
+        shop: "Individual menu",
         bundleDetail: "Boxes / Box details",
         bundles: "Curated boxes",
         checkout: "Checkout",
@@ -51,8 +51,8 @@ export function Navbar() {
         default: "Browse the store",
       }
     : {
-        shopDetail: "الكتالوج الفردي / تفاصيل الصنف",
-        shop: "الكتالوج الفردي",
+        shopDetail: "المنيو الفردي / تفاصيل الصنف",
+        shop: "المنيو الفردي",
         bundleDetail: "البوكسات والباقات / تفاصيل البوكس",
         bundles: "البوكسات والباقات",
         checkout: "إتمام الطلب",
@@ -81,14 +81,14 @@ export function Navbar() {
     ? [
         { href: "/", label: "Home" },
         { href: "/bundles", label: "Boxes" },
-        { href: "/shop", label: "Individual Catalogue" },
+        { href: "/shop", label: "Individual Menu" },
         { href: "/en/wholesale", label: "Wholesale" },
         { href: "/our-farm", label: "Follow the Farm" },
       ]
     : [
         { href: "/", label: "الرئيسية" },
         { href: "/bundles", label: "البوكسات" },
-        { href: "/shop", label: "الكتالوج الفردي" },
+        { href: "/shop", label: "المنيو الفردي" },
         { href: "/wholesale", label: "الجملة والفنادق" },
         { href: "/our-farm", label: "تابع المزرعة" },
       ];
@@ -384,7 +384,7 @@ export function Navbar() {
               className="w-full"
               onClick={() => setMobileOpen(false)}
             >
-              {isEn ? "Individual catalogue (38 cuts)" : "الكتالوج الفردي (38 صنفاً)"}
+              {isEn ? "Individual menu (38 cuts)" : "المنيو الفردي (38 صنفاً)"}
             </Button>
             <LanguageSwitch full />
           </div>

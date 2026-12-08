@@ -504,7 +504,7 @@ export function AdminDashboardClient({
           }`}
         >
           <Package className="h-4 w-4" />
-          <span>إدارة الكتالوج والأسعار ({products.length})</span>
+          <span>إدارة المنيو والأسعار ({products.length})</span>
         </button>
       </div>
 
@@ -761,7 +761,7 @@ export function AdminDashboardClient({
           <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl font-bold text-ink">
-                أسعار وتوفر الكتالوج الكامل ({products.length} صنفاً)
+                أسعار وتوفر المنيو الكامل ({products.length} صنفاً)
               </h2>
               <p className="mt-1 text-xs text-ink-secondary">
                 عدّل أي سعر أو أوقف صنفاً مؤقتاً وسينعكس التحديث على المتجر

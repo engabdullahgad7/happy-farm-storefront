@@ -55,8 +55,8 @@ const QUICK_LINKS = [
   },
   {
     href: "/shop",
-    label: "الكتالوج الفردي (38 صنفاً)",
-    labelEn: "Individual catalogue (38 cuts)",
+    label: "المنيو الفردي (38 صنفاً)",
+    labelEn: "Individual menu (38 cuts)",
   },
   {
     href: "/our-farm",

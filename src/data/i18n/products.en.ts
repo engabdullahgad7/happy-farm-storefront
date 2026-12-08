@@ -1,7 +1,7 @@
 import type { Product } from "@/types/store";
 
 /**
- * English catalogue copy for the /en storefront.
+ * English menu copy for the /en storefront.
  * Keyed by product id — prices, stock and cut options stay in `products.ts`
  * so there is exactly one source of truth.
  */

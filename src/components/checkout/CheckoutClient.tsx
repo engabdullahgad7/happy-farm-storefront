@@ -350,7 +350,7 @@ export function CheckoutClient() {
             {isEn ? "Browse the boxes" : "تصفّح البوكسات"}
           </Button>
           <Button href={`${base}/shop`} variant="outline" size="lg">
-            {isEn ? "Individual catalogue" : "الكتالوج الفردي"}
+            {isEn ? "Individual menu" : "المنيو الفردي"}
           </Button>
         </div>
       </div>
