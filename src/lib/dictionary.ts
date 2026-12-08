@@ -81,12 +81,12 @@ export const D = {
     shopPoultryBody:
       "دواجن المزرعة السعيدة تُذبح طازجة يومياً وتُحسب بسعر البورصة اليومي العادل — أضف احتياجك للسلة وسيؤكد فريقنا السعر النهائي قبل التجهيز.",
     weightLabel: "عداد الوزن",
-    weightIncrease: "زيادة 250 جم",
-    weightDecrease: "تقليل 250 جم",
+    weightIncrease: "زيادة نصف كيلو",
+    weightDecrease: "تقليل نصف كيلو",
 
     // ── product detail ─────────────────────────────────────────────────
     pdChooseCut: "اختر التقطيع",
-    pdChooseWeight: "حدّد الوزن المطلوب",
+    pdChooseWeight: "حدّد الوزن المطلوب (من 1 كجم بخطوات ½ كجم)",
     pdPackaging: "التغليف",
     pdButcherNote: "ملاحظة للجزار (اختياري)",
     pdButcherPlaceholder: "مثال: شرائح رقيقة للستيك، أو مكعبات كبيرة للطاجن...",
@@ -218,12 +218,12 @@ export const D = {
     shopPoultryBody:
       "Happy Farm poultry is slaughtered fresh daily and priced against the fair daily market. Add what you need and our team confirms the final price before packing.",
     weightLabel: "Weight",
-    weightIncrease: "Add 250 g",
-    weightDecrease: "Remove 250 g",
+    weightIncrease: "Add half a kilo",
+    weightDecrease: "Remove half a kilo",
 
     // ── product detail ─────────────────────────────────────────────────
     pdChooseCut: "Choose your cut",
-    pdChooseWeight: "Choose your weight",
+    pdChooseWeight: "Choose your weight (from 1 kg, in ½ kg steps)",
     pdPackaging: "Packaging",
     pdButcherNote: "Note for the butcher (optional)",
     pdButcherPlaceholder: "e.g. thin steaks, or large cubes for a tagine…",

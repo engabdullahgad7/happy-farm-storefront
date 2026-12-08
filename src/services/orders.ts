@@ -271,14 +271,16 @@ export function buildOrderWhatsAppInvoice(
       ? [
           `New order from the Happy Farm website — HAPPY FARM`,
           `Order no.: ${order.orderNumber}`,
-          `Total: ${formatEGP(order.totalEgp, "en")}`,
+          `Estimated total: ${formatEGP(order.totalEgp, "en")}`,
           `The itemised invoice image is attached above.`,
+          `The customer approved the weight clause: the final total follows the butcher's scale, slightly up or down.`,
         ].join("\n")
       : [
           `طلب جديد من موقع المزرعة السعيدة — HAPPY FARM`,
           `رقم الطلب: ${order.orderNumber}`,
-          `الإجمالي: ${formatEGP(order.totalEgp)}`,
+          `الإجمالي التقديري: ${formatEGP(order.totalEgp)}`,
           `صورة الفاتورة المفصّلة مرفقة بالأعلى.`,
+          `شرط الوزن: العميل وافق إن الإجمالي النهائي على ميزان الجزار بزيادة أو نقص بسيط.`,
         ].join("\n");
   }
 
@@ -352,6 +354,12 @@ export function buildOrderWhatsAppInvoice(
     isEn
       ? `Total: ${formatEGP(order.totalEgp, "en")}`
       : `الإجمالي: ${formatEGP(order.totalEgp)}`
+  );
+  lines.push(
+    `────────────────────`,
+    isEn
+      ? "Weight clause: the total is estimated from the ordered weights. The butcher weighs every cut, so the final invoice follows the scale (slightly up or down). The customer approved this before confirming."
+      : "شرط الوزن: الإجمالي تقديري على الأوزان المطلوبة. الجزار بيوزن كل قطعة، والفاتورة النهائية بتتحسب على وزن الميزان (بزيادة أو نقص بسيط). والعميل وافق على الشرط قبل التأكيد."
   );
 
   if (isPrepaidTransfer) {

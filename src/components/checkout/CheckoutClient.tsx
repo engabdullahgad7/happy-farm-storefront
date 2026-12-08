@@ -64,6 +64,8 @@ export function CheckoutClient() {
   } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("cod");
   const [copiedTransfer, setCopiedTransfer] = useState(false);
+  // The invoice is only created once the customer accepts the scale clause.
+  const [scaleAgreed, setScaleAgreed] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -146,6 +148,14 @@ export function CheckoutClient() {
         isEn
           ? "Please enter your full address (compound or street, building number, floor and flat)."
           : "برجاء إدخال العنوان بالتفصيل (الكمبوند أو الشارع، رقم العمارة، الدور والشقة)."
+      );
+      return;
+    }
+    if (!scaleAgreed) {
+      setErrorMsg(
+        isEn
+          ? "Please tick the box confirming that the final price follows the butcher's scale before confirming the order."
+          : "لازم توافق على شرط الوزن (السعر النهائي على ميزان الجزار) قبل تأكيد الطلب وإنشاء الفاتورة."
       );
       return;
     }
@@ -606,6 +616,26 @@ export function CheckoutClient() {
                 {errorMsg}
               </p>
             )}
+            <label
+              htmlFor="scale-clause"
+              className="mb-2.5 flex cursor-pointer items-start gap-2.5 rounded-xl border border-accent/45 bg-accent/[0.07] p-3 sm:mb-3"
+            >
+              <input
+                id="scale-clause"
+                type="checkbox"
+                checked={scaleAgreed}
+                onChange={(e) => {
+                  setScaleAgreed(e.target.checked);
+                  if (e.target.checked) setErrorMsg(null);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#8C1F17]"
+              />
+              <span className="text-[11.5px] font-semibold leading-relaxed text-ink sm:text-xs">
+                {isEn
+                  ? "I have read and agree: the price shown is an estimate. The butcher weighs the cut, so the final price may go slightly up or down, and the invoice follows the scale — the order is not confirmed without this approval."
+                  : "قرأت وموافق: السعر اللي على الموقع تقديري. الجزار بيقطع ويوزن، فالسعر النهائي ممكن يزيد أو يقل شوية، والفاتورة بتتحسب على وزن الميزان — والطلب مش بيتأكد غير بالموافقة دي."}
+              </span>
+            </label>
             <Button
               type="submit"
               size="lg"

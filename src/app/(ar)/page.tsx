@@ -98,7 +98,7 @@ export default async function HomePage() {
                 href="/shop"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-accent/40 bg-surface/80 px-6 text-sm font-semibold text-ink backdrop-blur-md transition-all hover:border-accent hover:bg-surface dark:border-[#D8B66C]/35 dark:bg-white/[0.04] dark:text-[#FAF6EE] dark:hover:border-[#E5C98A]/70 dark:hover:bg-white/[0.09]"
               >
-                تسوّق بالقطعية (بالكيلو والجرام)
+                تسوّق بالقطعية (بالكيلو)
               </a>
             </div>
           </div>

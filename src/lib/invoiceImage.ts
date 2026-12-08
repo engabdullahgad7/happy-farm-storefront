@@ -39,7 +39,7 @@ export function drawInvoice(
     const pad = 40;
     const itemsTop = 172 + rows.length * 30 + 46;
     const itemLine = 34;
-    const H = itemsTop + order.items.length * itemLine + 250;
+    const H = itemsTop + order.items.length * itemLine + 275;
 
     canvas.width = W;
     canvas.height = H;
@@ -228,22 +228,30 @@ export function drawInvoice(
 
     text(
       isEn
+        ? "Weight clause: totals follow the butcher's scale, slightly up or down — approved by the customer."
+        : "شرط الوزن: الإجمالي على ميزان الجزار بزيادة أو نقص بسيط — بموافقة العميل.",
+      W / 2,
+      y + 12,
+      { size: 13, color: "#8C1F17", align: "center", bold: true }
+    );
+    text(
+      isEn
         ? "Thank you for trusting Happy Farm — chilled delivery to your door."
         : "شكراً لثقتك في المزرعة السعيدة — توصيل مبرد حتى باب البيت.",
       W / 2,
-      y + 14,
+      y + 32,
       { size: 12, color: "#7A6A55", align: "center" }
     );
     text(
       `${SITE_CONFIG.phones.primaryDisplay} — ${SITE_CONFIG.phones.secondaryDisplay}`,
       W / 2,
-      y + 38,
+      y + 56,
       { size: 12, color: "#8C1F17", align: "center", bold: true }
     );
     text(
       isEn ? "HAPPY FARM | FRESH MEAT" : "HAPPY FARM | لحوم طازجة",
       W / 2,
-      y + 58,
+      y + 76,
       { size: 11, color: "#A08F76", align: "center" }
     );
 

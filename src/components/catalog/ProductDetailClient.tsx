@@ -34,14 +34,15 @@ export function ProductDetailClient({
   const product = useLiveProduct(initialProduct);
   const isPerKg = product.pricingMode === "per_kg";
 
-  // Per-kg cuts are sold by the gram: the stepper starts at 250 g and moves in
-  // 250 g steps, so a customer can order 750 g, 1.25 kg or 2 kg exactly.
+  // A per-kg cut is ordered in half kilos: the stepper starts at 1 kg and moves
+  // in ½ kg steps. The final weight on the butcher's scale can differ slightly,
+  // and that is what the customer agrees to at checkout.
   const [selectedWeight, setSelectedWeight] = useState<number>(
-    isPerKg ? 0.25 : 1
+    isPerKg ? 1 : 1
   );
 
-  const stepAmount = isPerKg ? 0.25 : 1;
-  const minWeight = isPerKg ? 0.25 : 1;
+  const stepAmount = isPerKg ? 0.5 : 1;
+  const minWeight = isPerKg ? 1 : 1;
   const maxWeight = isPerKg ? 25 : 20;
 
   const handleStepWeight = (delta: number) => {
@@ -172,7 +173,7 @@ export function ProductDetailClient({
             {product.shortDescAr}
           </p>
 
-          {/* Stepper — the scale weighs in grams: starts at 250 g, moves in 250 g steps */}
+          {/* Stepper — starts at 1 kg and moves in ½ kg steps */}
           <div className="mt-7">
             <p className="text-xs font-semibold text-ink-muted">
               {isPerKg
@@ -201,8 +202,8 @@ export function ProductDetailClient({
                 {isPerKg && product.priceEgp !== null && (
                   <p className="tabular-price text-[11px] text-ink-muted">
                     {isEn
-                      ? `${formatEGP(product.priceEgp, locale)} / kg`
-                      : `${formatEGP(product.priceEgp, locale)} / الكيلو`}
+                      ? `${formatEGP(product.priceEgp, locale)} / kg · ½ kg steps`
+                      : `${formatEGP(product.priceEgp, locale)} / الكيلو · بخطوات ½ كجم`}
                   </p>
                 )}
               </div>
@@ -224,8 +225,8 @@ export function ProductDetailClient({
               <Scale className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
               <span>
                 {isEn
-                  ? "The scale weighs in grams (250 g increments) so the cut is weighed exactly without trimming or damaging it."
-                  : "الميزان بالجرام (بخطوات 250 جم) عشان القطعية تتوزن بالظبط من غير أي قص أو إتلاف."}
+                  ? "The price on this card is an estimate — the final price follows the butcher's scale, slightly up or down."
+                  : "السعر ده تقديري — السعر النهائي بيتبع ميزان الجزار، بزيادة أو نقص بسيط."}
               </span>
             </p>
           )}
