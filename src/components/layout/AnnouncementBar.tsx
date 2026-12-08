@@ -10,11 +10,11 @@ export function AnnouncementBar() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-3 py-2 text-[11px] font-medium sm:gap-x-7 sm:text-xs">
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <Truck className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />
-          <span>{isEn ? "Free chilled delivery over EGP 2,000" : "شحن مبرد مجاني فوق 2,000 ج.م"}</span>
+          <span>{isEn ? "Free chilled delivery over EGP 4,000" : "شحن مبرد مجاني فوق 4,000 ج.م"}</span>
         </span>
-        <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5] sm:inline-flex">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5]">
           <Snowflake className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />
-          <span>{isEn ? "Slaughtered daily · Tightly packed" : "ذبح اليوم طازج · تغليف محكم"}</span>
+          <span>{isEn ? "Every order arrives in our chilled fleet" : "كل الطلبات بتوصلك بشحن مبرد"}</span>
         </span>
         <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-secondary dark:text-[#DFD4C5] md:inline-flex">
           <ShieldCheck className="h-3.5 w-3.5 text-accent dark:text-[#E4C276]" />

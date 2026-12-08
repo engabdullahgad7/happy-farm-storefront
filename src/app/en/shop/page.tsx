@@ -4,7 +4,7 @@ import { getCategories, getProducts } from "@/services/catalog";
 import { ShopCatalogClient } from "@/components/catalog/ShopCatalogClient";
 
 export const metadata: Metadata = {
-  title: "Individual Menu — 38 Fresh Cuts",
+  title: "Main Menu — 38 Fresh Cuts",
   description:
     "Shop every premium baladi cut, our ready-to-cook butchery, heritage offal, farm butter and honey, and fresh poultry — cut exactly how you want it.",
   alternates: { canonical: "/en/shop", languages: { ar: "/shop", en: "/en/shop" } },

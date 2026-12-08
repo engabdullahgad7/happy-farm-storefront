@@ -23,10 +23,10 @@ export const BUNDLES: Bundle[] = [
     highlightsAr: [
       "توفير تصاعدي حقيقي: مقاس 10 كجم يوفّر 390 ج.م (10%) + ½ كجم زبدة جاموسي هدية.",
       "تقسيم مجاني لأكياس نص كيلو مع كتابة اسم القطعية على كل عبوة.",
-      "شحن مبرد مجاني بالكامل لمقاس 10 كجم.",
+      "تقسيم وتغليف مكتمل لكل عبوة باسم القطعية.",
     ],
     tier: "standard",
-    freeDeliveryIncluded: true,
+    freeDeliveryIncluded: false,
     imagePath: "/images/bundles/family-table-box.jpg",
     photoGuideAr: "بوكس المزرعة السعيدة ممتلئ بعبوات باكدج مرتبة مع بطاقة المكونات",
     sizes: [
@@ -48,7 +48,7 @@ export const BUNDLES: Bundle[] = [
         sizeLabelAr: "10 كجم + ½ زبدة هدية",
         totalWeightKg: 10.5,
         priceEgp: 3520, // Exact retail: 3,910 -> Save 390 EGP (10.0%) · 335.2 EGP/kg
-        servingsNoteAr: "خزين شهري متكامل + 0.5 كجم زبدة جاموسي هدية • شحن مجاني",
+        servingsNoteAr: "خزين شهري متكامل + 0.5 كجم زبدة جاموسي هدية",
         items: [
           { productNameAr: "لحم موزة بلدي", cutDetailAr: "تقطيع خضار وطواجن", weightKg: 2 },
           { productNameAr: "لحم سن خضار", cutDetailAr: "تقطيع خضار", weightKg: 2 },
@@ -77,7 +77,7 @@ export const BUNDLES: Bundle[] = [
       "تغليف محكم باكدج واستريتش يحفظ العصارة حتى لحظة الشواء.",
     ],
     tier: "standard",
-    freeDeliveryIncluded: true,
+    freeDeliveryIncluded: false,
     imagePath: "/images/bundles/grill-master-box.jpg",
     photoGuideAr: "بوكس الشواء مفتوحاً يظهر الريب اي والستيك والكفتة والسجق والبرجر",
     sizes: [
@@ -99,7 +99,7 @@ export const BUNDLES: Bundle[] = [
         sizeLabelAr: "10 كجم + 10 أرغفة حواوشي",
         totalWeightKg: 11,
         priceEgp: 3450, // Exact retail: 3,890 -> Save 440 EGP (11.3%) · 313.6 EGP/kg
-        servingsNoteAr: "يكفي 12 – 15 فرداً • شحن مبرد مجاني",
+        servingsNoteAr: "يكفي 12 – 15 فرداً",
         items: [
           { productNameAr: "عرق فلتو صولو", cutDetailAr: "شرائح ستيك 2.5 سم", weightKg: 1 },
           { productNameAr: "ريب اي بلدي", cutDetailAr: "شرائح جريل", weightKg: 2 },
@@ -120,14 +120,14 @@ export const BUNDLES: Bundle[] = [
     summaryAr: "قطعيات بلدي ومفروم ومصنّعات وزبدة جاموسي وعسل.",
     shortAr: "خزين الشهر كامل",
     whoIsItForAr:
-      "العائلات الكبرى التي تفضّل طلب خزين الشهر كله مرة واحدة بتنظيم دقيق وجودة ثابتة وشحن مبرد مجاني.",
+      "العائلات الكبرى التي تفضّل طلب خزين الشهر كله مرة واحدة بتنظيم دقيق وجودة ثابتة.",
     highlightsAr: [
       "خصم كميات حقيقي يصل إلى 13.5% (توفير 1,380 ج.م على باقة 25 كجم).",
       "تقسيم مخصص حسب عدد أفراد الأسرة مع ملصقات واضحة لكل عبوة.",
       "أولوية تجهيز وتوصيل مبرد مجاني بالكامل.",
     ],
     tier: "vip",
-    freeDeliveryIncluded: true,
+    freeDeliveryIncluded: false,
     imagePath: "/images/bundles/monthly-estate-box.jpg",
     photoGuideAr: "تشكيلة منظّمة لبوكس خزين الشهر الفاخر بجانبه الزبدة الفلاحي والعسل",
     sizes: [
@@ -135,7 +135,7 @@ export const BUNDLES: Bundle[] = [
         sizeLabelAr: "15 كجم + 2 كجم زبدة وعسل",
         totalWeightKg: 17,
         priceEgp: 5590, // Exact retail: 6,210 -> Save 620 EGP (10.0%) · 328.8 EGP/kg
-        servingsNoteAr: "خزين شهر كامل لأسرة كبيرة + زبدة وعسل • شحن مجاني",
+        servingsNoteAr: "خزين شهر كامل لأسرة كبيرة + زبدة وعسل",
         items: [
           { productNameAr: "عرق فلتو صولو", cutDetailAr: "ستيك أو عرق كامل", weightKg: 1 },
           { productNameAr: "بوفتيك بلدي", cutDetailAr: "شرائح رفيعة", weightKg: 2 },
@@ -154,7 +154,7 @@ export const BUNDLES: Bundle[] = [
         sizeLabelAr: "25 كجم + 2 كجم زبدة وعسل",
         totalWeightKg: 27,
         priceEgp: 8850, // Exact retail: 10,230 -> Save 1,380 EGP (13.5%) · 327.8 EGP/kg
-        servingsNoteAr: "تجهيز شامل للعائلات الممتدة • خدمة VIP وشحن مجاني",
+        servingsNoteAr: "تجهيز شامل للعائلات الممتدة • خدمة VIP",
         items: [
           { productNameAr: "عرق فلتو صولو", cutDetailAr: "شرائح ستيك أو عرق كامل", weightKg: 2 },
           { productNameAr: "ريب اي بلدي", cutDetailAr: "شرائح جريل", weightKg: 2 },
@@ -188,7 +188,7 @@ export const BUNDLES: Bundle[] = [
       "مسؤول تواصل مباشر (VIP Concierge) وتوصيل مخصص بسيارة مبردة مجاناً.",
     ],
     tier: "vip",
-    freeDeliveryIncluded: true,
+    freeDeliveryIncluded: false,
     imagePath: "/images/bundles/grand-luxe-vip.jpg",
     photoGuideAr: "عرض راقٍ لبوكسات الضيافة الكبرى مع عروق الفلتو والتربيانكو المغلفة بإحكام",
     sizes: [

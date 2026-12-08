@@ -4,7 +4,7 @@ import { getCategories, getProducts } from "@/services/catalog";
 import { ShopCatalogClient } from "@/components/catalog/ShopCatalogClient";
 
 export const metadata: Metadata = {
-  title: "المنيو الفردي (38 صنفاً)",
+  title: "المنيو الرئيسي (38 صنفاً)",
   description:
     "تسوّق جميع قطعيات اللحوم البلدي الفاخرة، المصنّعات اليدوية، أكلات الزمن الجميل، الزبدة والعسل، والدواجن الطازجة بالتقطيع الذي تفضله.",
   alternates: { canonical: "/shop" },

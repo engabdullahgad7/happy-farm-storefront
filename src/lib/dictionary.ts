@@ -9,7 +9,7 @@ export const D = {
     home: "الرئيسية",
     navHome: "الرئيسية",
     navBundles: "البوكسات",
-    navShop: "المنيو الفردي",
+    navShop: "المنيو الرئيسي",
     navWholesale: "الجملة والفنادق",
     navStory: "تابع المزرعة",
     myCart: "سلتك",
@@ -22,7 +22,7 @@ export const D = {
     currency: "ج.م",
 
     // ── announcement bar ───────────────────────────────────────────────
-    annFreeShipping: "شحن مبرد مجاني فوق 2,000 ج.م",
+    annFreeShipping: "شحن مبرد مجاني فوق 4,000 ج.م",
     annFreshDaily: "ذبح يومي طازج · تغليف محكم",
     annPayments: "الدفع عند الاستلام أو InstaPay",
 
@@ -52,7 +52,7 @@ export const D = {
     cartMarketRateNote: "أسعار الدواجن تُؤكَّد هاتفياً حسب بورصة اليوم",
 
     // ── shop / catalog ─────────────────────────────────────────────────
-    shopKicker: "المنيو الفردي — 38 صنفاً طازجاً",
+    shopKicker: "المنيو الرئيسي — 38 صنفاً طازجاً",
     shopTitle: "اختر قطعياتك على مقاس مطبخك",
     shopSearchPlaceholder: "ابحث عن قطعية.. مثل: فلتو، بوفتيك، موزة، سجق، زبدة...",
     shopSearchLabel: "ابحث عن قطعية",
@@ -144,7 +144,7 @@ export const D = {
     home: "Home",
     navHome: "Home",
     navBundles: "Boxes",
-    navShop: "Individual Menu",
+    navShop: "Main Menu",
     navWholesale: "Wholesale",
     navStory: "Follow the Farm",
     myCart: "Your cart",
@@ -157,7 +157,7 @@ export const D = {
     currency: "EGP",
 
     // ── announcement bar ───────────────────────────────────────────────
-    annFreeShipping: "Free chilled delivery over EGP 2,000",
+    annFreeShipping: "Free chilled delivery over EGP 4,000",
     annFreshDaily: "Slaughtered daily · Tightly packed",
     annPayments: "Cash on delivery or InstaPay",
 
@@ -187,7 +187,7 @@ export const D = {
     cartMarketRateNote: "Poultry prices are confirmed by phone against today's market",
 
     // ── shop / catalog ─────────────────────────────────────────────────
-    shopKicker: "Individual menu — 38 fresh cuts",
+    shopKicker: "Main menu — 38 fresh cuts",
     shopTitle: "Choose your cuts, sized for your kitchen",
     shopSearchPlaceholder: "Search a cut… tenderloin, escalope, shank, sausage, butter",
     shopSearchLabel: "Search for a cut",

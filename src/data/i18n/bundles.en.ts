@@ -31,7 +31,7 @@ nameEn: "The Family Box",
     highlightsEn: [
       "Covers grilling, stews, mince dishes and quick dinners in one box.",
       "Portioned and tightly packed so nothing is wasted.",
-      "Free chilled delivery included on the larger size.",
+      "Every pack is split, wrapped and labelled with its cut name.",
     ],
     sizeLabelEn: "5 kg",
     servingsNoteEn: "Serves 8 – 10 family meals",
@@ -39,7 +39,7 @@ nameEn: "The Family Box",
       5: { label: "5 kg", note: "Serves 6 – 8 guests" },
       10.5: {
         label: "10.5 kg + butter & honey",
-        note: "A complete month of storage + ½ kg buffalo butter free • free delivery",
+        note: "A complete month of storage + ½ kg buffalo butter free",
       },
     },
   },
@@ -74,18 +74,18 @@ nameEn: "The Monthly Pantry Box",
     highlightsEn: [
       "Deepest volume discount before the VIP tier.",
       "Individually packed portions labelled by cut and weight.",
-      "Free chilled delivery included.",
+      "Split and wrapped for the freezer, labelled per cut.",
     ],
     sizeLabelEn: "17 kg",
     servingsNoteEn: "Feeds a family for a full month",
     sizesEn: {
       17: {
         label: "17 kg",
-        note: "A full month for a large family + butter and honey • free delivery",
+        note: "A full month for a large family + butter and honey",
       },
       27: {
         label: "27 kg",
-        note: "Complete provisioning for extended families • VIP service and free delivery",
+        note: "Complete provisioning for extended families • VIP service",
       },
     },
   },
@@ -127,9 +127,9 @@ export const BUNDLE_SERVINGS_NOTE_EN: Record<string, string> = {
   "يكفي 12 – 15 فرداً • شحن مبرد مجاني":
     "Serves 12 – 15 guests • free chilled delivery",
   "خزين شهر كامل لأسرة كبيرة + زبدة وعسل • شحن مجاني":
-    "A full month for a large family + butter and honey • free delivery",
+    "A full month for a large family + butter and honey",
   "تجهيز شامل للعائلات الممتدة • خدمة VIP وشحن مجاني":
-    "Complete provisioning for extended families • VIP service and free delivery",
+    "Complete provisioning for extended families • VIP service",
   "يكفي 35 – 40 فرداً • توصيل VIP مبرد مجاني":
     "Serves 35 – 40 guests • free VIP chilled delivery",
   "يكفي 70 – 80 فرداً أو خزين عائلات كبرى • خصم جملة VIP 15%":

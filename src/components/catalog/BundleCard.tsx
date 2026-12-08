@@ -11,6 +11,7 @@ import { useCartStore } from "@/store/cart";
 import { useLocale } from "@/lib/i18n";
 import { D } from "@/lib/dictionary";
 import { localizeBundle } from "@/lib/locale";
+import { SITE_CONFIG } from "@/data/site";
 
 interface BundleCardProps {
   bundle: Bundle;
@@ -50,8 +51,8 @@ export function BundleCard({ bundle: rawBundle, large = false }: BundleCardProps
     : 0;
   const hasFreeDelivery =
     bundle.freeDeliveryIncluded ||
-    activeSize.priceEgp >= 2000 ||
-    (maxSize && maxSize.priceEgp >= 2000);
+    activeSize.priceEgp >= SITE_CONFIG.freeShippingThresholdEgp ||
+    (maxSize && maxSize.priceEgp >= SITE_CONFIG.freeShippingThresholdEgp);
   const isMostPopular = bundle.kickerAr.includes("الأكثر");
 
   const handleQuickAdd = () => {
@@ -68,7 +69,8 @@ export function BundleCard({ bundle: rawBundle, large = false }: BundleCardProps
         unitPriceEgp: activeSize.priceEgp,
         isMarketRate: false,
         freeDeliveryIncluded:
-          bundle.freeDeliveryIncluded || activeSize.priceEgp >= 2000,
+          bundle.freeDeliveryIncluded ||
+          activeSize.priceEgp >= SITE_CONFIG.freeShippingThresholdEgp,
       },
       1,
       { openDrawer: false }
@@ -112,7 +114,7 @@ export function BundleCard({ bundle: rawBundle, large = false }: BundleCardProps
 
           {hasFreeDelivery && (
             <span className="glass-pill rounded-lg px-3 py-1 text-[10.5px] font-medium">
-              {bundle.tier === "vip" ? (isEn ? "Free VIP delivery" : "شحن VIP مجاني") : isEn ? "Free delivery" : "شحن مجاني"}
+              {isEn ? "Free delivery" : "شحن مجاني"}
             </span>
           )}
         </div>

@@ -52,7 +52,10 @@ export function CategoryGateways({
               <span className="h-px w-6 bg-accent/70 dark:bg-[#D8B66C]/70" />
               <span>{isEn ? en.kicker : "أقسام دار المزرعة السعيدة"}</span>
             </p>
-            <h2 className="mt-2 font-serif text-3xl font-bold text-ink dark:text-[#FAF6EE] sm:text-5xl">
+            <p className="mt-3 font-serif text-2xl font-black text-ink dark:text-[#FAF6EE] sm:text-4xl">
+              {isEn ? "The main menu" : "المنيو الرئيسي"}
+            </p>
+            <h2 className="mt-1 font-serif text-3xl font-bold text-ink dark:text-[#FAF6EE] sm:text-5xl">
               {isEn ? en.title : "تسوّق حسب القسم"}
             </h2>
             <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-ink-secondary dark:text-[#BFB5A6] sm:text-sm">

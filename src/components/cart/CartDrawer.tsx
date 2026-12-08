@@ -162,7 +162,7 @@ export function CartDrawer() {
               <p className="mt-2 max-w-xs text-xs leading-relaxed text-ink-secondary">
                 {isEn
                   ? "Start with a curated family box, or build your own order cut by cut from our 38-item menu."
-                  : "ابدأ بأحد البوكسات المنسّقة للأسرة، أو كوّن طلبك من المنيو الفردي (38 صنفاً طازجاً)."}
+                  : "ابدأ بأحد البوكسات المنسّقة للأسرة، أو كوّن طلبك من المنيو الرئيسي (38 صنفاً طازجاً)."}
               </p>
               <div className="mt-5 w-full max-w-xs">
                 <ReorderLastOrderCard />
@@ -178,7 +178,7 @@ export function CartDrawer() {
                   size="sm"
                   onClick={closeDrawer}
                 >
-                  {isEn ? "Individual menu" : "المنيو الفردي"}
+                  {isEn ? "Main menu" : "المنيو الرئيسي"}
                 </Button>
               </div>
             </div>

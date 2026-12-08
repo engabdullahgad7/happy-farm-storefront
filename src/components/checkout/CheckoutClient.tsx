@@ -86,13 +86,10 @@ export function CheckoutClient() {
   const isTransferMethod =
     paymentMethod === "instapay" || paymentMethod === "ewallet";
 
-  // Delivery itself is quoted per order after we review the address, but the
-  // free-delivery promise above 2,000 EGP still applies.
-  const FREE_DELIVERY_THRESHOLD_EGP = 2000;
-  const isFreeShipping =
-    summary.hasFreeDeliveryBundle ||
-    summary.subtotalEgp >= FREE_DELIVERY_THRESHOLD_EGP;
-  const deliveryFeeEgp = 0;
+  // Every order goes out in the chilled fleet: 80 EGP, free above 4,000 EGP.
+  const FREE_DELIVERY_THRESHOLD_EGP = SITE_CONFIG.freeShippingThresholdEgp;
+  const isFreeShipping = summary.subtotalEgp >= FREE_DELIVERY_THRESHOLD_EGP;
+  const deliveryFeeEgp = isFreeShipping ? 0 : SITE_CONFIG.deliveryFeeEgp;
   const totalEgp = summary.subtotalEgp + deliveryFeeEgp;
 
   // Single delivery-area label: the customer types the exact address themselves.
@@ -350,7 +347,7 @@ export function CheckoutClient() {
             {isEn ? "Browse the boxes" : "تصفّح البوكسات"}
           </Button>
           <Button href={`${base}/shop`} variant="outline" size="lg">
-            {isEn ? "Individual menu" : "المنيو الفردي"}
+            {isEn ? "Main menu" : "المنيو الرئيسي"}
           </Button>
         </div>
       </div>
@@ -731,8 +728,8 @@ export function CheckoutClient() {
                       ? "Free"
                       : "مجاني"
                     : isEn
-                      ? "Quoted after we review the address"
-                      : "يُحدَّد بعد مراجعة العنوان"}
+                      ? "Included in the final invoice"
+                      : "مع الإجمالي في الفاتورة"}
                 </span>
               </div>
               <div className="flex items-baseline justify-between border-t border-border-hairline pt-3">

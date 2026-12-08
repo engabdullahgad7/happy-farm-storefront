@@ -96,7 +96,7 @@ export function ProductDetailClient({
         </Link>
         <span>/</span>
         <Link href={`${base}/shop`} className="transition-colors hover:text-ink">
-          {isEn ? "Individual menu" : "المنيو الفردي"}
+          {isEn ? "Main menu" : "المنيو الرئيسي"}
         </Link>
         <span>/</span>
         <Link

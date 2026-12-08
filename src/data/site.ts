@@ -34,14 +34,16 @@ export const SITE_CONFIG = {
     { id: "group-1", url: "https://chat.whatsapp.com/JWx01b0lNjZ0RHxybe5PRb" },
     { id: "group-2", url: "https://chat.whatsapp.com/CBJF3YwdGdNGXuzkTnHnSL" },
   ],
-  freeShippingThresholdEgp: 2000,
+  freeShippingThresholdEgp: 4000,
+  // One flat chilled-delivery fee for the whole farm; shown only on the invoice.
+  deliveryFeeEgp: 80,
   vipDepositThresholdEgp: 5000,
 } as const;
 
 export const NAV_LINKS = [
   { href: "/", labelAr: "الرئيسية" },
   { href: "/bundles", labelAr: "البوكسات" },
-  { href: "/shop", labelAr: "المنيو الفردي" },
+  { href: "/shop", labelAr: "المنيو الرئيسي" },
   { href: "/wholesale", labelAr: "الجملة والفنادق" },
   { href: "/our-farm", labelAr: "تابع المزرعة" },
 ] as const;
@@ -91,31 +93,31 @@ export const DELIVERY_ZONES: DeliveryZone[] = [
   {
     id: "cairo-east",
     nameAr: "التجمع الخامس والقاهرة الجديدة والرحاب ومدينتي",
-    feeEgp: 85,
+    feeEgp: 80,
     freeAboveEgp: 2000,
   },
   {
     id: "cairo-central",
     nameAr: "المعادي والزمالك ومدينة نصر ومصر الجديدة",
-    feeEgp: 75,
+    feeEgp: 80,
     freeAboveEgp: 2000,
   },
   {
     id: "giza-west",
     nameAr: "الشيخ زايد و6 أكتوبر",
-    feeEgp: 85,
+    feeEgp: 80,
     freeAboveEgp: 2000,
   },
   {
     id: "giza-central",
     nameAr: "المهندسين والدقي والهرم",
-    feeEgp: 75,
+    feeEgp: 80,
     freeAboveEgp: 2000,
   },
   {
     id: "vip-custom",
     nameAr: "طلبات العزومات والمناسبات الخاصة (VIP)",
-    feeEgp: 0,
+    feeEgp: 80,
     freeAboveEgp: 10000,
   },
 ];

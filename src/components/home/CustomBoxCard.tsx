@@ -1,5 +1,25 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
+
+/** Plain text ads (a few per row) for the add-ons that close every order. */
+const ORDER_EXTRAS = [
+  {
+    id: "artisan",
+    titleAr: "مصنعات المزرعة",
+    titleEn: "Farm ready-to-cook",
+    bodyAr: "حواوشي وسجق وكفتة وممبار بتتبيلة المزرعة — جاهزة على النار.",
+    bodyEn: "Hawawshi, sausage, kofta and mombar with our farm blend — straight to the heat.",
+  },
+  {
+    id: "dairy",
+    titleAr: "زبدة وعسل",
+    titleEn: "Butter & honey",
+    bodyAr: "زبدة جاموسي وبقري وعسل نحل صافي من المزرعة.",
+    bodyEn: "Buffalo and cow butter, plus raw farm honey.",
+  },
+] as const;
 
 /**
  * The custom box request — it used to close the boxes page. It now lives on the
@@ -30,9 +50,26 @@ export function CustomBoxCard({ isEn }: { isEn: boolean }) {
             {isEn ? "Talk to the VIP order manager" : "تواصل مع مسؤول طلبات الـ VIP"}
           </Button>
           <Button href={isEn ? "/en/shop" : "/shop"} variant="outline" size="lg">
-            {isEn ? "Or build your basket from the menu" : "أو كوّن سلتك من المنيو الفردي"}
+            {isEn ? "Or build your basket from the menu" : "أو كوّن سلتك من المنيو الرئيسي"}
           </Button>
         </div>
+      </div>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        {ORDER_EXTRAS.map((item) => (
+          <Link
+            key={item.id}
+            href={`${isEn ? "/en" : ""}/shop?category=${item.id}`}
+            className="group rounded-2xl border border-border-hairline bg-surface p-4 transition-colors hover:border-accent"
+          >
+            <p className="font-serif text-base font-bold text-ink">{isEn ? item.titleEn : item.titleAr}</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{isEn ? item.bodyEn : item.bodyAr}</p>
+            <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-accent">
+              {isEn ? "Add to your order" : "أضفها لطلبك"}
+              <ArrowLeft className="h-3 w-3" />
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   );

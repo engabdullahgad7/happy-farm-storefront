@@ -10,6 +10,7 @@ import { useCartStore } from "@/store/cart";
 import { useLocale } from "@/lib/i18n";
 import { D } from "@/lib/dictionary";
 import { localizeBundle } from "@/lib/locale";
+import { SITE_CONFIG } from "@/data/site";
 import { lineItemName } from "@/data/i18n/productNames.en";
 import {
   BUNDLES_EN,
@@ -79,7 +80,8 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
         unitPriceEgp: size.priceEgp,
         isMarketRate: false,
         freeDeliveryIncluded:
-          bundle.freeDeliveryIncluded || size.priceEgp >= 2000,
+          bundle.freeDeliveryIncluded ||
+          size.priceEgp >= SITE_CONFIG.freeShippingThresholdEgp,
       },
       1,
       { openDrawer }
@@ -220,7 +222,7 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
 
                   {/* 3. Add to cart */}
                   <div className="mt-auto pt-3">
-                    {size.priceEgp >= 2000 && (
+                    {size.priceEgp >= SITE_CONFIG.freeShippingThresholdEgp && (
                       <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-secondary">
                         <Truck className="h-3.5 w-3.5 text-accent" />
                         {isEn ? "Free chilled delivery" : "شحن مبرد مجاني"}

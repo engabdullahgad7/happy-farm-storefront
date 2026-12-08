@@ -232,7 +232,7 @@ function buildSuggestion(
  * Intelligent cart-aware pairing engine:
  * - Inspects the most recently added item's category first
  * - Excludes products already in the cart
- * - Highlights gap-bridging items when close to Free Chilled Shipping (2,000 EGP)
+ * - Highlights gap-bridging items when close to free chilled shipping (4,000 EGP)
  */
 export function getSmartRecommendations(
   cartItems: CartItem[],
@@ -334,12 +334,12 @@ export function computeRewardLadder(
   hasFreeDeliveryBundle: boolean
 ): RewardLadderState {
   const t1 = subtotalEgp >= 1000 || hasFreeDeliveryBundle;
-  const t2 = subtotalEgp >= 2000 || hasFreeDeliveryBundle;
+  const t2 = subtotalEgp >= 4000 || hasFreeDeliveryBundle;
   const t3 = subtotalEgp >= 3500;
 
   const tiers: RewardTier[] = [
     { thresholdEgp: 1000, shortLabelAr: "تقسيم خاص مجاني", unlocked: t1 },
-    { thresholdEgp: 2000, shortLabelAr: "شحن مبرد مجاني", unlocked: t2 },
+    { thresholdEgp: 4000, shortLabelAr: "شحن مبرد مجاني", unlocked: t2 },
     { thresholdEgp: 3500, shortLabelAr: "تجهيز وتوصيل بأولوية", unlocked: t3 },
   ];
 
@@ -372,7 +372,7 @@ export function computeRewardLadder(
     };
   }
 
-  const gapToFree = Math.max(0, 2000 - subtotalEgp);
+  const gapToFree = Math.max(0, 4000 - subtotalEgp);
   if (t1) {
     return {
       tiers,
