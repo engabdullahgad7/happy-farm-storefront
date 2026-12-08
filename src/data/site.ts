@@ -30,6 +30,10 @@ export const SITE_CONFIG = {
     facebookPage: "ElmazraElsaeida",
     facebookUrl: "https://www.facebook.com/ElmazraElsaeida",
   },
+  whatsappGroups: [
+    { id: "group-1", url: "https://chat.whatsapp.com/JWx01b0lNjZ0RHxybe5PRb" },
+    { id: "group-2", url: "https://chat.whatsapp.com/CBJF3YwdGdNGXuzkTnHnSL" },
+  ],
   freeShippingThresholdEgp: 2000,
   vipDepositThresholdEgp: 5000,
 } as const;

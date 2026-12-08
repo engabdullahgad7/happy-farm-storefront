@@ -5,6 +5,7 @@ import { HowItWorks } from "@/components/home/HowItWorks";
 import { CoverageGuaranteeStrip } from "@/components/home/CoverageGuaranteeStrip";
 import { CustomerReviewsStrip } from "@/components/home/CustomerReviewsStrip";
 import { FaqSection } from "@/components/home/FaqSection";
+import { FollowTheFarm } from "@/components/our-farm/FollowTheFarm";
 import { Button } from "@/components/ui/Button";
 import { buildWhatsAppUrl } from "@/lib/format";
 
@@ -58,6 +59,8 @@ export default function OurFarmPage() {
       <RoyalReveal>
         <FaqSection />
       </RoyalReveal>
+
+      <FollowTheFarm isEn={false} />
 
       {/* Calm Final CTA */}
       <section className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
