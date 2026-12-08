@@ -71,7 +71,29 @@ function passcodePage(showError: boolean): string {
 </html>`;
 }
 
+// The farm's dashboard lives behind its own phone number instead of /admin.
+const DASHBOARD_PATH = "/01098558809";
+const DASHBOARD_INTERNAL_PATH = "/admin";
+
 export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  // 1) Private dashboard entry: /01098558809 is rewritten to the dashboard
+  //    without changing the URL the farm sees in the address bar.
+  if (pathname === DASHBOARD_PATH || pathname === `${DASHBOARD_PATH}/`) {
+    const url = req.nextUrl.clone();
+    url.pathname = DASHBOARD_INTERNAL_PATH;
+    return NextResponse.rewrite(url);
+  }
+
+  // 2) The old, guessable /admin door is closed: send visitors back home.
+  if (pathname === DASHBOARD_INTERNAL_PATH || pathname.startsWith(`${DASHBOARD_INTERNAL_PATH}/`)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   const passcode = process.env.PREVIEW_PASSCODE;
 
   // No passcode configured, or a local host -> the store stays open.

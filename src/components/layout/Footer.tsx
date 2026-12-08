@@ -5,13 +5,13 @@ import {
   Banknote,
   ChevronLeft,
   Facebook,
-  MessageCircle,
   Phone,
   ShieldCheck,
   Smartphone,
   Truck,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { useIsEnglish } from "@/lib/i18n";
 
 function phoneToIntl(display: string) {
@@ -176,7 +176,7 @@ export function Footer() {
                   href={isEn ? "/en/our-farm" : "/our-farm"}
                   className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
                 >
-                  <MessageCircle className="h-3 w-3 text-[#25D366]" />
+                  <WhatsAppIcon className="h-3 w-3 text-[#25D366]" />
                   <span>{isEn ? "WhatsApp groups" : "جروبات الواتس"}</span>
                 </Link>
               </li>
@@ -197,7 +197,7 @@ export function Footer() {
                     rel="noopener noreferrer"
                     className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent/35 bg-accent/5 px-2.5 py-1 text-[10.5px] font-bold text-accent transition-colors hover:bg-accent/12"
                   >
-                    <MessageCircle className="h-3 w-3" />
+                    <WhatsAppIcon className="h-3 w-3" />
                     {isEn ? "WhatsApp" : "واتساب"}
                   </a>
                   <a

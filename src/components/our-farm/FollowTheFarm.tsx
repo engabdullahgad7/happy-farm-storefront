@@ -1,4 +1,5 @@
-import { Facebook, MessageCircle, Users } from "lucide-react";
+import { Facebook } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { SITE_CONFIG } from "@/data/site";
 
 /**
@@ -64,7 +65,7 @@ export function FollowTheFarm({ isEn }: { isEn: boolean }) {
           <div className="rounded-2xl border border-border-hairline bg-canvas p-4">
             <div className="flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#25D366]/50 bg-[#25D366]/12 text-[#1FA855] dark:text-[#25D366]">
-                <Users className="h-5 w-5" />
+                <WhatsAppIcon className="h-5 w-5" />
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-ink">
@@ -83,7 +84,7 @@ export function FollowTheFarm({ isEn }: { isEn: boolean }) {
                   className="inline-flex items-center justify-between gap-2 rounded-xl border border-[#25D366]/45 bg-[#25D366]/10 px-3 py-2 text-[12px] font-bold text-ink transition-colors hover:bg-[#25D366]/15"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-[#1FA855] dark:text-[#25D366]" />
+                    <WhatsAppIcon className="h-4 w-4 text-[#1FA855] dark:text-[#25D366]" />
                     {isEn
                       ? `Join WhatsApp group ${index + 1}`
                       : `انضم لجروب الواتس ${index === 0 ? "الأول" : "التاني"}`}
