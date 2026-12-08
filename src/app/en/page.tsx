@@ -3,8 +3,6 @@ import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
 import { CategoryGateways } from "@/components/home/CategoryGateways";
-import { B2bWholesaleBanner } from "@/components/home/B2bWholesaleBanner";
-import { buildWhatsAppUrl } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
 import {
   getCategories,
@@ -35,10 +33,6 @@ export default async function EnglishHomePage() {
     getCategories(),
     getProducts(),
   ]);
-
-  const waUrl = buildWhatsAppUrl(
-    "Hello Happy Farm team, I'd like to know more about today's boxes and cuts."
-  );
 
   const heroSrc = resolveMediaSrc("/images/bundles/hero-signature-box.jpg");
 
@@ -143,9 +137,6 @@ export default async function EnglishHomePage() {
 
       
 
-      <RoyalReveal>
-        <B2bWholesaleBanner />
-      </RoyalReveal>
 
       <section className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
         <h2 className="font-serif text-2xl font-bold text-ink sm:text-4xl">
@@ -158,15 +149,6 @@ export default async function EnglishHomePage() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/en/bundles" size="lg">
             Explore the boxes
-          </Button>
-          <Button
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="outline"
-            size="lg"
-          >
-            Order on WhatsApp
           </Button>
         </div>
       </section>

@@ -36,7 +36,7 @@ const VALID_CATEGORIES = new Set<string>(["steaks", "artisan", "dairy"]);
 
 /** Short chip labels — the full department name would wrap over the photo. */
 const SHORT_CATEGORY_AR: Record<string, string> = {
-  steaks: "طازة",
+  steaks: "طــــــازة لحمه",
   artisan: "مصنعات",
   dairy: "ألبان ودواجن",
 };
@@ -411,16 +411,6 @@ export function ShopCatalogClient({
           })}
         </div>
       </div>
-
-      {/* Poultry Daily Market Rate Info Banner (poultry now lives in the dairy department) */}
-      {(activeCategory === "dairy" || activeCategory === "all") && (
-        <div className="mt-7 rounded-[22px] border border-border-hairline bg-subtle/70 px-5 py-4 text-center">
-          <p className="text-xs font-semibold text-accent">{t.shopPoultryBoard}</p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-            {t.shopPoultryBody}
-          </p>
-        </div>
-      )}
 
       {/* Results Count */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted sm:mt-4 sm:text-xs">

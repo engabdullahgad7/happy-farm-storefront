@@ -8,7 +8,7 @@ export interface CategoryMeta {
 export const PRODUCT_CATEGORIES: CategoryMeta[] = [
   {
     id: "steaks",
-    titleAr: "طازة",
+    titleAr: "طــــــازة لحمه",
   },
   {
     id: "artisan",

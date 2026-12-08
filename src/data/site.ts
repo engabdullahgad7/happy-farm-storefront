@@ -41,8 +41,8 @@ export const SITE_CONFIG = {
 export const NAV_LINKS = [
   { href: "/", labelAr: "الرئيسية" },
   { href: "/bundles", labelAr: "البوكسات" },
-  { href: "/shop", labelAr: "القطعيات الفردية" },
-  { href: "/#wholesale", labelAr: "الجملة والفنادق" },
+  { href: "/shop", labelAr: "الكتالوج الفردي" },
+  { href: "/wholesale", labelAr: "الجملة والفنادق" },
   { href: "/our-farm", labelAr: "تابع المزرعة" },
 ] as const;
 

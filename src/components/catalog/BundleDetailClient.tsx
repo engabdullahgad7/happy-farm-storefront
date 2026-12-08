@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, PackageCheck, Plus, ShoppingBag, Truck } from "lucide-react";
+import { Check, ShoppingBag, Truck } from "lucide-react";
 import type { Bundle, BundleSizeOption } from "@/types/store";
-import { buildWhatsAppUrl, formatEGP, formatWeightKg } from "@/lib/format";
+import { formatEGP, formatWeightKg } from "@/lib/format";
 import { computeBundleSavings } from "@/lib/savings";
 import { useCartStore } from "@/store/cart";
 import { useLocale } from "@/lib/i18n";
@@ -18,7 +18,6 @@ import {
   sizeLabelEn,
 } from "@/data/i18n/bundles.en";
 import { Button } from "@/components/ui/Button";
-import { CairoCutoffBadge } from "@/components/ui/CairoCutoffBadge";
 import { MediaPlaceholder } from "@/components/ui/MediaPlaceholder";
 
 interface BundleDetailClientProps {
@@ -57,20 +56,6 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
   const actualItemsTotalKg = getSizeTotalKg(activeSize);
   const activeSavings = computeBundleSavings(activeSize);
 
-  const orderMessage = [
-    isEn
-      ? "Hello Happy Farm team,"
-      : "مرحباً فريق المزرعة السعيدة (HAPPY FARM)،",
-    isEn ? `I'd like to order: *${bundle.nameAr}*` : `أرغب في طلب: *${bundle.nameAr}*`,
-    isEn
-      ? `Selected size: *${sizeLabelEn(activeSize.sizeLabelAr)}* (${formatEGP(activeSize.priceEgp, locale)})`
-      : `المقاس المختار: *${activeSize.sizeLabelAr}* (${formatEGP(activeSize.priceEgp, locale)})`,
-    isEn
-      ? "Please confirm the chilled delivery window and cutting details."
-      : "برجاء تأكيد العنوان وتفاصيل التقطيع.",
-  ].join("\n");
-
-  const waUrl = buildWhatsAppUrl(orderMessage);
 
   const addSpecificSize = (
     size: BundleSizeOption,
@@ -129,7 +114,7 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
           />
         </div>
 
-        {/* Decision Column: Step 1 Tier Cards (with inline Add-to-Cart!) -> Step 2 Exact Contents -> Step 3 Final Price Card */}
+        {/* Decision column: price card, then the contents card with the single add button */}
         <div className="lg:col-span-7">
           <p className="text-xs font-semibold tracking-wider text-accent">
             {bundle.kickerAr}
@@ -141,111 +126,85 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
             {bundle.summaryAr}
           </p>
 
-          {/* STEP 1: Interactive Tier Choice Cards — EACH with its own direct Add-to-Cart button */}
-          <div className="mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-ink">
-                {isEn ? "1. Pick a size to see its exact contents" : "1. اختر المقاس تشوف مكوناته بالظبط"}
-              </p>
-            </div>
+          {/* The box page is two cards only: (1) the price, (2) the contents + one add button */}
+          <section className="mt-6 rounded-card border border-border-hairline bg-surface p-4 sm:p-5">
+            <p className="text-xs font-bold text-ink">
+              {isEn ? "1. The price" : "1. السعر"}
+            </p>
 
-            <div
-              className={`mt-3 grid gap-3.5 ${
-                bundle.sizes.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"
-              }`}
-            >
+            <div className={`mt-3 grid gap-3 ${bundle.sizes.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`}>
               {bundle.sizes.map((size, idx) => {
                 const isSelected = idx === selectedIndex;
                 const sizeTotalKg = getSizeTotalKg(size);
+                const sizeSavings = computeBundleSavings(size);
 
                 return (
-                  <div
+                  <button
                     key={size.sizeLabelAr}
-                    role="button"
-                    tabIndex={0}
+                    type="button"
                     onClick={() => setSelectedIndex(idx)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedIndex(idx);
-                      }
-                    }}
                     aria-pressed={isSelected}
-                    className={`relative flex cursor-pointer flex-col justify-between rounded-2xl border p-4 ${isEn ? "text-left" : "text-right"} transition-all ${
+                    className={`flex flex-col rounded-2xl border p-4 ${isEn ? "text-left" : "text-right"} transition-all ${
                       isSelected
-                        ? "border-accent bg-accent/10 shadow-sm ring-1 ring-accent/40"
-                        : "border-border-hairline bg-surface hover:border-ink/40"
+                        ? "border-accent bg-accent/10 ring-1 ring-accent/40"
+                        : "border-border-hairline bg-canvas hover:border-ink/40"
                     }`}
                   >
-                    <div>
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-ink">
-                          {isEn ? sizeLabelEn(size.sizeLabelAr) : size.sizeLabelAr}
-                        </span>
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                            isSelected
-                              ? "border-accent bg-accent text-accent-foreground"
-                              : "border-border-hairline bg-canvas"
-                          }`}
-                        >
-                          {isSelected && <Check className="h-3 w-3" />}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 flex w-full flex-wrap items-baseline justify-between gap-2">
-                        <div className="flex items-baseline gap-2">
-                          <span className="tabular-price font-serif text-xl font-bold text-ink">
-                            {formatEGP(size.priceEgp, locale)}
-                          </span>
-                          {computeBundleSavings(size).hasMeaningfulSavings && (
-                            <span className="tabular-price text-xs text-ink-muted line-through">
-                              {formatEGP(
-                                computeBundleSavings(size).retailEstimateEgp,
-                                locale
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        <span className="tabular-price rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary">
-                          {isEn ? "Total" : "إجمالي"} {formatWeightKg(sizeTotalKg, locale)} ·{" "}
-                          {size.items.length} {isEn ? "items" : "بنود"}
-                        </span>
-                      </div>
-
-                      <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">
-                        {isEn
-                          ? BUNDLE_SERVINGS_NOTE_EN[size.servingsNoteAr] ??
-                            size.servingsNoteAr
-                          : size.servingsNoteAr}
-                      </p>
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-ink">
+                        {isEn ? sizeLabelEn(size.sizeLabelAr) : size.sizeLabelAr}
+                      </span>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          isSelected ? "border-accent bg-accent text-accent-foreground" : "border-border-hairline bg-canvas"
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3" />}
+                      </span>
                     </div>
 
-                  </div>
+                    <div className="mt-2 flex w-full flex-wrap items-baseline gap-2">
+                      <span className="tabular-price font-serif text-xl font-bold text-ink">
+                        {formatEGP(size.priceEgp, locale)}
+                      </span>
+                      {sizeSavings.hasMeaningfulSavings && (
+                        <span className="tabular-price text-xs text-ink-muted line-through">
+                          {formatEGP(sizeSavings.retailEstimateEgp, locale)}
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="tabular-price mt-1 text-[11px] font-semibold text-ink-secondary">
+                      {formatWeightKg(sizeTotalKg, locale)} · {size.items.length} {isEn ? "items" : "بنود"}
+                    </span>
+                  </button>
                 );
               })}
             </div>
-          </div>
 
-          {/* STEP 2: Full Itemized Contents Breakdown IMMEDIATELY BEFORE the Final Price Card */}
-          <div className="mt-6 overflow-hidden rounded-card border border-border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-hairline bg-subtle/70 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-2">
-                <PackageCheck className="h-4 w-4 text-accent" />
-                <h2 className="text-sm font-bold text-ink">
-                  {isEn ? "2. Contents of" : "2. محتويات"} ({activeSize.sizeLabelAr})
-                </h2>
-              </div>
-              <span className="tabular-price rounded-full border border-accent/40 bg-accent/15 px-3 py-0.5 text-xs font-bold text-ink">
+            {activeSavings.hasMeaningfulSavings && (
+              <p className="tabular-price mt-3 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-400">
+                {isEn ? "You save" : "بتوفّر"} {formatEGP(activeSavings.savingsEgp, locale)}{" "}
+                {isEn ? "vs. retail" : "عن القطاعي"}
+              </p>
+            )}
+          </section>
+
+          <section className="mt-4 rounded-card border border-border-hairline bg-surface p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-ink">
+                {isEn ? "2. The contents" : "2. المحتويات"} ({isEn ? sizeLabelEn(activeSize.sizeLabelAr) : activeSize.sizeLabelAr})
+              </p>
+              <span className="tabular-price rounded-full border border-accent/40 bg-accent/15 px-3 py-0.5 text-[11px] font-bold text-ink">
                 {isEn ? "Total weight" : "إجمالي الوزن"}: {formatWeightKg(actualItemsTotalKg, locale)}
               </span>
             </div>
 
-            <div className="divide-y divide-border-hairline">
+            <div className="mt-2 divide-y divide-border-hairline">
               {activeSize.items.map((item) => (
                 <div
                   key={`${activeSize.sizeLabelAr}-${item.productNameAr}-${item.weightKg}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5"
+                  className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">
@@ -261,71 +220,41 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* STEP 3: Final Total Price Summary & Payment Assurance Card */}
-          <div className="mt-6 rounded-card border border-accent/35 bg-subtle/60 p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-border-hairline pt-3.5">
               <div>
                 <p className="text-xs font-medium text-ink-muted">
-                  {isEn ? "Total box price" : "السعر الإجمالي للباقة"} ({activeSize.sizeLabelAr})
+                  {isEn ? "Total box price" : "السعر الإجمالي"} ({isEn ? sizeLabelEn(activeSize.sizeLabelAr) : activeSize.sizeLabelAr})
                 </p>
-                <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                  <p className="tabular-price font-serif text-3xl font-bold text-ink">
-                    {formatEGP(activeSize.priceEgp, locale)}
-                  </p>
-                  {activeSavings.hasMeaningfulSavings && (
-                    <>
-                      <span className="tabular-price text-sm text-ink-muted line-through">
-                        {formatEGP(activeSavings.retailEstimateEgp, locale)}
-                      </span>
-                      <span className="tabular-price rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                        {isEn ? "You saved" : "وفّرت"}{" "}
-                        {formatEGP(activeSavings.savingsEgp, locale)}{" "}
-                        {isEn ? "vs. retail" : "عن القطاعي"}
-                      </span>
-                    </>
-                  )}
-                </div>
+                <p className="tabular-price font-serif text-2xl font-bold text-ink">
+                  {formatEGP(activeSize.priceEgp, locale)}
+                </p>
               </div>
               {activeSize.priceEgp >= 2000 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-3 py-1 text-xs font-semibold text-ink">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-3 py-1 text-[11px] font-semibold text-ink">
                   <Truck className="h-3.5 w-3.5 text-accent" />
                   {isEn ? "Free chilled delivery" : "شحن مبرد مجاني"}
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-xs text-ink-muted">
+
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => addSpecificSize(activeSize, selectedIndex, true)}
+              className="mt-4 w-full"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span>{isEn ? "Add the box to the cart" : "أضف البوكس للسلة"}</span>
+            </Button>
+
+            <p className="mt-2 text-center text-[11px] leading-relaxed text-ink-muted">
               {isEn
-                ? "Pay on delivery — no prepayment — or via InstaPay / e-wallet."
-                : "الدفع متاح عند الاستلام بدون دفع مسبق، أو عبر إنستا باي / المحفظة الإلكترونية."}
+                ? "Pay on delivery with no prepayment, or by InstaPay / e-wallet."
+                : "الدفع عند الاستلام بدون دفع مقدم، أو إنستا باي / محفظة إلكترونية."}
             </p>
+          </section>
 
-            <div className="mt-3.5">
-              <CairoCutoffBadge className="w-full" />
-            </div>
-
-            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-              <Button
-                type="button"
-                size="lg"
-                onClick={() => addSpecificSize(activeSize, selectedIndex, true)}
-                className="flex-1"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                <span>{isEn ? "Add the box and view your order" : "أضف البوكس إلى السلة واعرض الطلب"}</span>
-              </Button>
-              <Button
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="outline"
-                size="lg"
-              >
-                {isEn ? "Order on WhatsApp" : "اطلب عبر واتساب"}
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
 

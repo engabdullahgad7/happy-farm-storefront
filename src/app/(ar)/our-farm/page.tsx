@@ -3,7 +3,6 @@ import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FaqSection } from "@/components/home/FaqSection";
 import { FollowTheFarm } from "@/components/our-farm/FollowTheFarm";
 import { Button } from "@/components/ui/Button";
-import { buildWhatsAppUrl } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "تابع المزرعة والأسئلة الشائعة",
@@ -16,10 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default function OurFarmPage() {
-  const waUrl = buildWhatsAppUrl(
-    "مرحباً فريق المزرعة السعيدة (HAPPY FARM)، عندي سؤال عن المزرعة والتجهيز قبل ما أطلب."
-  );
-
   return (
     <div>
       {/* Page Header */}
@@ -54,15 +49,6 @@ export default function OurFarmPage() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/bundles" size="lg">
             استكشف البوكسات
-          </Button>
-          <Button
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="outline"
-            size="lg"
-          >
-            اطلب عبر واتساب
           </Button>
         </div>
       </section>

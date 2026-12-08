@@ -178,7 +178,7 @@ export function CartDrawer() {
                   size="sm"
                   onClick={closeDrawer}
                 >
-                  {isEn ? "Individual cuts" : "القطعيات الفردية"}
+                  {isEn ? "Individual catalogue" : "الكتالوج الفردي"}
                 </Button>
               </div>
             </div>

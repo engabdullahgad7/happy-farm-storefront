@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getBundles } from "@/services/catalog";
-import { buildWhatsAppUrl } from "@/lib/format";
 import { BundleCard } from "@/components/catalog/BundleCard";
 import { Button } from "@/components/ui/Button";
 
@@ -16,9 +15,6 @@ export const metadata: Metadata = {
 
 export default async function BundlesPage() {
   const bundles = await getBundles();
-  const customOrderWa = buildWhatsAppUrl(
-    "مرحباً فريق المزرعة السعيدة (HAPPY FARM)، أرغب في تفصيل بوكس مخصص حسب احتياج منزلي أو عزومتي."
-  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
@@ -44,29 +40,6 @@ export default async function BundlesPage() {
         </div>
       </section>
 
-      {/* Custom Box Concierge Strip */}
-      <section className="mt-16 rounded-[26px] border border-border-hairline bg-subtle/70 p-8 text-center sm:p-12">
-        <h2 className="font-serif text-2xl font-bold text-ink sm:text-3xl">
-          تحتاج تفصيل باقة خاصة أو عزومة بميزانية محددة؟
-        </h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-ink-secondary">
-          تواصل مباشرة مع فريق المزرعة السعيدة لتفصيل الأوزان والقطعيات وموعد
-          التوصيل المبرد بالساعة.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Button
-            href={customOrderWa}
-            target="_blank"
-            rel="noopener noreferrer"
-            size="lg"
-          >
-            تواصل مع مسؤول طلبات الـ VIP
-          </Button>
-          <Button href="/shop" variant="outline" size="lg">
-            أو كوّن سلتك من الكتالوج الفردي
-          </Button>
-        </div>
-      </section>
     </div>
   );
 }

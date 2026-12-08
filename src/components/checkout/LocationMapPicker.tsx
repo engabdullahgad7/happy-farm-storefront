@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, LocateFixed, MapPin } from "lucide-react";
+import { Check, Clock, LocateFixed, MapPin } from "lucide-react";
 
 export interface PickedLocation {
   lat: number;
@@ -147,15 +147,19 @@ export function LocationMapPicker({ value, onChange, isEn }: LocationMapPickerPr
 
   return (
     <div className="sm:col-span-2">
-      {/* One short red line: the phone only shows the right spot with GPS on. */}
-      <p className="mb-2.5 flex items-start gap-1.5 text-[12.5px] font-bold leading-snug text-oxblood">
-        <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>
+      {/* Same look as the farm's order bar: pulsing red dot, then the clock, then the line */}
+      <div className="mb-3 flex items-center gap-2 rounded-xl border border-oxblood/25 bg-oxblood/[0.06] px-3.5 py-2.5 text-ink">
+        <span className="relative flex h-2 w-2 shrink-0">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-oxblood opacity-70" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-oxblood" />
+        </span>
+        <Clock className="h-3.5 w-3.5 shrink-0 text-oxblood" />
+        <span className="text-[12.5px] font-medium leading-snug">
           {isEn
             ? "Turn on location (GPS) and tap “Use my current location” so the order arrives at the right place."
             : "فعّل الموقع (GPS) واضغط «استخدم موقعي الحالي» عشان طلبك يوصل للمكان الصح."}
         </span>
-      </p>
+      </div>
 
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold text-ink-secondary">

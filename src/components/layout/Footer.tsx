@@ -64,7 +64,7 @@ const QUICK_LINKS = [
     labelEn: "How we work & delivery windows",
   },
   {
-    href: "/#wholesale",
+    href: "/wholesale",
     label: "توريدات الجملة والفنادق",
     labelEn: "Wholesale, hotels & restaurants",
   },

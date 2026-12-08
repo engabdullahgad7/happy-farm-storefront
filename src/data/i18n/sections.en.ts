@@ -78,7 +78,7 @@ export const SECTIONS_EN = {
       },
       {
         q: "What if the final weight differs from what I ordered?",
-        a: "The price on the site is an estimate for the weight you picked. When the butcher cuts and weighs, it can come out slightly higher or lower, and the final invoice follows the scale. You approve that difference before the order is confirmed.",
+        a: "The final invoice price differs slightly with the butcher's cutting, a little more or a little less depending on the weight of the cut. You approve that clause before the order is confirmed.",
       },
       {
         q: "Which payment methods do you accept?",

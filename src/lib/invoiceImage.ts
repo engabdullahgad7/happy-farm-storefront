@@ -228,8 +228,8 @@ export function drawInvoice(
 
     text(
       isEn
-        ? "Weight clause: totals follow the butcher's scale, slightly up or down — approved by the customer."
-        : "شرط الوزن: الإجمالي على ميزان الجزار بزيادة أو نقص بسيط — بموافقة العميل.",
+        ? "Weight clause: the final price differs slightly with the butcher's cutting, up or down by weight of the cut."
+        : "شرط الوزن: السعر النهائي يختلف قليلاً بحسب تقطيع الجزار؛ بالزيادة أو النقصان حسب وزن القطعية.",
       W / 2,
       y + 12,
       { size: 13, color: "#8C1F17", align: "center", bold: true }

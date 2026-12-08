@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus, Scale, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/store";
-import { buildWhatsAppUrl, formatEGP, formatWeightKg } from "@/lib/format";
+import { formatEGP, formatWeightKg } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
 import { useCartStore } from "@/store/cart";
 import { useLocale } from "@/lib/i18n";
@@ -86,26 +86,6 @@ export function ProductDetailClient({
     });
   };
 
-  const waMessage = [
-    isEn
-      ? "Hello Happy Farm team,"
-      : "مرحباً فريق المزرعة السعيدة (HAPPY FARM)،",
-    isEn ? `I'd like to order: *${product.nameAr}*` : `أرغب في طلب: *${product.nameAr}*`,
-    isEn
-      ? `Quantity / weight: *${weightLabel}*`
-      : `الكمية / الوزن: *${weightLabel}*`,
-    isEn ? `Cut: ${selectedCutLabel}` : `التقطيع: ${selectedCutLabel}`,
-    calculatedPrice !== null
-      ? isEn
-        ? `Price: ${formatEGP(calculatedPrice, locale)}`
-        : `السعر: ${formatEGP(calculatedPrice, locale)}`
-      : `${isEn ? "Price: today's market rate" : "السعر: حسب بورصة اليوم"}`,
-
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  const waUrl = buildWhatsAppUrl(waMessage);
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 pt-7 sm:px-6 sm:pt-10">
@@ -262,15 +242,6 @@ export function ProductDetailClient({
             >
               <ShoppingBag className="h-4 w-4" />
               <span>{t.pdAddToCart}</span>
-            </Button>
-            <Button
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="outline"
-              size="lg"
-            >
-              {isEn ? "Order on WhatsApp" : "اطلب عبر واتساب"}
             </Button>
           </div>
         </div>

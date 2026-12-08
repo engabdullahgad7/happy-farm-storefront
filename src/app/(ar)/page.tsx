@@ -2,9 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
 import { CategoryGateways } from "@/components/home/CategoryGateways";
-import { B2bWholesaleBanner } from "@/components/home/B2bWholesaleBanner";
 import { SITE_CONFIG } from "@/data/site";
-import { buildWhatsAppUrl } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
 import {
   getCategories,
@@ -18,10 +16,6 @@ export default async function HomePage() {
     getCategories(),
     getProducts(),
   ]);
-
-  const waUrl = buildWhatsAppUrl(
-    "مرحباً فريق المزرعة السعيدة (HAPPY FARM)، أود التعرف على البوكسات والقطعيات المتاحة اليوم."
-  );
 
   const heroSrc = resolveMediaSrc("/images/bundles/hero-signature-box.jpg");
 
@@ -151,13 +145,6 @@ export default async function HomePage() {
         <CategoryGateways categories={categories} products={products} />
       </RoyalReveal>
 
-      {/* 7. VIP & Grand Hosting Collection Spotlight */}
-      
-
-      {/* 8. Wholesale / HORECA / Hotels / Factories Concierge */}
-      <RoyalReveal>
-        <B2bWholesaleBanner />
-      </RoyalReveal>
 
       {/* 6. Calm Final CTA — the farm story, guarantee, reviews and FAQ live on /our-farm */}
       <section className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
@@ -171,15 +158,6 @@ export default async function HomePage() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/bundles" size="lg">
             استكشف البوكسات
-          </Button>
-          <Button
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="outline"
-            size="lg"
-          >
-            اطلب عبر واتساب
           </Button>
         </div>
       </section>

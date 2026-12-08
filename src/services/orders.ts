@@ -273,14 +273,14 @@ export function buildOrderWhatsAppInvoice(
           `Order no.: ${order.orderNumber}`,
           `Estimated total: ${formatEGP(order.totalEgp, "en")}`,
           `The itemised invoice image is attached above.`,
-          `The customer approved the weight clause: the final total follows the butcher's scale, slightly up or down.`,
+          `Weight clause: the final invoice price differs slightly with the butcher's cutting, up or down depending on the weight of the cut.`,
         ].join("\n")
       : [
           `طلب جديد من موقع المزرعة السعيدة — HAPPY FARM`,
           `رقم الطلب: ${order.orderNumber}`,
           `الإجمالي التقديري: ${formatEGP(order.totalEgp)}`,
           `صورة الفاتورة المفصّلة مرفقة بالأعلى.`,
-          `شرط الوزن: العميل وافق إن الإجمالي النهائي على ميزان الجزار بزيادة أو نقص بسيط.`,
+          `شرط الوزن: السعر النهائي للفاتورة يختلف قليلاً بحسب تقطيع الجزار؛ سواء بالزيادة أو النقصان حسب وزن القطعية.`,
         ].join("\n");
   }
 
@@ -358,8 +358,8 @@ export function buildOrderWhatsAppInvoice(
   lines.push(
     `────────────────────`,
     isEn
-      ? "Weight clause: the total is estimated from the ordered weights. The butcher weighs every cut, so the final invoice follows the scale (slightly up or down). The customer approved this before confirming."
-      : "شرط الوزن: الإجمالي تقديري على الأوزان المطلوبة. الجزار بيوزن كل قطعة، والفاتورة النهائية بتتحسب على وزن الميزان (بزيادة أو نقص بسيط). والعميل وافق على الشرط قبل التأكيد."
+      ? "Weight clause: the final invoice price differs slightly with the butcher's cutting, a little more or a little less depending on the weight of the cut."
+      : "شرط الوزن: السعر النهائي للفاتورة يختلف قليلاً بحسب تقطيع الجزار؛ سواء بالزيادة أو النقصان حسب وزن القطعية."
   );
 
   if (isPrepaidTransfer) {

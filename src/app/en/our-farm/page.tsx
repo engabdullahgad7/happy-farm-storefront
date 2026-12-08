@@ -3,7 +3,6 @@ import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FaqSection } from "@/components/home/FaqSection";
 import { FollowTheFarm } from "@/components/our-farm/FollowTheFarm";
 import { Button } from "@/components/ui/Button";
-import { buildWhatsAppUrl } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Follow the farm & FAQs",
@@ -16,10 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default function EnglishOurFarmPage() {
-  const waUrl = buildWhatsAppUrl(
-    "Hello Happy Farm team, I have a question about the farm and the preparation before I order."
-  );
-
   return (
     <div>
       <section className="mx-auto max-w-3xl px-4 pb-2 pt-10 text-center sm:px-6 sm:pt-14">
@@ -53,15 +48,6 @@ export default function EnglishOurFarmPage() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/en/bundles" size="lg">
             Explore the boxes
-          </Button>
-          <Button
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="outline"
-            size="lg"
-          >
-            Order on WhatsApp
           </Button>
         </div>
       </section>

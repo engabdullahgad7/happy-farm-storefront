@@ -632,8 +632,8 @@ export function CheckoutClient() {
               />
               <span className="text-[11.5px] font-semibold leading-relaxed text-ink sm:text-xs">
                 {isEn
-                  ? "I have read and agree: the price shown is an estimate. The butcher weighs the cut, so the final price may go slightly up or down, and the invoice follows the scale — the order is not confirmed without this approval."
-                  : "قرأت وموافق: السعر اللي على الموقع تقديري. الجزار بيقطع ويوزن، فالسعر النهائي ممكن يزيد أو يقل شوية، والفاتورة بتتحسب على وزن الميزان — والطلب مش بيتأكد غير بالموافقة دي."}
+                  ? "I have read and agree: the final invoice price differs slightly with the butcher's cutting, whether a little more or a little less, depending on the weight of the cut."
+                  : "قرأت وموافق: السعر النهائي للفاتورة يختلف قليلاً بحسب تقطيع الجزار؛ سواء بالزيادة أو النقصان حسب وزن القطعية."}
               </span>
             </label>
             <Button

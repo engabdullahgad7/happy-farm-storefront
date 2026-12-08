@@ -81,15 +81,15 @@ export function Navbar() {
     ? [
         { href: "/", label: "Home" },
         { href: "/bundles", label: "Boxes" },
-        { href: "/shop", label: "Individual Cuts" },
-        { href: "/#wholesale", label: "Wholesale" },
+        { href: "/shop", label: "Individual Catalogue" },
+        { href: "/en/wholesale", label: "Wholesale" },
         { href: "/our-farm", label: "Follow the Farm" },
       ]
     : [
         { href: "/", label: "الرئيسية" },
         { href: "/bundles", label: "البوكسات" },
-        { href: "/shop", label: "القطعيات الفردية" },
-        { href: "/#wholesale", label: "الجملة والفنادق" },
+        { href: "/shop", label: "الكتالوج الفردي" },
+        { href: "/wholesale", label: "الجملة والفنادق" },
         { href: "/our-farm", label: "تابع المزرعة" },
       ];
 
