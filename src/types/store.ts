@@ -78,6 +78,10 @@ export interface CartItem {
   unitPriceEgp: number | null;
   quantity: number;
   isMarketRate: boolean;
+  /** Weight (kg) carried by one pack — per-kg cuts only. */
+  weightKg?: number;
+  /** Price per kg in EGP at the time of adding — lets the cart recompute a new weight. */
+  perKgPriceEgp?: number | null;
   freeDeliveryIncluded?: boolean;
   butcherNote?: string;
 }

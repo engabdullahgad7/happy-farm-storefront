@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, Languages, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { Check, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
 import { computeCartSummary, useCartStore } from "@/store/cart";
 import { SearchButton } from "@/components/search/SearchButton";
@@ -190,7 +190,6 @@ export function Navbar() {
           : "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border-hairline bg-surface px-2.5 text-[11px] font-bold text-ink transition-colors hover:border-accent/60 hover:text-accent"
       }
     >
-      <Languages className="h-3.5 w-3.5 text-accent" />
       <span>{t.language}</span>
     </Link>
   );
@@ -296,8 +295,7 @@ export function Navbar() {
             aria-label={t.languageAria}
             className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-3 text-[11px] font-bold text-ink transition-colors hover:border-accent/60"
           >
-            <Languages className="h-3.5 w-3.5 text-accent" />
-            <span>{isEn ? "AR" : "EN"}</span>
+            <span className="tracking-wide">{isEn ? "AR" : "EN"}</span>
           </Link>
           <button
             type="button"

@@ -26,6 +26,8 @@ interface CartState {
   ) => void;
   removeItem: (uid: string) => void;
   updateQuantity: (uid: string, quantity: number) => void;
+  /** Re-cut an existing cart line to a new weight (per-kg products only). */
+  updateWeight: (uid: string, weightKg: number, variantSummaryAr: string) => void;
   clearCart: () => void;
   openDrawer: () => void;
   closeDrawer: () => void;
@@ -64,10 +66,25 @@ export const useCartStore = create<CartState>()(
           const incomingKey = mergeKey(item);
           const existing = state.items.find((i) => mergeKey(i) === incomingKey);
           if (existing) {
+            // A cut is one line and the latest weight wins: adding 3 kg then 1 kg
+            // leaves a single 1 kg line, never two lines of the same cut.
+            const isPerKgLine = item.kind === "product" && typeof item.weightKg === "number";
+            const sameWeight = !isPerKgLine || existing.weightKg === item.weightKg;
             return {
               items: state.items.map((i) =>
                 mergeKey(i) === incomingKey
-                  ? { ...i, quantity: i.quantity + quantity }
+                  ? {
+                      ...i,
+                      ...(isPerKgLine
+                        ? {
+                            weightKg: item.weightKg,
+                            perKgPriceEgp: item.perKgPriceEgp,
+                            unitPriceEgp: item.unitPriceEgp,
+                            variantSummaryAr: item.variantSummaryAr,
+                          }
+                        : {}),
+                      quantity: sameWeight ? i.quantity + quantity : quantity,
+                    }
                   : i
               ),
               isDrawerOpen: shouldOpen ? true : state.isDrawerOpen,
@@ -100,6 +117,23 @@ export const useCartStore = create<CartState>()(
             ),
           };
         }),
+
+      updateWeight: (uid, weightKg, variantSummaryAr) =>
+        set((state) => ({
+          items: state.items.map((i) =>
+            i.uid === uid
+              ? {
+                  ...i,
+                  weightKg,
+                  unitPriceEgp:
+                    typeof i.perKgPriceEgp === "number"
+                      ? Math.round(i.perKgPriceEgp * weightKg)
+                      : i.unitPriceEgp,
+                  variantSummaryAr,
+                }
+              : i
+          ),
+        })),
 
       clearCart: () => set({ items: [], lastAdded: null }),
       openDrawer: () => set({ isDrawerOpen: true, lastAdded: null }),

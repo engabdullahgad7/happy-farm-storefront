@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { computeCartSummary, useCartStore } from "@/store/cart";
-import { formatEGP } from "@/lib/format";
+import { formatEGP, formatWeightKg } from "@/lib/format";
 import { resolveMediaSrc } from "@/lib/media";
 import { getSmartRecommendations } from "@/lib/recommendations";
 import { PRODUCTS } from "@/data/products";
@@ -42,6 +42,7 @@ export function CartDrawer() {
   const isDrawerOpen = useCartStore((s) => s.isDrawerOpen);
   const closeDrawer = useCartStore((s) => s.closeDrawer);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const updateWeight = useCartStore((s) => s.updateWeight);
   const removeItem = useCartStore((s) => s.removeItem);
   const addItem = useCartStore((s) => s.addItem);
 
@@ -242,6 +243,55 @@ export function CartDrawer() {
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
+
+                    {/* Per-kg cut: the pack weight is editable right here, and changing
+                        it updates this same line instead of adding a second one. */}
+                    {typeof item.weightKg === "number" && (
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-border-hairline bg-subtle/60 px-2 py-1.5">
+                        <span className="text-[10.5px] font-semibold text-ink-muted">
+                          {isEn ? "Pack weight" : "وزن العبوة"}
+                        </span>
+                        <div className="inline-flex items-center gap-0.5" aria-label={isEn ? "Change weight" : "تغيير الوزن"}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = Math.max(0.5, (item.weightKg ?? 1) - 0.5);
+                              const cut = item.variantSummaryAr.split(" • ")[1];
+                              updateWeight(
+                                item.uid,
+                                next,
+                                isEn ? `${formatWeightKg(next, locale)}` : `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
+                              );
+                            }}
+                            aria-label={isEn ? "Reduce weight" : "تقليل الوزن"}
+                            disabled={(item.weightKg ?? 1) <= 0.5}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink hover:border-accent/60 disabled:opacity-40"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="tabular-price min-w-[42px] text-center text-[11.5px] font-bold text-ink">
+                            {formatWeightKg(item.weightKg ?? 1, locale)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = Math.min(5, (item.weightKg ?? 1) + 0.5);
+                              const cut = item.variantSummaryAr.split(" • ")[1];
+                              updateWeight(
+                                item.uid,
+                                next,
+                                isEn ? `${formatWeightKg(next, locale)}` : `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
+                              );
+                            }}
+                            aria-label={isEn ? "Increase weight" : "زيادة الوزن"}
+                            disabled={(item.weightKg ?? 1) >= 5}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink hover:border-accent/60 disabled:opacity-40"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="mt-2.5 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-full border border-border-hairline bg-subtle p-0.5">

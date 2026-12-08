@@ -75,7 +75,8 @@ export function ProductDetailClient({
 
   const handleAddToCart = () => {
     addItem({
-      uid: `product:${product.id}:${weightLabel}`,
+      // One cart line per cut — re-adding with a new weight updates that line.
+      uid: `product:${product.id}`,
       kind: "product",
       refId: product.id,
       slug: product.slug,
@@ -83,6 +84,8 @@ export function ProductDetailClient({
       variantSummaryAr: weightLabel,
       unitPriceEgp: calculatedPrice,
       isMarketRate: product.pricingMode === "daily_market_rate",
+      weightKg: isPerKg ? selectedWeight : undefined,
+      perKgPriceEgp: isPerKg ? product.priceEgp : null,
     });
   };
 

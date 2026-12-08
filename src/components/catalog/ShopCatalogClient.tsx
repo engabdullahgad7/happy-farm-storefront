@@ -174,7 +174,9 @@ export function ShopCatalogClient({
 
     addItem(
       {
-        uid: `product:${product.id}:${unitText}:${defaultCut}`,
+        // One cart line per cut: the weight lives in the line and the latest
+        // weight always wins (see addItem in the cart store).
+        uid: `product:${product.id}`,
         kind: "product",
         refId: product.id,
         slug: product.slug,
@@ -182,6 +184,8 @@ export function ShopCatalogClient({
         variantSummaryAr: `${unitText} • ${defaultCut}`,
         unitPriceEgp: calculatedUnitPrice,
         isMarketRate: product.pricingMode === "daily_market_rate",
+        weightKg: isPerKg ? chosenWeight : undefined,
+        perKgPriceEgp: isPerKg ? product.priceEgp : null,
       },
       1,
       { openDrawer: false }
