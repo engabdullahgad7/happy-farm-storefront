@@ -105,7 +105,8 @@ export function B2bWholesaleBanner() {
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#D8B66C]/30 bg-white/[0.04] px-5 text-xs font-semibold text-[#FAF6EE] transition-colors hover:border-[#E2C584]/65 hover:bg-white/[0.08]"
               >
                 <PhoneCall className="h-4 w-4 text-[#E2C584]" />
-                <span dir="ltr">{SITE_CONFIG.phones.primaryDisplay}</span>
+                {/* Linked, not spelled out: the footer already prints the line. */}
+                <span>{isEn ? "Call the supply desk" : "اتصل بمكتب التوريدات"}</span>
               </a>
             </div>
           </div>
