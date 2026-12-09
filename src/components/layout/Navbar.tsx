@@ -103,14 +103,14 @@ export function Navbar() {
         { href: "/", label: "Home" },
         { href: "/bundles", label: "Boxes" },
         { href: "/shop", label: "Main Menu" },
-        { href: "/wholesale", label: "Wholesale" },
+        { href: "/wholesale", label: "Factories & companies" },
         { href: "/our-farm", label: "Follow the Farm" },
       ]
     : [
         { href: "/", label: "الرئيسية" },
         { href: "/bundles", label: "البوكسات" },
         { href: "/shop", label: "المنيو الرئيسي" },
-        { href: "/wholesale", label: "الجملة والفنادق" },
+        { href: "/wholesale", label: "المصانع والشركات" },
         { href: "/our-farm", label: "تابع المزرعة" },
       ];
 

@@ -41,7 +41,7 @@ export const SECTIONS_EN = {
   },
   b2b: {
     kicker: "Wholesale supply & hospitality · B2B and HORECA",
-    title: "Wholesale pricing for hotels, restaurants and factories",
+    title: "Wholesale pricing for factories and companies",
     body: "As a farm and an on-site abattoir with no middlemen, we run dedicated price lists for wholesalers, hotels and resorts, restaurant groups, food factories and catering companies on fixed supply contracts with guaranteed quality.",
     items: [
       {

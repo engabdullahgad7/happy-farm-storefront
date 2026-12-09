@@ -46,7 +46,7 @@ export const NAV_LINKS = [
   { href: "/", labelAr: "الرئيسية" },
   { href: "/bundles", labelAr: "البوكسات" },
   { href: "/shop", labelAr: "المنيو الرئيسي" },
-  { href: "/wholesale", labelAr: "الجملة والفنادق" },
+  { href: "/wholesale", labelAr: "المصانع والشركات" },
   { href: "/our-farm", labelAr: "تابع المزرعة" },
 ] as const;
 

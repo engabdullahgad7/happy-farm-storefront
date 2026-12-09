@@ -65,8 +65,8 @@ const QUICK_LINKS = [
   },
   {
     href: "/wholesale",
-    label: "توريدات الجملة والفنادق",
-    labelEn: "Wholesale, hotels & restaurants",
+    label: "المصانع والشركات",
+    labelEn: "Factories & companies",
   },
   {
     href: "/our-farm",

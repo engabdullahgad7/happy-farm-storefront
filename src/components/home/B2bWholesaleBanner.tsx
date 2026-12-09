@@ -80,7 +80,7 @@ export function B2bWholesaleBanner() {
             </p>
 
             <h1 className="mt-3 font-serif text-3xl font-bold leading-snug text-[#FAF6EE] sm:text-4xl">
-              {isEn ? en.title : "أسعار خاصة للجملة والمصانع والفنادق والمطاعم"}
+              {isEn ? en.title : "أسعار خاصة للمصانع والشركات"}
             </h1>
 
             <p className="mt-3 text-xs leading-relaxed text-[#C7BDB0] sm:text-sm">

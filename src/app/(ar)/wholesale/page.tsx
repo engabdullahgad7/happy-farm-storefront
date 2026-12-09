@@ -3,9 +3,9 @@ import { B2bWholesaleBanner } from "@/components/home/B2bWholesaleBanner";
 import { CustomBoxCard } from "@/components/home/CustomBoxCard";
 
 export const metadata: Metadata = {
-  title: "الجملة والفنادق",
+  title: "المصانع والشركات",
   description:
-    "توريدات الجملة والفنادق والمطاعم من المزرعة السعيدة، مع تفصيل بوكس خاص حسب احتياج منزلك أو عزومتك.",
+    "توريدات المصانع والشركات والفنادق والمطاعم من المزرعة السعيدة، مع تفصيل بوكس خاص حسب احتياج منزلك أو عزومتك.",
   alternates: {
     canonical: "/wholesale",
     languages: { ar: "/wholesale", en: "/en/wholesale" },

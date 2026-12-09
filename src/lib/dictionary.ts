@@ -10,7 +10,7 @@ export const D = {
     navHome: "الرئيسية",
     navBundles: "البوكسات",
     navShop: "المنيو الرئيسي",
-    navWholesale: "الجملة والفنادق",
+    navWholesale: "المصانع والشركات",
     navStory: "تابع المزرعة",
     myCart: "سلتك",
     cartShort: "السلة",

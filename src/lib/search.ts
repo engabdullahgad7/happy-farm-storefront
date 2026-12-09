@@ -65,7 +65,7 @@ const STATIC_PAGES: SearchDoc[] = [
     id: "page-wholesale",
     kind: "page",
     href: "/wholesale",
-    title: { ar: "الجملة والفنادق والمطاعم", en: "Wholesale, hotels & restaurants" },
+    title: { ar: "المصانع والشركات", en: "Factories & companies" },
     subtitle: { ar: "توريدات بالكميات وأسعار جملة", en: "Bulk supply at wholesale prices" },
     keywords: { ar: "جملة فندق مطعم توريد كمية", en: "wholesale hotel restaurant bulk supply" },
   },
