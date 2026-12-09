@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
@@ -104,12 +105,12 @@ export default async function EnglishHomePage() {
               <Button href="/en/bundles" size="lg">
                 Explore the saving boxes
               </Button>
-              <a
+              <Link
                 href="/en/shop"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-accent/40 bg-surface/80 px-6 text-sm font-semibold text-ink backdrop-blur-md transition-all hover:border-accent hover:bg-surface dark:border-[#D8B66C]/35 dark:bg-white/[0.04] dark:text-[#FAF6EE] dark:hover:border-[#E5C98A]/70 dark:hover:bg-white/[0.09]"
               >
                 Shop cuts by the kilo
-              </a>
+              </Link>
             </div>
           </div>
 

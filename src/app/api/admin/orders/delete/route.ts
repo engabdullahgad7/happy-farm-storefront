@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteOrderRecord, clearOrderRecords } from "@/server/orderStore";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase";
+import { isAdmin, sameOrigin } from "@/server/adminSession";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,29 +13,13 @@ export const dynamic = "force-dynamic";
  * cleared by the dashboard itself, and this endpoint clears the server copy so
  * a deleted order can never come back on the next refresh.
  *
- * Guards mirror the notify endpoint: same-origin only, and — once the owner sets
- * an admin passcode — the dashboard passcode must accompany the request.
+ * Requires a signed admin session and a same-origin request.
  */
 
 const NO_STORE = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
 
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    return new URL(origin).host === request.headers.get("host");
-  } catch {
-    return false;
-  }
-}
-
-function authorised(request: NextRequest): boolean {
-  const passcode = process.env.ADMIN_PASSCODE;
-  if (!passcode) return true; // dashboard is gated by its private path only
-  return request.headers.get("x-admin-passcode") === passcode;
-}
-
 export async function GET(request: NextRequest) {
+  if (!isAdmin(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   // Lets the dashboard label the button honestly: 0 means nothing was stored
   // centrally, so only this device holds the order.
   return NextResponse.json(
@@ -50,7 +35,7 @@ export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) {
     return NextResponse.json({ error: "forbidden_origin" }, { status: 403, headers: NO_STORE });
   }
-  if (!authorised(request)) {
+  if (!isAdmin(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   }
 

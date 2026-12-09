@@ -279,7 +279,9 @@ export function Footer() {
             {isEn ? "All rights reserved" : "جميع الحقوق محفوظة"}
           </p>
           <p className="inline-flex items-center gap-1.5">
-            <Truck className="h-3.5 w-3.5 text-accent" />
+            <Link href="/farm-office-7c92a6d4e8b3" prefetch={false} aria-label={isEn ? "Farm administration" : "إدارة المزرعة"} className="inline-flex min-h-11 min-w-11 items-center justify-center -m-3.5 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <Truck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            </Link>
             <span>
               {isEn
                 ? "An unbroken cold chain from our farm to your door"

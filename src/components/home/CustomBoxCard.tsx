@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { buildWhatsAppUrl } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 
 /** Plain text ads (a few per row) for the add-ons that close every order. */
@@ -26,12 +25,6 @@ const ORDER_EXTRAS = [
  * wholesale page only, under the wholesale & hotels item.
  */
 export function CustomBoxCard({ isEn }: { isEn: boolean }) {
-  const waUrl = buildWhatsAppUrl(
-    isEn
-      ? "Hello Happy Farm team, I'd like a custom box tailored to my household or event."
-      : "مرحباً فريق المزرعة السعيدة (HAPPY FARM)، أرغب في تفصيل بوكس مخصص حسب احتياج منزلي أو عزومتي."
-  );
-
   return (
     <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       <div className="rounded-[26px] border border-border-hairline bg-subtle/70 p-8 text-center sm:p-12">
@@ -49,8 +42,8 @@ export function CustomBoxCard({ isEn }: { isEn: boolean }) {
           <Button href={isEn ? "/en/bundles" : "/bundles"} size="lg">
             {isEn ? "Explore saving boxes" : "استكشف بوكسات التوفير"}
           </Button>
-          <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="outline" size="lg">
-            {isEn ? "Or talk to the order manager" : "أو تواصل مع مسؤول الطلبات"}
+          <Button href={isEn ? "/en/shop" : "/shop"} variant="outline" size="lg">
+            {isEn ? "Explore the main menu" : "استكشف المنيو الرئيسي"}
           </Button>
         </div>
       </div>

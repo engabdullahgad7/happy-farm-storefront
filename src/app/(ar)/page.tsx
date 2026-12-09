@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
@@ -89,12 +90,12 @@ export default async function HomePage() {
               <Button href="/bundles" size="lg">
                 استكشف بوكسات التوفير
               </Button>
-              <a
+              <Link
                 href="/shop"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-accent/40 bg-surface/80 px-6 text-sm font-semibold text-ink backdrop-blur-md transition-all hover:border-accent hover:bg-surface dark:border-[#D8B66C]/35 dark:bg-white/[0.04] dark:text-[#FAF6EE] dark:hover:border-[#E5C98A]/70 dark:hover:bg-white/[0.09]"
               >
                 تسوّق بالمنيو الرئيسي
-              </a>
+              </Link>
             </div>
           </div>
 
