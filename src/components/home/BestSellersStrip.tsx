@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Plus } from "lucide-react";
 import type { Product } from "@/types/store";
-import { formatEGP } from "@/lib/format";
+import { formatEGP, formatWeightKg } from "@/lib/format";
 import { resolveCardSrc } from "@/lib/media";
 import { useCartStore } from "@/store/cart";
 import { useLiveProducts } from "@/hooks/useLiveProducts";
@@ -38,12 +38,13 @@ const PICK_HOOKS: Record<string, string> = {
  */
 export function BestSellersStrip({ products }: BestSellersStripProps) {
   const isEn = useIsEnglish();
+  const locale = isEn ? "en" : "ar";
   const en = SECTIONS_EN.bestSellers;
   const base = isEn ? "/en" : "";
   const [mounted, setMounted] = useState(false);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const liveProducts = useLiveProducts(products).map((p) =>
-    localizeProduct(p, isEn ? "en" : "ar")
+    localizeProduct(p, locale)
   );
   const items = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
@@ -58,14 +59,8 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
 
   if (picks.length === 0) return null;
 
-  const getProductUid = (product: Product) => {
-    const defaultCut =
-      (isEn ? product.cutOptions[0]?.labelEn : product.cutOptions[0]?.labelAr) ||
-      en.defaultCut;
-    const unitText =
-      product.pricingMode === "per_kg" ? en.unit : `1 ${product.unitLabelAr}`;
-    return `product:${product.id}:${unitText}:${defaultCut}`;
-  };
+  /** One cart line per cut — must match the catalog, detail page and cart store. */
+  const getProductUid = (product: Product) => `product:${product.id}`;
 
   const handleQuickAdd = (product: Product) => {
     const defaultCut =
@@ -83,6 +78,8 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
         variantSummaryAr: `${unitText} • ${defaultCut}`,
         unitPriceEgp: product.priceEgp,
         isMarketRate: product.pricingMode === "daily_market_rate",
+        weightKg: product.pricingMode === "per_kg" ? 1 : undefined,
+        perKgPriceEgp: product.pricingMode === "per_kg" ? product.priceEgp : null,
       },
       1,
       { openDrawer: false }
@@ -118,8 +115,13 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
         {picks.map((product) => {
           const src = resolveCardSrc(product.imagePath);
           const qtyInCart = mounted
-            ? (items.find((i) => i.uid === getProductUid(product))?.quantity ??
-              0)
+            ? (items
+                .filter((i) => i.refId === product.id)
+                .reduce(
+                  (sum, i) =>
+                    sum + i.quantity * (typeof i.weightKg === "number" ? i.weightKg : 1),
+                  0,
+                ) as number)
             : 0;
           const isJustAdded = justAddedId === product.id;
 
@@ -203,7 +205,9 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
                     ) : qtyInCart > 0 ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-accent" />
-                        <span className="tabular-price">({qtyInCart}) +</span>
+                        <span className="tabular-price">
+                          ({product.pricingMode === "per_kg" ? formatWeightKg(qtyInCart, locale) : qtyInCart}) +
+                        </span>
                       </>
                     ) : (
                       <>

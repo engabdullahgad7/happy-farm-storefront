@@ -30,6 +30,32 @@ export function Chrome({
     setActiveLocale(locale);
   }, [locale]);
 
+  // After a language swap the visitor must stay exactly where they were.
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = window.sessionStorage.getItem("hf-scroll-y");
+    } catch {
+      saved = null;
+    }
+    if (!saved) return;
+    try {
+      window.sessionStorage.removeItem("hf-scroll-y");
+    } catch {
+      /* ignore */
+    }
+    const y = Number(saved);
+    if (!Number.isFinite(y) || y <= 0) return;
+    const jump = () => window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+    // once after hydration, and again after images/fonts settle the layout
+    const t1 = window.setTimeout(jump, 60);
+    const t2 = window.setTimeout(jump, 320);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, []);
+
   const t = locale === "en" ? D.en : D.ar;
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus, Scale, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/store";
@@ -37,13 +37,25 @@ export function ProductDetailClient({
   // A per-kg cut is ordered in half kilos: the stepper starts at 1 kg and moves
   // in ½ kg steps. The final weight on the butcher's scale can differ slightly,
   // and that is what the customer agrees to at checkout.
-  const [selectedWeight, setSelectedWeight] = useState<number>(
-    isPerKg ? 1 : 1
-  );
+  // The weight the shopper last chose for this cut is remembered, so coming back
+  // to the page shows the same number instead of resetting to 1 kg.
+  const [selectedWeight, setSelectedWeight] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem(`hf-weight:${product.id}`);
+      if (saved) return Number(saved);
+    }
+    return 1;
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(`hf-weight:${product.id}`, String(selectedWeight));
+    }
+  }, [product.id, selectedWeight]);
 
   const stepAmount = isPerKg ? 0.5 : 1;
   const minWeight = isPerKg ? 1 : 1;
-  const maxWeight = isPerKg ? 25 : 20;
+  const maxWeight = isPerKg ? 30 : 20;
 
   const handleStepWeight = (delta: number) => {
     setSelectedWeight((prev) =>

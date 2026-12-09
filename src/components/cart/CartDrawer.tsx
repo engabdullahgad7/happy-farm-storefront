@@ -244,79 +244,77 @@ export function CartDrawer() {
                       </button>
                     </div>
 
-                    {/* Per-kg cut: the pack weight is editable right here, and changing
-                        it updates this same line instead of adding a second one. */}
-                    {typeof item.weightKg === "number" && (
-                      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-border-hairline bg-subtle/60 px-2 py-1.5">
-                        <span className="text-[10.5px] font-semibold text-ink-muted">
-                          {isEn ? "Pack weight" : "وزن العبوة"}
-                        </span>
-                        <div className="inline-flex items-center gap-0.5" aria-label={isEn ? "Change weight" : "تغيير الوزن"}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = Math.max(0.5, (item.weightKg ?? 1) - 0.5);
-                              const cut = item.variantSummaryAr.split(" • ")[1];
-                              updateWeight(
-                                item.uid,
-                                next,
-                                isEn ? `${formatWeightKg(next, locale)}` : `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
-                              );
-                            }}
-                            aria-label={isEn ? "Reduce weight" : "تقليل الوزن"}
-                            disabled={(item.weightKg ?? 1) <= 0.5}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink hover:border-accent/60 disabled:opacity-40"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </button>
-                          <span className="tabular-price min-w-[42px] text-center text-[11.5px] font-bold text-ink">
-                            {formatWeightKg(item.weightKg ?? 1, locale)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = Math.min(5, (item.weightKg ?? 1) + 0.5);
-                              const cut = item.variantSummaryAr.split(" • ")[1];
-                              updateWeight(
-                                item.uid,
-                                next,
-                                isEn ? `${formatWeightKg(next, locale)}` : `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
-                              );
-                            }}
-                            aria-label={isEn ? "Increase weight" : "زيادة الوزن"}
-                            disabled={(item.weightKg ?? 1) >= 5}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-hairline bg-surface text-ink hover:border-accent/60 disabled:opacity-40"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="mt-2.5 flex items-center justify-between">
-                      <div className="inline-flex items-center rounded-full border border-border-hairline bg-subtle p-0.5">
+                    {/* One counter per line, always in the same place:
+                        per-kg cuts count half kilos (up to 30 kg), boxes and
+                        fixed items count packs. */}
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border-hairline/60 pt-2">
+                      <div className="inline-flex shrink-0 items-center rounded-full border border-border-hairline bg-subtle p-0.5">
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.uid, item.quantity - 1)}
-                          aria-label={isEn ? "Decrease quantity" : "تقليل الكمية"}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-surface"
+                          onClick={() => {
+                            if (typeof item.weightKg === "number") {
+                              const next = Math.max(0.5, item.weightKg - 0.5);
+                              const cut = item.variantSummaryAr.split(" • ")[1];
+                              updateWeight(
+                                item.uid,
+                                next,
+                                `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
+                              );
+                            } else {
+                              updateQuantity(item.uid, item.quantity - 1);
+                            }
+                          }}
+                          aria-label={
+                            typeof item.weightKg === "number"
+                              ? isEn ? "Reduce weight" : "تقليل الوزن"
+                              : isEn ? "Decrease quantity" : "تقليل الكمية"
+                          }
+                          disabled={
+                            typeof item.weightKg === "number"
+                              ? item.weightKg <= 0.5
+                              : item.quantity <= 1
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-surface disabled:opacity-35"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="tabular-price min-w-[24px] text-center text-xs font-bold text-ink">
-                          {item.quantity}
+                        <span className="tabular-price min-w-[46px] px-1 text-center text-[12.5px] font-bold text-ink">
+                          {typeof item.weightKg === "number"
+                            ? formatWeightKg(item.weightKg, locale)
+                            : `${item.quantity} ${isEn ? "pack" : "عبوة"}`}
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.uid, item.quantity + 1)}
-                          aria-label={isEn ? "Increase quantity" : "زيادة الكمية"}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-surface"
+                          onClick={() => {
+                            if (typeof item.weightKg === "number") {
+                              const next = Math.min(30, item.weightKg + 0.5);
+                              const cut = item.variantSummaryAr.split(" • ")[1];
+                              updateWeight(
+                                item.uid,
+                                next,
+                                `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
+                              );
+                            } else {
+                              updateQuantity(item.uid, item.quantity + 1);
+                            }
+                          }}
+                          aria-label={
+                            typeof item.weightKg === "number"
+                              ? isEn ? "Increase weight" : "زيادة الوزن"
+                              : isEn ? "Increase quantity" : "زيادة الكمية"
+                          }
+                          disabled={
+                            typeof item.weightKg === "number"
+                              ? item.weightKg >= 30
+                              : item.quantity >= 99
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-surface disabled:opacity-35"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
-                      <p className="tabular-price text-sm font-bold text-ink">
+                      <p className="tabular-price shrink-0 text-sm font-bold text-ink">
                         {item.unitPriceEgp !== null
                           ? formatEGP(item.unitPriceEgp * item.quantity, locale)
                           : isEn

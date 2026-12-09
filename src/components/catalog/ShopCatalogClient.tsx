@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   LayoutGrid,
   List,
   Minus,
@@ -50,7 +51,7 @@ const shortCategoryEn = (c: string) => SHORT_CATEGORY_EN[c] ?? c;
 
 const DEFAULT_PER_KG_WEIGHT = 1;
 const MIN_PER_KG_WEIGHT = 1;
-const MAX_PER_KG_WEIGHT = 20;
+const MAX_PER_KG_WEIGHT = 30;
 const WEIGHT_STEP_KG = 0.5;
 
 export function ShopCatalogClient({
@@ -80,6 +81,7 @@ export function ShopCatalogClient({
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [layoutReady, setLayoutReady] = useState(false);
+  const [collapsedDepartments, setCollapsedDepartments] = useState<string[]>([]);
 
   // Keep the field in sync when the visitor arrives from another search box.
   useEffect(() => {
@@ -218,10 +220,16 @@ export function ShopCatalogClient({
       product.priceEgp !== null
         ? Math.round(product.priceEgp * chosenWeight)
         : null;
+    // The card badge speaks the same language as the cart line: total kilos
+    // for per-kg cuts (½ kg steps), plain packs for fixed items.
     const inCartCount = mounted
       ? cartItems
           .filter((ci) => ci.refId === product.id)
-          .reduce((sum, ci) => sum + ci.quantity, 0)
+          .reduce(
+            (sum, ci) =>
+              sum + ci.quantity * (typeof ci.weightKg === "number" ? ci.weightKg : 1),
+            0
+          )
       : 0;
     const isJustAdded = justAddedId === product.id;
 
@@ -330,7 +338,11 @@ export function ShopCatalogClient({
                     <Plus className="h-3 w-3" />
                   )}
                   <span>
-                    {inCartCount > 0 ? `(${inCartCount})` : isEn ? "Add" : "أضف"}
+                    {inCartCount > 0
+                      ? `(${isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount})`
+                      : isEn
+                        ? "Add"
+                        : "أضف"}
                   </span>
                 </button>
               ) : (
@@ -349,6 +361,30 @@ export function ShopCatalogClient({
    * Department band shown before the first card of each department when the
    * full menu is on screen, so «طـــــازة» always leads and «مصنعات» follows.
    */
+  /**
+   * Cards drawn right now. A collapsed department keeps exactly one card — the
+   * first one — because that card carries the department band the visitor taps
+   * to reopen it; every other card in that department is skipped.
+   */
+  const visibleProducts = useMemo(() => {
+    const firstOfDepartment = new Map<string, string>();
+    for (const product of filteredProducts) {
+      if (!firstOfDepartment.has(product.category)) {
+        firstOfDepartment.set(product.category, product.id);
+      }
+    }
+    return filteredProducts.filter(
+      (p) =>
+        !collapsedDepartments.includes(p.category) ||
+        firstOfDepartment.get(p.category) === p.id
+    );
+  }, [filteredProducts, collapsedDepartments]);
+
+  const toggleDepartment = (category: string) =>
+    setCollapsedDepartments((prev) =>
+      prev.includes(category) ? prev.filter((c) => c !== category) : [...prev, category]
+    );
+
   const DepartmentHeading = ({
     product,
     previous,
@@ -368,15 +404,27 @@ export function ShopCatalogClient({
     };
     const label = labels[product.category];
     if (!label) return null;
+    const collapsed = collapsedDepartments.includes(product.category);
     return (
-      <div className="col-span-full mb-0.5 mt-3 flex items-center justify-between gap-3 rounded-xl border border-border-hairline bg-subtle/60 px-3 py-2 first:mt-0">
-        <span className="font-serif text-[15px] font-bold text-ink sm:text-lg">
-          {isEn ? label.en : label.ar}
+      <button
+        type="button"
+        onClick={() => toggleDepartment(product.category)}
+        aria-expanded={!collapsed}
+        aria-controls={`department-${product.category}`}
+        className="col-span-full mb-0.5 mt-3 flex items-center justify-between gap-3 rounded-xl border border-border-hairline bg-subtle/60 px-3 py-2.5 text-start transition-colors hover:border-accent/50 first:mt-0"
+      >
+        <span className="inline-flex items-center gap-2">
+          <span className="font-serif text-[15px] font-bold text-ink sm:text-lg">
+            {isEn ? label.en : label.ar}
+          </span>
+          <span className="tabular-price text-[10.5px] font-semibold text-ink-muted">
+            {count} {isEn ? "items" : "صنف"}
+          </span>
         </span>
-        <span className="tabular-price shrink-0 text-[10.5px] font-semibold text-ink-muted">
-          {count} {isEn ? "items" : "صنف"}
-        </span>
-      </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-accent transition-transform ${collapsed ? "rotate-180" : ""}`}
+        />
+      </button>
     );
   };
 
@@ -529,6 +577,7 @@ export function ShopCatalogClient({
             onClick={() => {
               setQuery("");
               setActiveCategory("all");
+              setCollapsedDepartments([]);
             }}
             className="mt-5 rounded-full border border-border-hairline bg-subtle px-5 py-2.5 text-xs font-semibold text-ink hover:border-ink/40"
           >
@@ -544,7 +593,13 @@ export function ShopCatalogClient({
           }
         >
           {layout === "list"
-            ? filteredProducts.map((product, index) => (
+            ? filteredProducts.map((product, index) => {
+                const isFirstOfDepartment =
+                  filteredProducts[index - 1]?.category !== product.category;
+                if (collapsedDepartments.includes(product.category) && !isFirstOfDepartment) {
+                  return null;
+                }
+                return (
                 <Fragment key={product.id}>
                   <DepartmentHeading
                     product={product}
@@ -552,11 +607,15 @@ export function ShopCatalogClient({
                     showAll={activeCategory === "all" && !query.trim()}
                     count={filteredProducts.filter((p) => p.category === product.category).length}
                   />
-                  {renderListRow(product)}
+                  {isFirstOfDepartment && collapsedDepartments.includes(product.category)
+                    ? null
+                    : renderListRow(product)}
                 </Fragment>
-              ))
+                );
+              })
             : filteredProducts.map((product, index) => {
             const src = resolveCardSrc(product.imagePath);
+            const belowCollapsed = collapsedDepartments.includes(product.category);
             const isPerKg = product.pricingMode === "per_kg";
             const chosenWeight = isPerKg
               ? selectedWeights[product.id] ?? DEFAULT_PER_KG_WEIGHT
@@ -566,6 +625,23 @@ export function ShopCatalogClient({
                 ? Math.round(product.priceEgp * chosenWeight)
                 : null;
 
+            if (belowCollapsed) {
+              // Collapsed department: its band stays (so it can be reopened) and
+              // every card underneath it is skipped.
+              const isFirstOfDepartment =
+                filteredProducts[index - 1]?.category !== product.category;
+              if (!isFirstOfDepartment) return null;
+              return (
+                <div key={`head-${product.category}`} className="col-span-full">
+                  <DepartmentHeading
+                    product={product}
+                    previous={filteredProducts[index - 1]}
+                    showAll={activeCategory === "all" && !query.trim()}
+                    count={filteredProducts.filter((p) => p.category === product.category).length}
+                  />
+                </div>
+              );
+            }
             return (
               <Fragment key={product.id}>
               <DepartmentHeading
@@ -694,9 +770,7 @@ export function ShopCatalogClient({
                       <p className="mt-0.5 hidden truncate text-[8.5px] text-[#A89D8E] sm:mt-1 sm:block sm:text-[10.5px]">
                         {livePrice !== null
                           ? isPerKg
-                            ? chosenWeight === 1
-                              ? `${t.shopWeightFor} 1 kg · ${t.shopFasterShipping}`
-                              : `${t.shopWeightFor} ${formatWeightKg(chosenWeight, locale)}`
+                            ? `${t.shopWeightFor} ${formatWeightKg(chosenWeight, locale)}`
                             : `${t.shopEach} ${product.unitLabelAr}`
                           : t.shopPriceByPhone}
                       </p>

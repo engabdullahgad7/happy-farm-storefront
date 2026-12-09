@@ -180,9 +180,31 @@ export function Navbar() {
 
   const { itemCount } = computeCartSummary(mounted ? items : []);
 
+  /**
+   * Language swap keeps the visitor on the same page (and the same scroll
+   * position): /shop → /en/shop, /bundles/family-table → /en/bundles/…
+   * Checkout is left alone because it holds a live cart session.
+   */
+  const localeHref = (() => {
+    if (bare.startsWith("/checkout") || bare.startsWith("/admin")) return isEn ? "/" : "/en";
+    const target = isEn ? bare : `/en${bare === "/" ? "" : bare}`;
+    return target === "" ? "/" : target;
+  })();
+  const samePageInOtherLanguage = !bare.startsWith("/checkout") && !bare.startsWith("/admin");
+  const switchLanguage = () => {
+    const y = Math.round(window.scrollY);
+    try {
+      window.sessionStorage.setItem("hf-scroll-y", String(y));
+    } catch {
+      /* private mode — the swap still works, only the scroll is lost */
+    }
+  };
+
   const LanguageSwitch = ({ full }: { full?: boolean }) => (
     <Link
-      href={isEn ? "/" : "/en"}
+      href={localeHref}
+      onClick={switchLanguage}
+      data-keep-scroll={samePageInOtherLanguage ? "1" : undefined}
       aria-label={t.languageAria}
       className={
         full
@@ -291,7 +313,9 @@ export function Navbar() {
             <ThemeToggle hideLabel />
           </div>
           <Link
-            href={isEn ? "/" : "/en"}
+            href={localeHref}
+            onClick={switchLanguage}
+            data-keep-scroll={samePageInOtherLanguage ? "1" : undefined}
             aria-label={t.languageAria}
             className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-3 text-[11px] font-bold text-ink transition-colors hover:border-accent/60"
           >

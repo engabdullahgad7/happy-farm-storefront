@@ -228,10 +228,9 @@ export function CheckoutClient() {
     const isOrderTransfer =
       confirmedOrder.paymentMethod === "instapay" ||
       confirmedOrder.paymentMethod === "ewallet";
-    const invoiceText = buildOrderWhatsAppInvoice(confirmedOrder, {
-      isEn,
-      short: true,
-    });
+    // Full itemised invoice: items, weights, delivery, total, address and phone
+    // all travel in the WhatsApp message itself.
+    const invoiceText = buildOrderWhatsAppInvoice(confirmedOrder, { isEn });
     const targetWhatsApp = isOrderTransfer
       ? SITE_CONFIG.payments.transferWhatsApp
       : SITE_CONFIG.phones.primaryWhatsApp;
