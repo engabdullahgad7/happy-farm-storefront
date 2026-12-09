@@ -47,7 +47,7 @@ export function CustomBoxCard({ isEn }: { isEn: boolean }) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button href={isEn ? "/en/bundles" : "/bundles"} size="lg">
-            {isEn ? "Replace with saving boxes" : "استبدل ببوكسات التوفير"}
+            {isEn ? "Explore saving boxes" : "استكشف بوكسات التوفير"}
           </Button>
           <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="outline" size="lg">
             {isEn ? "Or talk to the order manager" : "أو تواصل مع مسؤول الطلبات"}
