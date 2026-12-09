@@ -37,6 +37,8 @@ export interface Product {
 }
 
 export interface BundleItem {
+  /** Catalog product id — the price lookup key (never the display name). */
+  productId?: string;
   productNameAr: string;
   cutDetailAr: string;
   weightKg: number;

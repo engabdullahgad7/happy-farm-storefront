@@ -31,9 +31,23 @@ function endpoints() {
 }
 
 function orderCaption(order: OrderRecord): string {
+  // The butcher prepares from this message: every line must carry the weight
+  // (or pack count) and the cutting note, exactly as the customer chose it.
   const items = order.items
-    .map((item) => `• ${item.nameAr} × ${item.quantity}`)
+    .map((item) => {
+      const weight =
+        typeof item.weightKg === "number"
+          ? `${item.weightKg} كجم`
+          : `${item.quantity} ${item.kind === "bundle" ? "بوكس" : "عبوة"}`;
+      const cutting = item.variantSummaryAr.replace(/^[^•]*•\s*/, "").trim();
+      const net = item.unitPriceEgp !== null ? formatEGP(item.unitPriceEgp * item.quantity) : "بسعر اليوم";
+      return `• ${item.nameAr} — ${weight}${cutting ? ` • ${cutting}` : ""} — ${net}`;
+    })
     .join("\n");
+  const delivery =
+    order.deliveryFeeEgp === 0
+      ? "شحن مبرد مجاني"
+      : `التوصيل المبرد: ${formatEGP(order.deliveryFeeEgp)}`;
   return [
     `طلب جديد — HAPPY FARM`,
     `رقم الطلب: ${order.orderNumber}`,
@@ -45,7 +59,10 @@ function orderCaption(order: OrderRecord): string {
     ``,
     items,
     ``,
+    `المجموع الفرعي: ${formatEGP(order.subtotalEgp)}`,
+    delivery,
     `الإجمالي: ${formatEGP(order.totalEgp)}`,
+    order.notes ? `ملاحظات: ${order.notes}` : "",
   ]
     .filter((line) => line !== "")
     .join("\n");

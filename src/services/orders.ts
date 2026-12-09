@@ -341,12 +341,12 @@ export function buildOrderWhatsAppInvoice(
     isEn
       ? `Chilled delivery: ${
           order.deliveryFeeEgp === 0
-            ? "quoted after we review the address"
+            ? `free (order above ${formatEGP(SITE_CONFIG.freeShippingThresholdEgp, "en")})`
             : formatEGP(order.deliveryFeeEgp, "en")
         }`
       : `التوصيل المبرد: ${
           order.deliveryFeeEgp === 0
-            ? "يُحدَّد بعد مراجعة العنوان"
+            ? `مجاني (الطلب فوق ${formatEGP(SITE_CONFIG.freeShippingThresholdEgp)})`
             : formatEGP(order.deliveryFeeEgp)
         }`
   );
@@ -365,8 +365,8 @@ export function buildOrderWhatsAppInvoice(
   if (isPrepaidTransfer) {
     lines.push(
       isEn
-        ? `Transfer receipt image attached (${SITE_CONFIG.payments.instapayNumber}).`
-        : `مرفق صورة إيصال التحويل على رقم (${SITE_CONFIG.payments.instapayNumber}).`
+        ? `If you paid by transfer (${SITE_CONFIG.payments.instapayNumber}), please send the receipt in this chat so we can start preparing.`
+        : `لو الدفع بتحويل (${SITE_CONFIG.payments.instapayNumber})، ابعت صورة الإيصال هنا في نفس المحادثة عشان نبدأ التجهيز.`
     );
   }
   if (order.hasMarketRateItems) {

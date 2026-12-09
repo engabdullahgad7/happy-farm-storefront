@@ -23,14 +23,14 @@ export const metadata: Metadata = {
     : {}),
   alternates: { canonical: "/" },
   title: {
-    default: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn} — لحوم بلدي فاخرة في مصر`,
+    default: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn} — لحوم بلدي فاخرة — القاهرة والجيزة`,
     template: `%s | ${SITE_CONFIG.brandNameAr}`,
   },
   description: SITE_CONFIG.descriptionAr,
   keywords: [
     "المزرعة السعيدة",
     "Happy Farm Fresh Meat",
-    "لحوم بلدي فاخرة مصر",
+    "لحوم بلدي فاخرة القاهرة والجيزة",
     "بوكسات لحوم بلدي القاهرة والجيزة",
     "فلتو بلدي",
     "بوفتيك",

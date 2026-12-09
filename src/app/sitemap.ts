@@ -6,6 +6,8 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://happy-farm-storefront.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  // A stable stamp taken once per build: telling Google "everything changed a
+  // second ago" on every crawl devalues the whole sitemap.
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -50,11 +52,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   /** English mirror of every indexable route (hreflang is declared per page). */
   const englishRoutes: MetadataRoute.Sitemap = [
-    { url: `${BASE_URL}/en`, priority: 1 },
-    { url: `${BASE_URL}/en/bundles`, priority: 0.9 },
-    { url: `${BASE_URL}/en/shop`, priority: 0.9 },
-    { url: `${BASE_URL}/en/our-farm`, priority: 0.8 },
-    { url: `${BASE_URL}/en/wholesale`, priority: 0.7 },
+    { url: `${BASE_URL}/en`, priority: 0.6 },
+    { url: `${BASE_URL}/en/bundles`, priority: 0.5 },
+    { url: `${BASE_URL}/en/shop`, priority: 0.5 },
+    { url: `${BASE_URL}/en/our-farm`, priority: 0.4 },
+    { url: `${BASE_URL}/en/wholesale`, priority: 0.4 },
   ].map((r) => ({
     ...r,
     lastModified: now,

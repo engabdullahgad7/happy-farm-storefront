@@ -182,17 +182,13 @@ export function CheckoutClient() {
         requiresVipDeposit: false,
       });
 
-      trackEvent("Purchase", {
-        content_ids: record.items.map((i) => i.refId),
-        value: record.totalEgp,
-        num_items: summary.itemCount,
-      });
-
       setConfirmedOrder(record);
       clearCart();
 
       // Hand the order (with its invoice image) to the server so the farm's
       // WhatsApp receives it automatically — no action from the customer.
+      // Conversion is reported to Meta only once the order is really recorded,
+      // so a failed notify never counts as a purchase.
       try {
         const invoiceDataUrl = createInvoiceDataUrl(record, isEn);
         const res = await fetch("/api/orders/notify", {
@@ -200,7 +196,14 @@ export function CheckoutClient() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ order: record, invoiceDataUrl }),
         });
-        await res.json();
+        const notify = (await res.json()) as { ok?: boolean };
+        if (res.ok && notify.ok) {
+          trackEvent("Purchase", {
+            content_ids: record.items.map((i) => i.refId),
+            value: record.totalEgp,
+            num_items: summary.itemCount,
+          });
+        }
       } catch {
         // The on-screen invoice + WhatsApp button stay available as a fallback.
       }
@@ -722,13 +725,13 @@ export function CheckoutClient() {
                     isFreeShipping ? "text-emerald-600 dark:text-emerald-300" : "text-ink-muted"
                   }`}
                 >
+                  {/* The total below already carries this fee: printing the amount
+                      is the only way 630 + 80 = 710 adds up on screen. */}
                   {isFreeShipping
                     ? isEn
                       ? "Free"
                       : "مجاني"
-                    : isEn
-                      ? "Included in the final invoice"
-                      : "مع الإجمالي في الفاتورة"}
+                    : formatEGP(SITE_CONFIG.deliveryFeeEgp, isEn ? "en" : "ar")}
                 </span>
               </div>
               <div className="flex items-baseline justify-between border-t border-border-hairline pt-3">

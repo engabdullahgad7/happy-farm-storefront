@@ -1,6 +1,7 @@
 import { PRODUCTS, PRODUCT_CATEGORIES } from "@/data/products";
 import { BUNDLES } from "@/data/bundles";
 import { resolveMediaSrc } from "@/lib/media";
+import { SITE_CONFIG } from "@/data/site";
 import type { CartItem, Product, ProductCategoryId } from "@/types/store";
 
 export interface SmartSuggestion {
@@ -328,58 +329,49 @@ export function getMissingCategories(
     }));
 }
 
-/** 3-Tier Gamified VIP Reward Ladder (1,000 -> 2,000 -> 3,500 EGP) */
+/**
+ * Two honest steps, both true in the checkout maths:
+ *   1,000 ج.م → free portioning & packing (a real service we do by hand)
+ *   4,000 ج.م → free chilled delivery (SITE_CONFIG.freeShippingThresholdEgp)
+ * Anything that promised free shipping below the real threshold has been removed.
+ */
 export function computeRewardLadder(
   subtotalEgp: number,
   hasFreeDeliveryBundle: boolean
 ): RewardLadderState {
-  const t1 = subtotalEgp >= 1000 || hasFreeDeliveryBundle;
-  const t2 = subtotalEgp >= 4000 || hasFreeDeliveryBundle;
-  const t3 = subtotalEgp >= 3500;
+  const freeShippingAt = SITE_CONFIG.freeShippingThresholdEgp;
+  const portioningAt = 1000;
+
+  const t1 = subtotalEgp >= portioningAt;
+  const t2 = subtotalEgp >= freeShippingAt || hasFreeDeliveryBundle;
 
   const tiers: RewardTier[] = [
-    { thresholdEgp: 1000, shortLabelAr: "تقسيم خاص مجاني", unlocked: t1 },
-    { thresholdEgp: 4000, shortLabelAr: "شحن مبرد مجاني", unlocked: t2 },
-    { thresholdEgp: 3500, shortLabelAr: "تجهيز وتوصيل بأولوية", unlocked: t3 },
+    { thresholdEgp: portioningAt, shortLabelAr: "تقسيم وتغليف مجاني", unlocked: t1 },
+    { thresholdEgp: freeShippingAt, shortLabelAr: "شحن مبرد مجاني", unlocked: t2 },
   ];
 
-  const maxTarget = 3500;
-  const overallPct = t3
+  const overallPct = t2
     ? 100
-    : Math.min(98, Math.max(6, Math.round((subtotalEgp / maxTarget) * 100)));
+    : Math.min(98, Math.max(6, Math.round((subtotalEgp / freeShippingAt) * 100)));
 
-  if (t3) {
+  if (t2) {
     return {
       tiers,
       overallPct: 100,
-      headlineAr: "مبروك! وصلت لمستوى VIP الكامل من المزرعة",
-      sublineAr:
-        "شحن مبرد مجاني + تقسيم وتغليف مخصص + أولوية ذبح الصباح.",
+      headlineAr: "مبروك! التوصيل المبرد أصبح مجانياً بالكامل",
+      sublineAr: "الشحن المبرد مجاني والتقسيم والتغليف على حسابنا.",
       nextGapEgp: 0,
       nextLabelAr: null,
     };
   }
 
-  if (t2) {
-    const gap = Math.max(0, 3500 - subtotalEgp);
-    return {
-      tiers,
-      overallPct,
-      headlineAr: "مبروك! التوصيل المبرد أصبح مجانياً بالكامل",
-      sublineAr: `متبقي ${gap.toLocaleString("en-US")} ج.م لفتح أولوية ذبح الصباح.`,
-      nextGapEgp: gap,
-      nextLabelAr: "أولوية ذبح الصباح",
-    };
-  }
-
-  const gapToFree = Math.max(0, 4000 - subtotalEgp);
+  const gapToFree = Math.max(0, freeShippingAt - subtotalEgp);
   if (t1) {
     return {
       tiers,
       overallPct,
       headlineAr: `متبقي ${gapToFree.toLocaleString("en-US")} ج.م فقط للشحن المبرد المجاني!`,
-      sublineAr:
-        "تم فتح التقسيم والتغليف المجاني — أضف صنفاً أو اثنين ووفّر رسوم التوصيل (حتى 95 ج.م).",
+      sublineAr: `تم فتح التقسيم والتغليف المجاني — ووفّر رسوم التوصيل (${SITE_CONFIG.deliveryFeeEgp} ج.م).`,
       nextGapEgp: gapToFree,
       nextLabelAr: "الشحن المبرد المجاني",
     };
@@ -389,7 +381,7 @@ export function computeRewardLadder(
     tiers,
     overallPct,
     headlineAr: `متبقي ${gapToFree.toLocaleString("en-US")} ج.م للتوصيل المبرد المجاني`,
-    sublineAr: `أو أضف ${(1000 - subtotalEgp).toLocaleString("en-US")} ج.م لفتح ميزة التقسيم والتغليف المخصص مجاناً.`,
+    sublineAr: `أو أضف ${(portioningAt - subtotalEgp).toLocaleString("en-US")} ج.م لفتح التقسيم والتغليف المجاني.`,
     nextGapEgp: gapToFree,
     nextLabelAr: "الشحن المبرد المجاني",
   };

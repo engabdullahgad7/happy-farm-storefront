@@ -18,8 +18,8 @@ const WHOLESALE_PILLARS = [
   },
   {
     icon: FileCheck2,
-    titleAr: "مواصفات الشيف وإشراف بيطري",
-    titleEn: "Chef specs & veterinary supervision",
+    titleAr: "مواصفات الشيف والتغليف",
+    titleEn: "Chef specs & packing",
     descEn:
       "Trimming, denuding and tightly sealed packing to each kitchen's exact specification (defined fat ratios, uniform steak weights, baladi prepared items).",
     descAr:
@@ -27,12 +27,12 @@ const WHOLESALE_PILLARS = [
   },
   {
     icon: Truck,
-    titleAr: "توريد يومي مبرد ومنتظم",
-    titleEn: "Daily chilled, reliable supply",
+    titleAr: "توريد مبرد في موعده",
+    titleEn: "Chilled, on-schedule supply",
     descEn:
-      "A 0° – 4° refrigerated fleet that keeps every delivery on its exact agreed slot across Greater Cairo, the North Coast, Ain Sokhna and the industrial cities.",
+      "A 0° – 4° refrigerated fleet that keeps every delivery on its agreed slot across Greater Cairo and Giza.",
     descAr:
-      "أسطول نقل مبرد (0° – 4°) يضمن وصول التوريدات في موعدها المحدد بدقة للقاهرة الكبرى والساحل والعين السخنة والمدن الصناعية.",
+      "أسطول نقل مبرد (0° – 4°) بيوصّل التوريدات في موعدها المتفق عليه داخل القاهرة الكبرى والجيزة.",
   },
 ];
 
@@ -42,6 +42,8 @@ const WHOLESALE_PILLARS = [
 export function B2bWholesaleBanner() {
   const isEn = useIsEnglish();
   const en = SECTIONS_EN.b2b;
+  // `wa.me?text=` is capped (~2k encoded chars); never pre-fill an unencoded
+  // Arabic block this long or the link silently breaks on some phones.
   const b2bWaUrl = buildWhatsAppUrl(
     isEn
       ? [
@@ -50,10 +52,9 @@ export function B2bWholesaleBanner() {
           "Average weekly or monthly volume: ",
         ].join("\n")
       : [
-          "مرحباً مكتب التوريدات الكبرى والجملة — المزرعة السعيدة (HAPPY FARM)،",
-          "أرغب في الحصول على قائمة الأسعار الخاصة بـ (الجملة / الفنادق / المطاعم / المصانع).",
+          "مرحباً — طلب قائمة أسعار الجملة (HAPPY FARM).",
           "اسم الجهة / النشاط: ",
-          "متوسط الكمية الأسبوعية أو الشهرية: ",
+          "متوسط الكمية الشهرية: ",
         ].join("\n")
   );
 

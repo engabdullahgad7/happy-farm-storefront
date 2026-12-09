@@ -135,8 +135,20 @@ export function ProductDetailClient({
 
           <div className="mt-5 grid grid-cols-3 gap-3 text-center">
             <div className="rounded-xl border border-border-hairline bg-surface p-3">
-              <p className="text-[11px] font-semibold text-ink">{isEn ? "Daily slaughter" : "ذبح يومي"}</p>
-              <p className="mt-0.5 text-[10px] text-ink-muted">{isEn ? "Fresh, never frozen" : "طازج غير مجمد"}</p>
+              <p className="text-[11px] font-semibold text-ink">
+                {product.category === "dairy"
+                  ? product.pricingMode === "daily_market_rate"
+                    ? isEn ? "Today's market" : "سعر بورصة اليوم"
+                    : isEn ? "Farm product" : "منتج المزرعة"
+                  : isEn ? "Daily slaughter" : "ذبح يومي"}
+              </p>
+              <p className="mt-0.5 text-[10px] text-ink-muted">
+                {product.category === "dairy"
+                  ? product.pricingMode === "daily_market_rate"
+                    ? isEn ? "Confirmed before dispatch" : "يُؤكَّد قبل التجهيز"
+                    : isEn ? "Fresh stock" : "مخزون طازج"
+                  : isEn ? "Fresh, never frozen" : "طازج غير مجمد"}
+              </p>
             </div>
             <div className="rounded-xl border border-border-hairline bg-surface p-3">
               <p className="text-[11px] font-semibold text-ink">{isEn ? "Tightly packed" : "تغليف محكم"}</p>

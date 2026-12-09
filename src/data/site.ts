@@ -10,7 +10,7 @@ export const SITE_CONFIG = {
   brandNameAr: "المزرعة السعيدة",
   sloganAr: "جودة تثق فيها وطعم يشرّفك",
   descriptionAr:
-    "لحوم بلدي مختارة ومصنّعات يدوية ومنتجات مزرعة نقية، من مزارعنا مباشرةً إلى مائدتك بتغليف باكدج محكم وتوصيل مبرد في مصر.",
+    "لحوم بلدي مختارة ومصنّعات يدوية ومنتجات مزرعة نقية، بتغليف باكدج محكم وتوصيل مبرد في القاهرة الكبرى والجيزة.",
   phones: {
     primaryDisplay: "01090654060",
     primaryWhatsApp:
@@ -89,36 +89,38 @@ export const PAYMENT_METHODS_EN: Record<
   },
 };
 
+// Zone caps mirror the global free-shipping threshold. They are informational
+// only — the checkout maths always uses SITE_CONFIG.freeShippingThresholdEgp.
 export const DELIVERY_ZONES: DeliveryZone[] = [
   {
     id: "cairo-east",
     nameAr: "التجمع الخامس والقاهرة الجديدة والرحاب ومدينتي",
     feeEgp: 80,
-    freeAboveEgp: 2000,
+    freeAboveEgp: 4000,
   },
   {
     id: "cairo-central",
     nameAr: "المعادي والزمالك ومدينة نصر ومصر الجديدة",
     feeEgp: 80,
-    freeAboveEgp: 2000,
+    freeAboveEgp: 4000,
   },
   {
     id: "giza-west",
     nameAr: "الشيخ زايد و6 أكتوبر",
     feeEgp: 80,
-    freeAboveEgp: 2000,
+    freeAboveEgp: 4000,
   },
   {
     id: "giza-central",
     nameAr: "المهندسين والدقي والهرم",
     feeEgp: 80,
-    freeAboveEgp: 2000,
+    freeAboveEgp: 4000,
   },
   {
     id: "vip-custom",
     nameAr: "طلبات العزومات والمناسبات الخاصة (VIP)",
     feeEgp: 80,
-    freeAboveEgp: 10000,
+    freeAboveEgp: 4000,
   },
 ];
 

@@ -294,7 +294,7 @@ export function CartDrawer() {
                                 next,
                                 `${formatWeightKg(next, locale)}${cut ? ` • ${cut}` : ""}`,
                               );
-                            } else {
+                            } else if (item.quantity < 20) {
                               updateQuantity(item.uid, item.quantity + 1);
                             }
                           }}

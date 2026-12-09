@@ -70,7 +70,7 @@ export default async function HomePage() {
           <div className="max-w-xl text-right lg:py-8">
             <p className="inline-flex items-center gap-3 text-[11px] font-semibold tracking-[0.16em] text-accent dark:text-[#E5C98A] sm:text-xs">
               <span className="h-px w-8 bg-accent/70 dark:bg-[#D8B66C]/70" />
-              <span>دار اللحوم البلدية الفاخرة · من مزارعنا مباشرة</span>
+              <span>دار اللحوم البلدية الفاخرة · توصيل مبرد في القاهرة والجيزة</span>
             </p>
 
             <h1 className="mt-4 font-serif text-4xl font-bold leading-[1.16] text-ink dark:text-[#FAF6EE] sm:text-5xl lg:text-[64px]">
@@ -104,7 +104,7 @@ export default async function HomePage() {
                 100%
               </p>
               <p className="mt-0.5 text-[11px] text-ink-secondary dark:text-[#BFB5A6] sm:text-xs">
-                بلدي خالص من مزارعنا
+                بلدي مختار بعناية
               </p>
             </div>
             <div className="sm:px-5">

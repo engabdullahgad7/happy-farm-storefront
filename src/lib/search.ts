@@ -31,9 +31,9 @@ export interface SearchDoc {
 
 /** Arabic synonyms / misspellings shoppers actually type. */
 const AR_SYNONYMS: Record<string, string> = {
-  steaks: "لحمة لحم لحوم بلدي مشوي مشويات جrill ستيك",
-  artisan: "مصنعات جاهزة للطبخ كفتة حواوشي سجق برجر ممبار كرشة فشة لحمة راس",
-  dairy: "لبن زبدة عسل دجاج فراخ بيض جاموسي",
+  steaks: "لحمة لحم لحوم بلدي مشوي مشويات ستيك كبد كبدة كوارع ممبار كرشة فشة لحمة راس طازة",
+  artisan: "مصنعات جاهزة للطبخ كفتة حواوشي سجق برجر سمبوسة",
+  dairy: "لبن زبدة عسل دجاج فراخ بيض جاموسي بانيه شيش طاووق وراك",
 };
 
 const STATIC_PAGES: SearchDoc[] = [
