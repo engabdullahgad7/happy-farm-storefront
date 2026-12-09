@@ -191,6 +191,15 @@ export async function getOrders(): Promise<OrderRecord[]> {
     }
   }
 
+  try {
+    const response = await fetch("/api/orders", { cache: "no-store" });
+    if (response.ok) {
+      const data = (await response.json()) as { orders?: OrderRecord[] };
+      if (Array.isArray(data.orders)) return data.orders;
+    }
+  } catch {
+    // Fall back to this browser's local copy.
+  }
   return readLocalOrders();
 }
 

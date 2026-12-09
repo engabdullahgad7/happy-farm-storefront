@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import type { CategoryMeta } from "@/data/products";
 import type { OrderRecord, OrderStatus, Product } from "@/types/store";
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   applyProductOverrides,
   readLocalProductOverrides,
@@ -71,7 +71,6 @@ export function AdminDashboardClient({
 
   const [mounted, setMounted] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
@@ -137,23 +136,12 @@ export function AdminDashboardClient({
   useEffect(() => {
     setMounted(true);
 
-    // Verify authenticated session via Supabase Auth OR signed HttpOnly server cookie
     const checkSession = async () => {
-      const supabase = getSupabaseClient();
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        if (data.session) setAuthenticated(true);
-      } else {
-        try {
-          const res = await fetch("/api/admin/auth", { cache: "no-store" });
-          if (res.ok) {
-            const data = (await res.json()) as { authenticated?: boolean };
-            if (data.authenticated) setAuthenticated(true);
-          }
-        } catch {
-          // Stay locked
-        }
-      }
+      try {
+        const res = await fetch("/api/admin/auth", { cache: "no-store" });
+        const data = await res.json() as { authenticated?: boolean };
+        if (res.ok && data.authenticated) setAuthenticated(true);
+      } catch { /* Stay locked */ }
     };
     checkSession();
   }, []);
@@ -222,33 +210,18 @@ export function AdminDashboardClient({
     setAuthLoading(true);
 
     try {
-      const supabase = getSupabaseClient();
-      if (supabase) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-        if (error) {
-          setAuthError("بيانات الدخول غير صحيحة. تأكد من البريد وكلمة المرور.");
-          return;
-        }
-        setAuthenticated(true);
-      } else {
-        const res = await fetch("/api/admin/auth", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
-        });
-        if (!res.ok) {
-          const data = (await res.json().catch(() => ({}))) as {
-            error?: string;
-          };
-          setAuthError(data.error || "بيانات الدخول غير صحيحة.");
-          return;
-        }
-        setPassword("");
-        setAuthenticated(true);
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setAuthError(data.error || "بيانات الدخول غير صحيحة.");
+        return;
       }
+      setPassword("");
+      setAuthenticated(true);
     } catch {
       setAuthError("تعذّر التحقق من بيانات الدخول حالياً.");
     } finally {
@@ -257,12 +230,7 @@ export function AdminDashboardClient({
   };
 
   const handleLogout = async () => {
-    const supabase = getSupabaseClient();
-    if (supabase) {
-      await supabase.auth.signOut();
-    } else {
-      await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => {});
-    }
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => {});
     setAuthenticated(false);
   };
 
@@ -357,33 +325,11 @@ export function AdminDashboardClient({
               تسجيل الدخول للوحة التحكم
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
-              {supabaseEnabled
-                ? "مرتبط بـ Supabase Auth — أدخل حساب المدير المعتمد."
-                : "منطقة محمية خاصة بإدارة المزرعة السعيدة. أدخل رمز الدخول المعتمد."}
+              منطقة محمية خاصة بإدارة المزرعة السعيدة. أدخل كلمة المرور.
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            {supabaseEnabled && (
-              <div>
-                <label
-                  htmlFor="admin-email"
-                  className="block text-xs font-semibold text-ink-secondary"
-                >
-                  البريد الإلكتروني للمدير
-                </label>
-                <input
-                  id="admin-email"
-                  type="email"
-                  required
-                  dir="ltr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@happyfarm.eg"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-border-hairline bg-canvas px-4 text-sm text-ink focus:border-accent focus:outline-none"
-                />
-              </div>
-            )}
 
             <div>
               <label

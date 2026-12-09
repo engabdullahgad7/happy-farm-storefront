@@ -20,7 +20,7 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · Zustand · 
 | **Cart & checkout** | Persisted Zustand cart, live free-chilled-delivery progress, single-page checkout with in-map delivery-area selection |
 | **Orders** | 11-digit order number (`DDMMYYYY` + daily sequence), server-side order log, canvas-rendered invoice image |
 | **WhatsApp** | The invoice image is pushed to the farm's WhatsApp Cloud API after each order (degrades gracefully when unconfigured) |
-| **Admin** | Passcode-gated dashboard + JSON order feed protected by `x-hf-admin-key` |
+| **Admin** | Passcode-gated dashboard + JSON order feed protected by a signed admin session |
 | **SEO / a11y** | Metadata API, sitemap + robots, JSON-LD, skip links, visible focus rings, reduced-motion support |
 | **Bilingual** | Arabic-first (default) with an English mirror under `/en` |
 
@@ -51,10 +51,10 @@ are git-ignored and only the placeholder `.env.example` is tracked.
 | `NEXT_PUBLIC_SITE_URL` | ✅ | Canonical URL used by metadata, sitemap, OG tags |
 | `NEXT_PUBLIC_WHATSAPP_PRIMARY` / `_TRANSFER` / `_SECONDARY` | ✅ | Public contact numbers (E.164, no `+`) |
 | `PREVIEW_PASSCODE` / `PREVIEW_NOINDEX` | ⬜ | Staging gate enforced by `src/middleware.ts` |
-| `ADMIN_PASSCODE` / `ADMIN_SESSION_SECRET` | ⬜ | Admin dashboard authentication |
+| `ADMIN_PASSCODE` / `ADMIN_SESSION_SECRET` | ✅ | Admin dashboard authentication; use a random session secret of at least 32 characters |
 | `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_RECIPIENT` | ⬜ | WhatsApp Cloud API invoice push |
 | `WHATSAPP_TEMPLATE_*` | ⬜ | Approved Utility template fallback (outside the 24 h window) |
-| `HF_ADMIN_KEY` | ⬜ | Protects `GET /api/orders` |
+| `HF_ADMIN_KEY` | ⬜ | Legacy configuration; no longer authenticates the order feed |
 | `HF_DATA_DIR` | ⬜ | Order-log directory (default `/tmp/happy-farm`) |
 
 > Without the WhatsApp keys the notify route answers `{ "status": "skipped" }` and the order still succeeds.
