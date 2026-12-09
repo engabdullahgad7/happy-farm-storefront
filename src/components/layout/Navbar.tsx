@@ -306,10 +306,22 @@ export function Navbar() {
           </Button>
         </div>
 
-        {/* Mobile top bar keeps only cart + menu: theme, language and search
-            were moved out of the phone chrome (search lives at the end of the
-            drawer; theme/language defaults are light + Arabic). */}
+        {/* Phone chrome: search, theme and language are back by the owner's
+            request (light + Arabic remains the default). */}
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+          <SearchButton compact />
+          <div>
+            <ThemeToggle hideLabel />
+          </div>
+          <Link
+            href={localeHref}
+            onClick={switchLanguage}
+            data-keep-scroll={samePageInOtherLanguage ? "1" : undefined}
+            aria-label={t.languageAria}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-3 text-[11px] font-bold text-ink transition-colors hover:border-accent/60"
+          >
+            <span className="tracking-wide">{isEn ? "AR" : "EN"}</span>
+          </Link>
           <button
             type="button"
             onClick={openDrawer}
@@ -415,9 +427,15 @@ export function Navbar() {
               );
             })}
           </nav>
-          {/* Menu drawer: navigation buttons, then the site search as the very
-              last item. Theme and language live in the header, not here. */}
+          {/* Menu drawer: theme + language restored, and the site search kept
+              as the very last item of the list (owner's layout choice). */}
           <div className="mt-4 flex flex-col gap-2 border-t border-border-hairline pt-4">
+            <div className="flex items-center justify-between rounded-xl border border-border-hairline bg-surface px-3 py-2.5">
+              <span className="text-sm font-medium text-ink-secondary">
+                {isEn ? "Theme" : "المظهر"}
+              </span>
+              <ThemeToggle />
+            </div>
             <Button href={link("/bundles")} className="w-full" onClick={() => setMobileOpen(false)}>
               {isEn ? "Browse curated boxes" : "تصفّح البوكسات المنسّقة"}
             </Button>
@@ -429,6 +447,7 @@ export function Navbar() {
             >
               {isEn ? "Main menu (38 cuts)" : "المنيو الرئيسي (38 صنفاً)"}
             </Button>
+            <LanguageSwitch full />
             <MobileSearchRow onNavigate={() => setMobileOpen(false)} />
           </div>
             </div>
