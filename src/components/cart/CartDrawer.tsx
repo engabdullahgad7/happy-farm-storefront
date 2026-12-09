@@ -281,7 +281,7 @@ export function CartDrawer() {
                         <span className="tabular-price min-w-[46px] px-1 text-center text-[12.5px] font-bold text-ink">
                           {typeof item.weightKg === "number"
                             ? formatWeightKg(item.weightKg, locale)
-                            : `${item.quantity} ${isEn ? "pack" : "عبوة"}`}
+                            : `${item.quantity} ${isEn ? "box" : "بوكس"}`}
                         </span>
                         <button
                           type="button"
