@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -77,6 +77,10 @@ export function ShopCatalogClient({
   const [selectedWeights, setSelectedWeights] = useState<Record<string, number>>(
     {}
   );
+  // The chosen weight sticks to the cut for the whole visit: after adding, or
+  // after coming back from a product page, the stepper must still read 30 kg —
+  // not fall back to 1 kg while the badge says «في السلة 30 كجم».
+  const weightMemory = useRef<Record<string, number>>({});
   const [mounted, setMounted] = useState(false);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
@@ -205,9 +209,27 @@ export function ShopCatalogClient({
         MAX_PER_KG_WEIGHT,
         Math.max(MIN_PER_KG_WEIGHT, Math.round((current + delta) * 2) / 2)
       );
+      weightMemory.current[productId] = next;
       return { ...prev, [productId]: next };
     });
   };
+
+  // The stepper follows the cart: a cut already in the basket reopens at the
+  // weight the shopper actually ordered, and a chosen weight survives paging.
+  useEffect(() => {
+    if (!mounted) return;
+    setSelectedWeights((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const item of cartItems) {
+        if (typeof item.weightKg !== "number") continue;
+        if (next[item.refId] !== undefined) continue;
+        next[item.refId] = weightMemory.current[item.refId] ?? item.weightKg;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [mounted, cartItems]);
 
 
   const renderListRow = (product: Product) => {
@@ -802,7 +824,7 @@ export function ShopCatalogClient({
                           type="button"
                           onClick={() => handleQuickAdd(product)}
                           aria-label={`${t.shopAddToCart}: ${product.nameAr}`}
-                          className={`inline-flex h-8 max-w-full shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[10.5px] font-bold transition-all active:scale-95 sm:h-8 sm:gap-1 sm:px-2.5 sm:text-[10.5px] ${
+                          className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[10.5px] font-bold transition-all active:scale-95 sm:h-8 sm:gap-1 sm:px-3 sm:text-[11px] ${
                             isJustAdded
                               ? "bg-emerald-600 text-white"
                               : inCartCount > 0
