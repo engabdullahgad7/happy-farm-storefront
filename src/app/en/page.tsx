@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: "Happy Farm | Premium Baladi Beef, Cut Fresh to Order",
   description:
-    "Premium baladi beef, ready-to-cook butchery and farm dairy — cut fresh to order, tightly packed and delivered chilled across Cairo & Giza.",
+    "Premium baladi beef, ready-to-cook butchery and farm dairy — cut fresh to order, tightly packed and carried in an unbroken cold chain from farm to door.",
   alternates: {
     canonical: "/en",
     languages: { ar: "/", en: "/en" },
@@ -96,8 +96,8 @@ export default async function EnglishHomePage() {
 
             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-secondary dark:text-[#CFC6B8] sm:mt-5 sm:text-base">
               Hand-selected baladi beef, ready-to-cook butchery and pure farm
-              dairy — cut fresh to order, tightly packed and delivered chilled
-              across Cairo &amp; Giza.
+              dairy — cut fresh to order, tightly packed and carried in an unbroken
+              cold chain from farm to door.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9">

@@ -59,11 +59,6 @@ const QUICK_LINKS = [
     labelEn: "Main menu (38 cuts)",
   },
   {
-    href: "/our-farm",
-    label: "كيف نعمل ومواعيد التوصيل",
-    labelEn: "How we work & delivery windows",
-  },
-  {
     href: "/wholesale",
     label: "المصانع والشركات",
     labelEn: "Factories & companies",
@@ -115,8 +110,8 @@ export function Footer() {
             </p>
             <p className="mt-4 max-w-md text-xs leading-relaxed text-ink-muted">
               {isEn
-                ? "Daily delivery in chilled vans (0° – 4°) across Greater Cairo and Giza, with no prepayment needed."
-                : "توصيل يومي بسيارات مبردة (0° – 4°) داخل القاهرة الكبرى والجيزة بدون أي دفع مسبق."}
+                ? "An unbroken cold chain from the farm to your door."
+                : "سلسلة تبريد محكمة من المزرعة حتى باب بيتك."}
             </p>
             <ul className="mt-5 flex flex-wrap gap-1.5">
               {(isEn
@@ -324,14 +319,10 @@ export function Footer() {
                   Eng. Abdallah Gad
                 </span>
                 <span className="mx-2 text-accent/70">·</span>
-                <a
-                  href={SITE_CONFIG.social.facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-ink-secondary transition-colors hover:text-accent"
-                >
-                  Facebook
-                </a>
+                {/* Designer credit line — plain text, not a call action. */}
+                <span dir="ltr" className="font-semibold text-ink-secondary tabular-nums">
+                  01098558809
+                </span>
               </>
             ) : (
               <>
@@ -340,14 +331,9 @@ export function Footer() {
                   المهندس عبدالله جاد
                 </span>
                 <span className="mx-2 text-accent/70">·</span>
-                <a
-                  href={SITE_CONFIG.social.facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-ink-secondary transition-colors hover:text-accent"
-                >
-                  صفحة الفيسبوك
-                </a>
+                <span dir="ltr" className="font-semibold text-ink-secondary tabular-nums">
+                  01098558809
+                </span>
               </>
             )}
           </p>

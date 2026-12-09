@@ -176,7 +176,7 @@ export async function getOrders(): Promise<OrderRecord[]> {
               ? "تحويل إنستا باي (InstaPay)"
               : row.payment_method === "ewallet"
               ? "محفظة إلكترونية"
-              : "الدفع عند الاستلام (بدون دفع مسبق)",
+              : "الدفع عند الاستلام",
           notes: row.notes || undefined,
           items: Array.isArray(row.items_json) ? row.items_json : [],
           subtotalEgp: Number(row.subtotal_egp || 0),

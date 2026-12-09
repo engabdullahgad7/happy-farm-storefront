@@ -70,12 +70,20 @@ const STATIC_PAGES: SearchDoc[] = [
     keywords: { ar: "جملة فندق مطعم توريد كمية", en: "wholesale hotel restaurant bulk supply" },
   },
   {
+    id: "faq-page",
+    kind: "page",
+    href: "/#faq",
+    title: { ar: "الأسئلة الشائعة", en: "FAQs" },
+    subtitle: { ar: "الضمان والاستبدال والدفع", en: "Guarantee, replacement & payment" },
+    keywords: { ar: "أسئلة الضمان استبدال الدفع", en: "faq guarantee replacement payment" },
+  },
+  {
     id: "page-our-farm",
     kind: "page",
     href: "/our-farm",
     title: { ar: "تابع المزرعة", en: "Follow the farm" },
-    subtitle: { ar: "كيف نعمل ومواعيد التوصيل والأسئلة الشائعة", en: "How we work, delivery windows & FAQs" },
-    keywords: { ar: "المزرعة التوصيل مواعيد أسئلة شائعة ضمان استبدال دفع", en: "farm delivery timing faq guarantee payment" },
+    subtitle: { ar: "الأسئلة الشائعة والقصص من المزرعة", en: "FAQs & stories from the farm" },
+    keywords: { ar: "المزرعة أسئلة شائعة ضمان استبدال دفع", en: "farm faq guarantee replacement payment" },
   },
   {
     id: "page-checkout",

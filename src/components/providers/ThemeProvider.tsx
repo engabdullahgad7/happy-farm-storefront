@@ -14,7 +14,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "happy-farm-theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
+  // Light is the shop's default face; dark stays a deliberate choice.
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
@@ -22,8 +23,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setThemeState(stored);
       document.documentElement.classList.toggle("dark", stored === "dark");
     } else {
-      setThemeState("dark");
-      document.documentElement.classList.add("dark");
+      setThemeState("light");
+      document.documentElement.classList.remove("dark");
     }
   }, []);
 

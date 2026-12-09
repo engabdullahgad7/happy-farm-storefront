@@ -96,7 +96,7 @@ export const D = {
       "تُغلَّف باكدج منفصلة بإحكام وسهلة التخزين، صالحة في الفريزر حتى 3 أشهر وفي الثلاجة حتى 3 أيام.",
     pdDelivery: "التوصيل",
     pdDeliveryBody:
-      "توصيل مبرد 0° – 4° داخل القاهرة والجيزة.",
+      "سلسلة تبريد محكمة من المزرعة حتى باب بيتك.",
     pdSwitch: "تغيير اللغة",
 
     // ── bundles ────────────────────────────────────────────────────────
@@ -230,7 +230,7 @@ export const D = {
       "Packed separately in tightly sealed wrapping that stores easily — up to 3 months in the freezer, 3 days in the fridge.",
     pdDelivery: "Delivery",
     pdDeliveryBody:
-      "Chilled delivery at 0° – 4° across Cairo & Giza.",
+      "An unbroken cold chain from the farm to your door.",
     pdSwitch: "Switch language",
 
     // ── bundles ────────────────────────────────────────────────────────

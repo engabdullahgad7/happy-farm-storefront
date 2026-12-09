@@ -94,17 +94,19 @@ export const metadata: Metadata = {
   },
 };
 
+// Default face is the light theme: dark is only ever applied when the visitor
+// picked it themselves (the class is removed, never added, unless saved).
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
     var saved = localStorage.getItem('happy-farm-theme');
-    if (saved === 'light') {
-      document.documentElement.classList.remove('dark');
-    } else {
+    if (saved === 'dark') {
       document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
   } catch (e) {
-    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('dark');
   }
 })();
 `;

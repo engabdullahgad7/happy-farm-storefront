@@ -10,7 +10,7 @@ export const SITE_CONFIG = {
   brandNameAr: "المزرعة السعيدة",
   sloganAr: "جودة تثق فيها وطعم يشرّفك",
   descriptionAr:
-    "لحوم بلدي مختارة ومصنّعات يدوية ومنتجات مزرعة نقية، بتغليف باكدج محكم وتوصيل مبرد في القاهرة الكبرى والجيزة.",
+    "لحوم بلدي مختارة ومصنّعات يدوية ومنتجات مزرعة نقية، بتغليف باكدج محكم وسلسلة تبريد محكمة من المزرعة حتى باب بيتك.",
   phones: {
     // One line only: every call, WhatsApp and structured-data reference on the
     // site resolves to this number.
@@ -78,8 +78,8 @@ export const PAYMENT_METHODS_EN: Record<
   { label: string; note: string }
 > = {
   cod: {
-    label: "Cash on delivery (no prepayment)",
-    note: "Pay in cash when your order arrives — no transfer in advance.",
+    label: "Cash on delivery",
+    note: "Pay in cash when your order arrives.",
   },
   instapay: {
     label: "InstaPay transfer",
@@ -152,8 +152,8 @@ export const DELIVERY_SLOTS: DeliverySlotOption[] = [
 export const PAYMENT_METHODS: PaymentMethodOption[] = [
   {
     id: "cod",
-    labelAr: "الدفع عند الاستلام (بدون دفع مسبق)",
-    noteAr: "حاسب نقداً عند استلام طلبك ومعاينته بالكامل بدون أي تحويل مسبق.",
+    labelAr: "الدفع عند الاستلام",
+    noteAr: "حاسب نقداً عند استلام طلبك ومعاينته بالكامل.",
     requiresTransferProof: false,
   },
   {

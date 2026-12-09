@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: `%s | Happy Farm`,
   },
   description:
-    "Premium baladi beef, ready-to-cook butchery and farm dairy, cut fresh to order and delivered chilled across Cairo & Giza.",
+    "Premium baladi beef, ready-to-cook butchery and farm dairy, cut fresh to order and carried in an unbroken cold chain from farm to door.",
   keywords: [
     "Happy Farm Fresh Meat",
     "premium baladi beef Egypt",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     siteName: "Happy Farm — Fresh Meat",
     title: "Happy Farm | Premium Baladi Beef, Cut Fresh to Order",
     description:
-      "Premium baladi beef, ready-to-cook butchery and farm dairy, cut fresh to order and delivered chilled across Cairo & Giza.",
+      "Premium baladi beef, ready-to-cook butchery and farm dairy, cut fresh to order and carried in an unbroken cold chain from farm to door.",
     images: [
       {
         url: "/images/brand/og-share.jpg",
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Happy Farm — Fresh Meat",
     description:
-      "Premium baladi beef, cut fresh to order and delivered chilled across Cairo & Giza.",
+      "Premium baladi beef, cut fresh to order and carried in an unbroken cold chain from farm to door.",
     images: ["/images/brand/og-share.jpg"],
   },
 };
@@ -67,7 +67,7 @@ const STORE_JSON_LD = {
   "@type": "Store",
   name: "Happy Farm | Fresh Meat",
   description:
-    "Premium baladi beef, ready-to-cook butchery and farm dairy, delivered chilled across Greater Cairo and Giza.",
+    "Premium baladi beef, ready-to-cook butchery and farm dairy, carried in an unbroken cold chain from farm to door.",
   slogan: "Quality you trust, flavour that does you proud.",
   url: `${SITE_URL}/en`,
   telephone: [

@@ -653,8 +653,8 @@ export function CheckoutClient() {
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-accent" />
               <span>
                 {isEn
-                  ? "Cash on delivery with no prepayment, InstaPay or e-wallet."
-                  : "الدفع عند الاستلام بدون دفع مسبق، أو إنستا باي، أو محفظة."}
+                  ? "Cash on delivery, InstaPay or e-wallet."
+                  : "الدفع عند الاستلام، أو إنستا باي، أو محفظة."}
               </span>
             </p>
           </section>

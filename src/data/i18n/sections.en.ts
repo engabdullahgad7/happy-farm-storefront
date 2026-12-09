@@ -54,7 +54,7 @@ export const SECTIONS_EN = {
       },
       {
         title: "Daily chilled, reliable supply",
-        body: "A 0° – 4° refrigerated fleet that keeps every delivery on its exact agreed slot for factories and hotel kitchens.",
+        body: "An unbroken cold chain from the farm to your door.",
       },
     ],
     cta: "Request the wholesale price list (WhatsApp)",
@@ -82,7 +82,7 @@ export const SECTIONS_EN = {
       },
       {
         q: "Which payment methods do you accept?",
-        a: "You have full freedom: cash on delivery with no prepayment, or InstaPay / e-wallet transfer. VIP orders can be settled on inspection as well.",
+        a: "You have full freedom: cash on delivery, or InstaPay / e-wallet transfer. VIP orders can be settled on inspection as well.",
       },
     ],
   },

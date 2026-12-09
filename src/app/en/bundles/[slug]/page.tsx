@@ -77,8 +77,8 @@ export default async function EnglishBundleDetailPage({ params }: PageProps) {
       />
       <BundleDetailClient bundle={bundle} />
       <p className="mx-auto max-w-6xl px-4 pb-10 text-center text-[11px] text-ink-muted">
-        {SITE_CONFIG.brandNameEn} · EGP pricing · Chilled delivery across Cairo
-        &amp; Giza
+        {SITE_CONFIG.brandNameEn} · EGP pricing · An unbroken cold chain from the
+        farm to your door
       </p>
     </>
   );

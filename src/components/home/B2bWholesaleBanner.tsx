@@ -29,10 +29,8 @@ const WHOLESALE_PILLARS = [
     icon: Truck,
     titleAr: "توريد مبرد في موعده",
     titleEn: "Chilled, on-schedule supply",
-    descEn:
-      "A 0° – 4° refrigerated fleet that keeps every delivery on its agreed slot across Greater Cairo and Giza.",
-    descAr:
-      "أسطول نقل مبرد (0° – 4°) بيوصّل التوريدات في موعدها المتفق عليه داخل القاهرة الكبرى والجيزة.",
+    descEn: "An unbroken cold chain from the farm to your door.",
+    descAr: "سلسلة تبريد محكمة من المزرعة حتى باب بيتك.",
   },
 ];
 
