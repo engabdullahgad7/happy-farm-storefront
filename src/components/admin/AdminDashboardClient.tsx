@@ -637,6 +637,19 @@ export function AdminDashboardClient({
             </button>
           </div>
 
+          {/* Real orders only — no seeded demo rows, so the empty state matters. */}
+          {orders.length === 0 && (
+            <div className="rounded-card border border-dashed border-border-hairline bg-surface p-8 text-center">
+              <p className="font-serif text-lg font-bold text-ink">
+                لا توجد طلبات حتى الآن
+              </p>
+              <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-secondary">
+                كل طلب جديد من الموقع يظهر هنا فوراً برقم الطلب والتفاصيل. يمكنك أيضاً
+                تحديث القائمة من زر «تحديث» بالأعلى.
+              </p>
+            </div>
+          )}
+
           {orders.map((order) => {
             const statusInfo = ORDER_STATUS_META[order.status];
             const customerPhoneIntl = order.phone.startsWith("0")

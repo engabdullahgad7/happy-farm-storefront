@@ -18,8 +18,8 @@ const WHOLESALE_PILLARS = [
   },
   {
     icon: FileCheck2,
-    titleAr: "مواصفات الشيف والتغليف",
-    titleEn: "Chef specs & packing",
+    titleAr: "مواصفات الشيف وإشراف بيطري",
+    titleEn: "Chef specs & veterinary supervision",
     descEn:
       "Trimming, denuding and tightly sealed packing to each kitchen's exact specification (defined fat ratios, uniform steak weights, baladi prepared items).",
     descAr:

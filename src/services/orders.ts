@@ -5,95 +5,8 @@ import { getSupabaseClient } from "@/lib/supabase";
 
 const LOCAL_ORDERS_KEY = "happy-farm-orders-v1";
 
-/** Orders kept on file for the dashboard's first run. */
-const ARCHIVE_ORDERS: OrderRecord[] = [
-  {
-    orderNumber: "04122026001",
-    createdAt: "2026-12-05T08:30:00.000Z",
-    status: "pending_confirmation",
-    customerName: "أحمد طارق المنشاوي",
-    phone: "01022334455",
-    zoneId: "cairo-east",
-    zoneNameAr: "التجمع الخامس والقاهرة الجديدة والرحاب ومدينتي",
-    address: "كمبوند ميفيدا، فيلا 18، التجمع الخامس",
-    deliverySlotAr: "غداً — الفترة الصباحية (10:00 ص – 2:00 م)",
-    paymentMethod: "instapay",
-    paymentLabelAr: "تحويل إنستا باي (InstaPay)",
-    notes: "تقسيم المفروم لأكياس نص كيلو",
-    items: [
-      {
-        uid: "bundle:family-table:10 كجم",
-        kind: "bundle",
-        refId: "family-table",
-        slug: "family-table",
-        nameAr: "بوكس الأسرة المتكامل",
-        variantSummaryAr: "مقاس 10 كجم (10 كجم)",
-        unitPriceEgp: 3520,
-        quantity: 1,
-        isMarketRate: false,
-        freeDeliveryIncluded: true,
-      },
-      {
-        uid: "product:prod-butter-buffalo:1kg",
-        kind: "product",
-        refId: "prod-butter-buffalo",
-        slug: "buffalo-butter",
-        nameAr: "زبدة جاموسي فلاحي",
-        variantSummaryAr: "1 كجم • قالب مغلّف طازج",
-        unitPriceEgp: 240,
-        quantity: 2,
-        isMarketRate: false,
-      },
-    ],
-    subtotalEgp: 4000,
-    deliveryFeeEgp: 0,
-    totalEgp: 4000,
-    hasMarketRateItems: false,
-    requiresVipDeposit: false,
-  },
-  {
-    orderNumber: "04122026002",
-    createdAt: "2026-12-04T17:15:00.000Z",
-    status: "preparing",
-    customerName: "سارة محمود عبد الله",
-    phone: "01199887766",
-    zoneId: "giza-west",
-    zoneNameAr: "الشيخ زايد و6 أكتوبر",
-    address: "بيفرلي هيلز، عمارة 14، الدور الثاني، الشيخ زايد",
-    deliverySlotAr: "غداً — فترة الظهيرة (2:00 م – 6:00 م)",
-    paymentMethod: "cod",
-    paymentLabelAr: "الدفع عند الاستلام (بدون دفع مسبق)",
-    items: [
-      {
-        uid: "product:steak-fillet-solo:2kg",
-        kind: "product",
-        refId: "steak-fillet-solo",
-        slug: "fillet-solo",
-        nameAr: "عرق فلتو صولو",
-        variantSummaryAr: "2 كجم • شرائح ستيك (سُمك 2.5 سم)",
-        unitPriceEgp: 920,
-        quantity: 1,
-        isMarketRate: false,
-      },
-      {
-        uid: "product:artisan-baladi-sausage:1kg",
-        kind: "product",
-        refId: "artisan-baladi-sausage",
-        slug: "baladi-sausage",
-        nameAr: "سجق بلدي",
-        variantSummaryAr: "1 كجم • تتبيلة المزرعة",
-        unitPriceEgp: 300,
-        quantity: 2,
-        isMarketRate: false,
-      },
-    ],
-    subtotalEgp: 1520,
-    deliveryFeeEgp: 85,
-    totalEgp: 1605,
-    hasMarketRateItems: false,
-    requiresVipDeposit: false,
-  },
-];
+/** Seeded demo rows from earlier builds — deleted, and scrubbed on read. */
+const DEMO_ORDER_NUMBERS = ["04122026001", "04122026002"];
 
 /**
  * Order number = 11 digits: DDMMYYYY (8) + a daily counter (3) that runs
@@ -121,15 +34,19 @@ function buildOrderNumber(sequence: number): string {
   return `${todayStamp()}${String(sequence).padStart(3, "0")}`;
 }
 
+/** No demo orders: the dashboard must only ever show real customer orders. */
 function readLocalOrders(): OrderRecord[] {
-  if (typeof window === "undefined") return ARCHIVE_ORDERS;
+  if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_ORDERS_KEY);
-    if (!raw) return ARCHIVE_ORDERS;
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as OrderRecord[];
-    return parsed.length > 0 ? parsed : ARCHIVE_ORDERS;
+    if (!Array.isArray(parsed)) return [];
+    // Purge the two demo rows older builds wrote into this device's storage,
+    // so no dashboard — on any phone — keeps showing test customers.
+    return parsed.filter((o) => !DEMO_ORDER_NUMBERS.includes(o.orderNumber));
   } catch {
-    return ARCHIVE_ORDERS;
+    return [];
   }
 }
 
