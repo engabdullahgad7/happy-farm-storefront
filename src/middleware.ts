@@ -72,13 +72,14 @@ function passcodePage(showError: boolean): string {
 }
 
 // The farm's dashboard lives behind its own phone number instead of /admin.
-const DASHBOARD_PATH = "/01098558809";
+const DASHBOARD_PATH = "/farm-office-7c92a6d4e8b3";
+const LEGACY_DASHBOARD_PATH = "/01098558809";
 const DASHBOARD_INTERNAL_PATH = "/admin";
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // 1) Private dashboard entry: /01098558809 is rewritten to the dashboard
+  // 1) Dashboard entry is rewritten to the internal dashboard
   //    without changing the URL the farm sees in the address bar.
   if (pathname === DASHBOARD_PATH || pathname === `${DASHBOARD_PATH}/`) {
     const url = req.nextUrl.clone();
@@ -86,8 +87,8 @@ export function middleware(req: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  // 2) The old, guessable /admin door is closed: send visitors back home.
-  if (pathname === DASHBOARD_INTERNAL_PATH || pathname.startsWith(`${DASHBOARD_INTERNAL_PATH}/`)) {
+  // 2) Retire both previously exposed dashboard paths.
+  if (pathname === LEGACY_DASHBOARD_PATH || pathname.startsWith(`${LEGACY_DASHBOARD_PATH}/`) || pathname === DASHBOARD_INTERNAL_PATH || pathname.startsWith(`${DASHBOARD_INTERNAL_PATH}/`)) {
     const url = req.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
