@@ -150,7 +150,16 @@ export const useCartStore = create<CartState>()(
 
 /** Pure calculation helpers — safe for SSR and components */
 export function computeCartSummary(items: CartItem[]) {
-  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  // One number everywhere: the header badge and the menu cards both count
+  // packs plus kilos, so the badge must not stay at «1» while the card reads
+  // «في السلة 3 كجم».
+  const itemCount = Math.round(
+    items.reduce(
+      (sum, item) =>
+        sum + item.quantity * (typeof item.weightKg === "number" ? item.weightKg : 1),
+      0
+    ) * 10
+  ) / 10;
   const subtotalEgp = items.reduce((sum, item) => {
     if (item.unitPriceEgp === null) return sum;
     return sum + item.unitPriceEgp * item.quantity;

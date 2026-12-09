@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
 import { CategoryGateways } from "@/components/home/CategoryGateways";
+import { B2bHomeTeaser } from "@/components/home/B2bHomeTeaser";
 import { resolveMediaSrc } from "@/lib/media";
 import {
   getCategories,
@@ -133,6 +134,10 @@ export default async function EnglishHomePage() {
 
       <RoyalReveal>
         <CategoryGateways categories={categories} products={products} />
+      </RoyalReveal>
+
+      <RoyalReveal>
+        <B2bHomeTeaser />
       </RoyalReveal>
 
       

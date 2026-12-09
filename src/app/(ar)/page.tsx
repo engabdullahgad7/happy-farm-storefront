@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FeaturedBundles } from "@/components/home/FeaturedBundles";
 import { CategoryGateways } from "@/components/home/CategoryGateways";
+import { B2bHomeTeaser } from "@/components/home/B2bHomeTeaser";
 import { SITE_CONFIG } from "@/data/site";
 import { resolveMediaSrc } from "@/lib/media";
 import {
@@ -143,6 +144,11 @@ export default async function HomePage() {
       {/* 4. Visual Luxury Department Gateways (Dark Obsidian Exhibition) */}
       <RoyalReveal>
         <CategoryGateways categories={categories} products={products} />
+      </RoyalReveal>
+
+      {/* 5. Wholesale & HORECA strip — desktop only, right after the menu cards */}
+      <RoyalReveal>
+        <B2bHomeTeaser />
       </RoyalReveal>
 
 

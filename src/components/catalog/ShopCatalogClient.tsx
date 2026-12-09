@@ -11,6 +11,7 @@ import {
   List,
   Minus,
   Plus,
+  RefreshCw,
   Scale,
   Search,
   SlidersHorizontal,
@@ -83,6 +84,7 @@ export function ShopCatalogClient({
   const weightMemory = useRef<Record<string, number>>({});
   const [mounted, setMounted] = useState(false);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [weightUpdatedId, setWeightUpdatedId] = useState<string | null>(null);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [layoutReady, setLayoutReady] = useState(false);
   const [collapsedDepartments, setCollapsedDepartments] = useState<string[]>([]);
@@ -119,6 +121,7 @@ export function ShopCatalogClient({
   );
   const cartItems = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
+  const updateWeight = useCartStore((s) => s.updateWeight);
 
   useEffect(() => {
     setMounted(true);
@@ -161,6 +164,41 @@ export function ShopCatalogClient({
     })
     .sort(byDepartment);
   }, [liveProducts, activeCategory, query]);
+
+  // The cart line already in the basket (one line per cut).
+  const cartLineFor = (productId: string) =>
+    cartItems.find((ci) => ci.refId === productId);
+
+  /**
+   * "Change weight" state: the shopper moved the card stepper to a weight that
+   * differs from what is already in the cart. Nothing is written to the cart
+   * until they confirm with the button.
+   */
+  const isWeightChanged = (productId: string, chosenWeight: number) => {
+    const line = cartLineFor(productId);
+    if (!line) return false;
+    if (typeof line.weightKg !== "number") return false;
+    return line.weightKg !== chosenWeight;
+  };
+
+  const handleChangeWeight = (product: Product) => {
+    const line = cartLineFor(product.id);
+    if (!line) return;
+    const parseCut = (summary: string) => summary.split(" • ").slice(1).join(" • ");
+    const chosenWeight =
+      selectedWeights[product.id] ?? line.weightKg ?? DEFAULT_PER_KG_WEIGHT;
+    const unitText = formatWeightKg(chosenWeight, locale);
+    const cut = parseCut(line.variantSummaryAr);
+    updateWeight(
+      line.uid,
+      chosenWeight,
+      `${unitText}${cut ? ` • ${cut}` : ""}`
+    );
+    setWeightUpdatedId(product.id);
+    window.setTimeout(() => {
+      setWeightUpdatedId((curr) => (curr === product.id ? null : curr));
+    }, 1600);
+  };
 
   const handleQuickAdd = (product: Product) => {
     const defaultCut =
@@ -344,7 +382,11 @@ export function ShopCatalogClient({
               {product.inStock ? (
                 <button
                   type="button"
-                  onClick={() => handleQuickAdd(product)}
+                  onClick={() =>
+                    isPerKg && isWeightChanged(product.id, chosenWeight)
+                      ? handleChangeWeight(product)
+                      : handleQuickAdd(product)
+                  }
                   aria-label={`${t.shopAddToCart}: ${product.nameAr}`}
                   className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all active:scale-95 ${
                     isJustAdded
@@ -360,13 +402,17 @@ export function ShopCatalogClient({
                     <Plus className="h-3 w-3" />
                   )}
                   <span>
-                    {inCartCount > 0
-                      ? `${isEn ? "In cart " : "في السلة "}${
-                          isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount
-                        }`
-                      : isEn
-                        ? "Add"
-                        : "أضف"}
+                    {/* Same rule as the grid: a different weight on the stepper
+                        waits for a tap on «تغيير الوزن» before touching the cart. */}
+                    {isPerKg && isWeightChanged(product.id, chosenWeight)
+                      ? `${t.shopChangeWeight} ${formatWeightKg(chosenWeight, locale)}`
+                      : inCartCount > 0
+                        ? `${isEn ? "In cart " : "في السلة "}${
+                            isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount
+                          }`
+                        : isEn
+                          ? "Add"
+                          : "أضف"}
                   </span>
                 </button>
               ) : (
@@ -819,20 +865,38 @@ export function ShopCatalogClient({
                             )
                         : 0;
                       const isJustAdded = justAddedId === product.id;
+                      const weightChanged = isPerKg && isWeightChanged(product.id, chosenWeight);
+                      const weightUpdated = weightUpdatedId === product.id;
                       return (
                         <button
                           type="button"
-                          onClick={() => handleQuickAdd(product)}
-                          aria-label={`${t.shopAddToCart}: ${product.nameAr}`}
+                          onClick={() =>
+                            weightChanged ? handleChangeWeight(product) : handleQuickAdd(product)
+                          }
+                          aria-label={
+                            weightChanged
+                              ? `${t.shopChangeWeight}: ${product.nameAr} → ${formatWeightKg(chosenWeight, locale)}`
+                              : `${t.shopAddToCart}: ${product.nameAr}`
+                          }
                           className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[10.5px] font-bold transition-all active:scale-95 sm:h-8 sm:gap-1 sm:px-3 sm:text-[11px] ${
-                            isJustAdded
-                              ? "bg-emerald-600 text-white"
-                              : inCartCount > 0
-                                ? "border border-[#D8B66C]/60 bg-[#D8B66C]/18 text-[#F5DFA8] hover:bg-[#D8B66C] hover:text-[#14100C]"
-                                : "btn-champagne"
+                            weightChanged
+                              ? "border border-[#E2C584] bg-[#E2C584] text-[#14100C] shadow-[0_0_0_3px_rgba(216,182,108,0.18)]"
+                              : weightUpdated || isJustAdded
+                                ? "bg-emerald-600 text-white"
+                                : inCartCount > 0
+                                  ? "border border-[#D8B66C]/60 bg-[#D8B66C]/18 text-[#F5DFA8] hover:bg-[#D8B66C] hover:text-[#14100C]"
+                                  : "btn-champagne"
                           }`}
                         >
-                          {isJustAdded ? (
+                          {weightChanged ? (
+                            <>
+                              <RefreshCw className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                              <span>{t.shopChangeWeight}</span>
+                              <span className="tabular-price opacity-80">
+                                {formatWeightKg(chosenWeight, locale)}
+                              </span>
+                            </>
+                          ) : weightUpdated || isJustAdded ? (
                             <>
                               <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                               <span>{t.shopAdded}</span>
