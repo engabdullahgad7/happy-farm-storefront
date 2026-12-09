@@ -46,11 +46,11 @@ export function CustomBoxCard({ isEn }: { isEn: boolean }) {
             : "تواصل مباشرة مع فريق المزرعة السعيدة لتفصيل الأوزان والقطعيات وموعد التوصيل المبرد بالساعة."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Button href={waUrl} target="_blank" rel="noopener noreferrer" size="lg">
-            {isEn ? "Talk to the VIP order manager" : "تواصل مع مسؤول طلبات الـ VIP"}
+          <Button href={isEn ? "/en/bundles" : "/bundles"} size="lg">
+            {isEn ? "Replace with saving boxes" : "استبدل ببوكسات التوفير"}
           </Button>
-          <Button href={isEn ? "/en/shop" : "/shop"} variant="outline" size="lg">
-            {isEn ? "Or build your basket from the menu" : "أو كوّن سلتك من المنيو الرئيسي"}
+          <Button href={waUrl} target="_blank" rel="noopener noreferrer" variant="outline" size="lg">
+            {isEn ? "Or talk to the order manager" : "أو تواصل مع مسؤول الطلبات"}
           </Button>
         </div>
       </div>

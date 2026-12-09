@@ -98,12 +98,13 @@ export function B2bHomeTeaser() {
                 <span>{isEn ? "Request the wholesale price list" : "اطلب قائمة أسعار الجملة (واتساب)"}</span>
               </a>
 
+              {/* The footer already prints the line; the home card links it quietly. */}
               <a
                 href={`tel:${SITE_CONFIG.phones.primaryDisplay}`}
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#D8B66C]/30 bg-white/[0.04] px-4 text-xs font-semibold text-[#FAF6EE] transition-colors hover:border-[#E2C584]/65 hover:bg-white/[0.08]"
               >
                 <PhoneCall className="h-4 w-4 text-[#E2C584]" />
-                <span dir="ltr" className="tabular-price">{SITE_CONFIG.phones.primaryDisplay}</span>
+                <span>{isEn ? "Call the supply desk" : "اتصل بمكتب التوريدات"}</span>
               </a>
 
               <Link

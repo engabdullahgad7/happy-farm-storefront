@@ -77,20 +77,28 @@ const QUICK_LINKS = [
 
 export function Footer() {
   const isEn = useIsEnglish();
+  // One line for calls and one for transfers — but never print the same number
+  // twice just because both point at the same line.
+  const callLine = SITE_CONFIG.phones.primaryDisplay;
+  const transferLine = SITE_CONFIG.payments.instapayNumber;
   const phones = [
     {
-      display: SITE_CONFIG.phones.primaryDisplay,
-      role: isEn ? "Direct line" : "اتصال مباشر",
+      display: callLine,
+      role: isEn ? "Calls & WhatsApp" : "اتصال وواتساب",
     },
-    {
-      display: SITE_CONFIG.phones.secondaryDisplay,
-      role: isEn ? "Transfer & e-wallet" : "تحويل ومحفظة إلكترونية",
-    },
+    ...(transferLine && transferLine !== callLine
+      ? [
+          {
+            display: transferLine,
+            role: isEn ? "Transfer & e-wallet" : "تحويل ومحفظة إلكترونية",
+          },
+        ]
+      : []),
   ];
 
   return (
     <footer className="border-t border-border-hairline bg-subtle/60">
-      <div className="mx-auto max-w-6xl px-5 pb-24 pt-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-6 lg:px-8 lg:pb-12 lg:pt-16">
         <div className="grid items-start gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-8">
           {/* ── Brand ─────────────────────────────────────────────── */}
           <div className="sm:col-span-2 lg:col-span-5 lg:pt-2">
@@ -137,11 +145,11 @@ export function Footer() {
           </div>
 
           {/* ── Quick links ───────────────────────────────────────── */}
-          <div className="sm:mx-auto sm:text-center lg:col-span-3 lg:mx-0 lg:pt-2 lg:text-right">
+          <div className="mx-auto w-full max-w-[16rem] sm:max-w-[18rem] lg:col-span-3 lg:mx-0 lg:max-w-none lg:pt-2 lg:text-right">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted">
               {isEn ? "Quick links" : "روابط سريعة"}
             </p>
-            <ul className="mt-4 space-y-2.5 text-center text-xs text-ink-secondary sm:inline-block">
+            <ul className="mt-4 space-y-2.5 text-xs text-ink-secondary">
               {QUICK_LINKS.map((l) => (
                 <li key={l.href}>
                   <Link
@@ -159,7 +167,7 @@ export function Footer() {
             <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted">
               {isEn ? "Follow the farm" : "تابع المزرعة"}
             </p>
-            <ul className="mt-2 space-y-1.5 text-center text-xs text-ink-secondary sm:inline-block">
+            <ul className="mt-2 space-y-1.5 text-xs text-ink-secondary">
               <li>
                 <a
                   href={SITE_CONFIG.social.facebookUrl}
@@ -295,8 +303,12 @@ export function Footer() {
               name: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn}`,
               url: process.env.NEXT_PUBLIC_SITE_URL || "https://happy-farm-storefront.vercel.app",
               telephone: [
-                `+2${SITE_CONFIG.phones.primaryDisplay}`,
-                `+2${SITE_CONFIG.phones.secondaryDisplay}`,
+                ...new Set(
+                  [
+                    SITE_CONFIG.phones.primaryDisplay,
+                    SITE_CONFIG.phones.secondaryDisplay,
+                  ].map((n) => `+2${n}`)
+                ),
               ],
               sameAs: [SITE_CONFIG.social.facebookUrl],
             }),
@@ -313,11 +325,12 @@ export function Footer() {
                 </span>
                 <span className="mx-2 text-accent/70">·</span>
                 <a
-                  href="tel:+201153079081"
-                  dir="ltr"
-                  className="tabular-price font-semibold text-ink-secondary transition-colors hover:text-accent"
+                  href={SITE_CONFIG.social.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-ink-secondary transition-colors hover:text-accent"
                 >
-                  +20 115 307 9081
+                  Facebook
                 </a>
               </>
             ) : (
@@ -328,11 +341,12 @@ export function Footer() {
                 </span>
                 <span className="mx-2 text-accent/70">·</span>
                 <a
-                  href="tel:+201153079081"
-                  dir="ltr"
-                  className="tabular-price font-semibold text-ink-secondary transition-colors hover:text-accent"
+                  href={SITE_CONFIG.social.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-ink-secondary transition-colors hover:text-accent"
                 >
-                  01153079081
+                  صفحة الفيسبوك
                 </a>
               </>
             )}
