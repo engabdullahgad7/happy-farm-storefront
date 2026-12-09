@@ -171,7 +171,9 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-hairline pt-3.5">
+                {/* Wrapping row: a long «في السلة 30 كجم» badge drops to its own line
+                    instead of overlapping the price. */}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-border-hairline pt-3.5">
                   <div>
                     <p className="tabular-price font-serif text-xl font-bold leading-none text-ink">
                       {product.priceEgp !== null
@@ -189,7 +191,7 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
                     type="button"
                     onClick={() => handleQuickAdd(product)}
                     aria-label={`${isEn ? "Quick add" : "إضافة سريعة"}: ${product.nameAr}`}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl px-3.5 text-xs font-bold transition-all active:scale-95 ${
+                    className={`inline-flex h-9 max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all active:scale-95 ${
                       isJustAdded
                         ? "bg-emerald-600 text-white"
                         : qtyInCart > 0

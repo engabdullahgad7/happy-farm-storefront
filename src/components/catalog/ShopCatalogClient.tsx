@@ -761,10 +761,16 @@ export function ShopCatalogClient({
                     )}
                   </div>
 
-                  {/* Unhurried Price + Satin-Champagne Architectural CTA */}
-                  <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-[#D8B66C]/15 pt-1.5 sm:mt-2.5 sm:gap-2 sm:pt-2.5">
-                    <div className="min-w-0">
-                      <p className="tabular-price whitespace-nowrap font-serif text-[15px] font-bold leading-none text-[#FAF6EE] sm:text-lg lg:text-xl">
+                  {/*
+                    Price + CTA must never collide: the row wraps, the price box
+                    may shrink, and the long badge («في السلة 30 كجم») sits on its
+                    own line instead of squeezing the number.
+                  */}
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 border-t border-[#D8B66C]/15 pt-1.5 sm:mt-2.5 sm:gap-x-2 sm:pt-2.5">
+                    {/* The price keeps its own width; if both do not fit, the
+                        badge wraps to the next line instead of clipping the number. */}
+                    <div className="min-w-0 shrink-0">
+                      <p className="tabular-price truncate font-serif text-[15px] font-bold leading-none text-[#FAF6EE] sm:text-lg lg:text-xl">
                         {livePrice !== null
                           ? formatEGP(livePrice, locale)
                           : t.shopDailyPrice}
@@ -796,7 +802,7 @@ export function ShopCatalogClient({
                           type="button"
                           onClick={() => handleQuickAdd(product)}
                           aria-label={`${t.shopAddToCart}: ${product.nameAr}`}
-                          className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-[10.5px] font-bold transition-all active:scale-95 sm:h-8 sm:gap-1 sm:px-2.5 sm:text-[10.5px] ${
+                          className={`inline-flex h-8 max-w-full shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[10.5px] font-bold transition-all active:scale-95 sm:h-8 sm:gap-1 sm:px-2.5 sm:text-[10.5px] ${
                             isJustAdded
                               ? "bg-emerald-600 text-white"
                               : inCartCount > 0
@@ -812,8 +818,11 @@ export function ShopCatalogClient({
                           ) : inCartCount > 0 ? (
                             <>
                               <Check className="h-3 w-3 text-[#D8B66C] sm:h-3.5 sm:w-3.5" />
+                              {/* No parentheses: in an RTL line they mirror and read
+                                  backwards («كجم)30»), so label it in words. */}
                               <span className="tabular-price">
-                                ({isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount}) +
+                                {isEn ? "In cart " : "في السلة "}
+                                {isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount}
                               </span>
                             </>
                           ) : (
