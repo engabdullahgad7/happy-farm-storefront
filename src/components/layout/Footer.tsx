@@ -19,7 +19,7 @@ function phoneToIntl(display: string) {
 }
 
 function readableIntl(display: string) {
-  const body = phoneToIntl(display).slice(3); // 1090654060
+  const body = phoneToIntl(display).slice(3); // drop the +20 country code
   return `+20 ${body.slice(0, 3)} ${body.slice(3, 6)} ${body.slice(6)}`;
 }
 
@@ -313,11 +313,11 @@ export function Footer() {
                 </span>
                 <span className="mx-2 text-accent/70">·</span>
                 <a
-                  href="tel:+201098558809"
+                  href="tel:+201153079081"
                   dir="ltr"
                   className="tabular-price font-semibold text-ink-secondary transition-colors hover:text-accent"
                 >
-                  +20 109 858 5809
+                  +20 115 307 9081
                 </a>
               </>
             ) : (
@@ -328,11 +328,11 @@ export function Footer() {
                 </span>
                 <span className="mx-2 text-accent/70">·</span>
                 <a
-                  href="tel:+201098558809"
+                  href="tel:+201153079081"
                   dir="ltr"
                   className="tabular-price font-semibold text-ink-secondary transition-colors hover:text-accent"
                 >
-                  01098558809
+                  01153079081
                 </a>
               </>
             )}

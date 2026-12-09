@@ -12,9 +12,11 @@ export const SITE_CONFIG = {
   descriptionAr:
     "لحوم بلدي مختارة ومصنّعات يدوية ومنتجات مزرعة نقية، بتغليف باكدج محكم وتوصيل مبرد في القاهرة الكبرى والجيزة.",
   phones: {
-    primaryDisplay: "01090654060",
+    // One line only: every call, WhatsApp and structured-data reference on the
+    // site resolves to this number.
+    primaryDisplay: "01153079081",
     primaryWhatsApp:
-      process.env.NEXT_PUBLIC_WHATSAPP_PRIMARY || "201090654060",
+      process.env.NEXT_PUBLIC_WHATSAPP_PRIMARY || "201153079081",
     secondaryDisplay: "01153079081",
     secondaryWhatsApp:
       process.env.NEXT_PUBLIC_WHATSAPP_SECONDARY || "201153079081",

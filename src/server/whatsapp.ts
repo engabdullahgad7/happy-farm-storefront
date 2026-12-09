@@ -7,7 +7,7 @@ import { formatEGP } from "@/lib/format";
  * Required env vars (Vercel → Project → Settings → Environment Variables):
  *   WHATSAPP_TOKEN            Permanent System User token from Meta
  *   WHATSAPP_PHONE_NUMBER_ID  The farm's WhatsApp Business phone number ID
- *   WHATSAPP_RECIPIENT        Farm number in international format, e.g. 201090654060
+ *   WHATSAPP_RECIPIENT        Farm number in international format, e.g. 201153079081
  *   WHATSAPP_TEMPLATE_NAME    Approved Utility template (optional)
  *   WHATSAPP_TEMPLATE_LANG    Template language, defaults to "ar"
  *   WHATSAPP_GRAPH_VERSION    Graph API version, defaults to v21.0
