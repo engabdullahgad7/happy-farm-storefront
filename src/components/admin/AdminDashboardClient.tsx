@@ -14,6 +14,7 @@ import {
   Search,
   ShoppingBag,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import type { CategoryMeta } from "@/data/products";
 import type { OrderRecord, OrderStatus, Product } from "@/types/store";
@@ -24,7 +25,12 @@ import {
   updateDailyPoultryBoard,
   updateProductPriceAndStock,
 } from "@/services/admin";
-import { getOrders, updateOrderStatus } from "@/services/orders";
+import {
+  deleteAllOrders,
+  deleteOrder,
+  getOrders,
+  updateOrderStatus,
+} from "@/services/orders";
 import { buildWhatsAppUrl, formatEGP } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 
@@ -85,6 +91,43 @@ export function AdminDashboardClient({
   >({});
   const [savingPoultry, setSavingPoultry] = useState(false);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
+  // Order cleanup: two-step confirmation, because a deleted order is gone.
+  const [pendingDelete, setPendingDelete] = useState<string | "all" | null>(null);
+  const [deletingOrder, setDeletingOrder] = useState(false);
+
+  const handleDeleteOrder = async (orderNumber: string) => {
+    if (pendingDelete !== orderNumber) {
+      setPendingDelete(orderNumber);
+      return;
+    }
+    setDeletingOrder(true);
+    const result = await deleteOrder(orderNumber);
+    setOrders((current) => current.filter((o) => o.orderNumber !== orderNumber));
+    setPendingDelete(null);
+    setDeletingOrder(false);
+    showToast(
+      result.server
+        ? "تم حذف الطلب من هذا الجهاز ومن السجل المركزي."
+        : "تم حذف الطلب من هذا الجهاز. السجل المركزي غير مربوط حالياً."
+    );
+  };
+
+  const handleDeleteAllOrders = async () => {
+    if (pendingDelete !== "all") {
+      setPendingDelete("all");
+      return;
+    }
+    setDeletingOrder(true);
+    const result = await deleteAllOrders();
+    setOrders([]);
+    setPendingDelete(null);
+    setDeletingOrder(false);
+    showToast(
+      result.server
+        ? `تم حذف ${result.local} طلباً من هذا الجهاز ومن السجل المركزي.`
+        : `تم حذف ${result.local} طلباً من هذا الجهاز. السجل المركزي غير مربوط حالياً.`
+    );
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -627,14 +670,36 @@ export function AdminDashboardClient({
             <h2 className="font-serif text-2xl font-bold text-ink">
               الطلبات الواردة ({orders.length})
             </h2>
-            <button
-              type="button"
-              onClick={() => getOrders().then(setOrders)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 py-2 text-xs font-semibold text-ink hover:border-ink/40"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>تحديث</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => getOrders().then(setOrders)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 py-2 text-xs font-semibold text-ink hover:border-ink/40"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>تحديث</span>
+              </button>
+              {orders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleDeleteAllOrders}
+                  onBlur={() => setPendingDelete(null)}
+                  disabled={deletingOrder}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                    pendingDelete === "all"
+                      ? "border-red-600 bg-red-600 text-white"
+                      : "border-red-500/40 bg-red-500/[0.08] text-red-600 hover:border-red-500"
+                  }`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>
+                    {pendingDelete === "all"
+                      ? "اضغط مرة أخرى للتأكيد — حذف الكل"
+                      : "حذف كل الطلبات"}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Real orders only — no seeded demo rows, so the empty state matters. */}
@@ -723,6 +788,27 @@ export function AdminDashboardClient({
                     >
                       واتساب العميل
                     </Button>
+
+                    {/* Two-step delete: first tap arms it, second tap removes. */}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteOrder(order.orderNumber)}
+                      onBlur={() => setPendingDelete(null)}
+                      disabled={deletingOrder}
+                      aria-label={`حذف الطلب ${order.orderNumber}`}
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                        pendingDelete === order.orderNumber
+                          ? "border-red-600 bg-red-600 text-white"
+                          : "border-red-500/40 bg-red-500/[0.08] text-red-600 hover:border-red-500"
+                      }`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>
+                        {pendingDelete === order.orderNumber
+                          ? "تأكيد الحذف"
+                          : "حذف"}
+                      </span>
+                    </button>
                   </div>
                 </div>
 

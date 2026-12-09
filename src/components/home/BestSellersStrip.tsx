@@ -206,7 +206,8 @@ export function BestSellersStrip({ products }: BestSellersStripProps) {
                       <>
                         <Check className="h-3.5 w-3.5 text-accent" />
                         <span className="tabular-price">
-                          ({product.pricingMode === "per_kg" ? formatWeightKg(qtyInCart, locale) : qtyInCart}) +
+                          ({product.pricingMode === "per_kg" ? formatWeightKg(qtyInCart, locale) : qtyInCart}){" "}
+                          {isEn ? "in cart" : "في السلة"} +
                         </span>
                       </>
                     ) : (

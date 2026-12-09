@@ -50,7 +50,7 @@ function readLocalOrders(): OrderRecord[] {
   }
 }
 
-function writeLocalOrders(orders: OrderRecord[]) {
+export function writeLocalOrders(orders: OrderRecord[]) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(orders.slice(0, 50)));
@@ -101,6 +101,52 @@ export async function submitOrder(input: OrderInput): Promise<OrderRecord> {
   const current = readLocalOrders();
   writeLocalOrders([record, ...current]);
   return record;
+}
+
+/** Asks the server to drop an order too, so a refresh cannot bring it back. */
+async function deleteServerOrder(orderNumber: string): Promise<boolean> {
+  try {
+    const res = await fetch("/api/admin/orders/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orderNumber }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function clearServerOrders(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/admin/orders/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes one order from this device and from the central log. */
+export async function deleteOrder(
+  orderNumber: string
+): Promise<{ local: boolean; server: boolean }> {
+  const current = readLocalOrders();
+  const kept = current.filter((o) => o.orderNumber !== orderNumber);
+  writeLocalOrders(kept);
+  const server = await deleteServerOrder(orderNumber);
+  return { local: kept.length < current.length, server };
+}
+
+/** Empties the whole orders list (device + central log). */
+export async function deleteAllOrders(): Promise<{ local: number; server: boolean }> {
+  const current = readLocalOrders();
+  writeLocalOrders([]);
+  const server = await clearServerOrders();
+  return { local: current.length, server };
 }
 
 export async function getOrders(): Promise<OrderRecord[]> {

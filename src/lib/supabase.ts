@@ -29,3 +29,19 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
   return cachedClient;
 }
+
+/**
+ * Server-only client for write operations the anon key must not be allowed to do
+ * (deleting orders). Uses SUPABASE_SERVICE_ROLE_KEY — never import this from a
+ * client component.
+ */
+export function getSupabaseAdminClient(): SupabaseClient | null {
+  if (!isSupabaseConfigured()) return null;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) return null;
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    serviceKey,
+    { auth: { persistSession: false } }
+  );
+}

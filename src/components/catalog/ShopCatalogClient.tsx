@@ -339,7 +339,9 @@ export function ShopCatalogClient({
                   )}
                   <span>
                     {inCartCount > 0
-                      ? `(${isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount})`
+                      ? `${isEn ? "In cart " : "في السلة "}${
+                          isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount
+                        }`
                       : isEn
                         ? "Add"
                         : "أضف"}
@@ -777,10 +779,16 @@ export function ShopCatalogClient({
                     </div>
 
                     {product.inStock ? (() => {
+                      // Badge = how much of this cut is in the cart right now:
+                      // kilos for per-kg cuts, unit count for fixed packs.
                       const inCartCount = mounted
                         ? cartItems
                             .filter((ci) => ci.refId === product.id)
-                            .reduce((s, ci) => s + ci.quantity, 0)
+                            .reduce(
+                              (s, ci) =>
+                                s + ci.quantity * (typeof ci.weightKg === "number" ? ci.weightKg : 1),
+                              0
+                            )
                         : 0;
                       const isJustAdded = justAddedId === product.id;
                       return (
@@ -805,7 +813,7 @@ export function ShopCatalogClient({
                             <>
                               <Check className="h-3 w-3 text-[#D8B66C] sm:h-3.5 sm:w-3.5" />
                               <span className="tabular-price">
-                                ({inCartCount}) +
+                                ({isPerKg ? formatWeightKg(inCartCount, locale) : inCartCount}) +
                               </span>
                             </>
                           ) : (
