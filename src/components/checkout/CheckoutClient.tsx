@@ -185,16 +185,15 @@ export function CheckoutClient() {
       setConfirmedOrder(record);
       clearCart();
 
-      // Hand the order (with its invoice image) to the server so the farm's
+      // Hand the order details to the server so the farm's
       // WhatsApp receives it automatically — no action from the customer.
       // Conversion is reported to Meta only once the order is really recorded,
       // so a failed notify never counts as a purchase.
       try {
-        const invoiceDataUrl = createInvoiceDataUrl(record, isEn);
         const res = await fetch("/api/orders/notify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order: record, invoiceDataUrl }),
+          body: JSON.stringify({ order: record }),
         });
         const notify = (await res.json()) as { ok?: boolean };
         if (res.ok && notify.ok) {
