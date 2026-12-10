@@ -59,7 +59,6 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       order?: OrderRecord;
-      invoiceDataUrl?: string;
     };
     if (!body?.order?.orderNumber || !Array.isArray(body.order.items)) {
       return NextResponse.json({ error: "invalid_order" }, { status: 400 });
@@ -79,13 +78,7 @@ export async function POST(request: Request) {
 
     await saveOrderRecord(order);
 
-    const imageBase64 =
-      typeof body.invoiceDataUrl === "string" &&
-      body.invoiceDataUrl.startsWith("data:image/png;base64,")
-        ? body.invoiceDataUrl.split(",")[1]
-        : null;
-
-    const result = await pushOrderToWhatsApp(order, { imageBase64 });
+    const result = await pushOrderToWhatsApp(order);
 
     return NextResponse.json({
       ok: true,
