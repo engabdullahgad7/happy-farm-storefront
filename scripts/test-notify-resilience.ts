@@ -9,7 +9,7 @@ async function main() {
   process.env.WHATSAPP_RECIPIENT = "201098558809";
   process.env.WHATSAPP_GRAPH_VERSION = "v27.0";
 
-  const wa = await import("/home/user/happy-farm/src/server/whatsapp.ts");
+  const wa = await import("../src/server/whatsapp");
 
   let pass = 0;
   const ok = (l: string) => { pass++; console.log("  ✓ " + l); };
