@@ -5,7 +5,7 @@ import type { Bundle, Product, ProductCategoryId } from "@/types/store";
 
 /**
  * Full-Stack Data Access Layer (DAL)
- * - When Supabase env vars are configured: reads live `products` price/stock/pricing_mode
+ * - When a database is configured: reads live `products` price/stock/pricing_mode
  *   from PostgreSQL and merges cleanly with full domain metadata.
  * - When running locally / preview mode without env vars: falls back seamlessly to static catalog.
  */

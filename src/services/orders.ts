@@ -60,7 +60,7 @@ export function writeLocalOrders(orders: OrderRecord[]) {
 
 /**
  * Full-Stack Order Submission Service.
- * Inserts into Supabase `orders` table when configured, and always mirrors locally
+ * Inserts into the Postgres `orders` table when configured, and always mirrors locally
  * for seamless preview testing.
  */
 export async function submitOrder(input: OrderInput): Promise<OrderRecord> {

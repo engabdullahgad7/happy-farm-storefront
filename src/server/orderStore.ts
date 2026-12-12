@@ -13,7 +13,7 @@ import {
 /**
  * Server-side order log.
  *
- * Source of truth is Neon Postgres when DATABASE_URL is configured. Until then
+ * Source of truth is Postgres when a connection string is configured. Until then
  * orders fall back to a JSON file (and an in-memory list for read-only
  * filesystems) so the farm still receives orders before the database is wired.
  *

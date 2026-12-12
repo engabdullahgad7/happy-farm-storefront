@@ -5,7 +5,7 @@ import type { Product } from "@/types/store";
 import {
   applyProductOverrides,
   readLocalProductOverrides,
-} from "@/services/admin";
+} from "@/services/productOverrides";
 
 /**
  * Syncs static/SSR products with live admin price & availability updates

@@ -18,13 +18,11 @@ import {
 } from "lucide-react";
 import type { CategoryMeta } from "@/data/products";
 import type { OrderRecord, OrderStatus, Product } from "@/types/store";
-import { isDatabaseConfigured } from "@/lib/db";
 import {
   applyProductOverrides,
   readLocalProductOverrides,
-  updateDailyPoultryBoard,
-  updateProductPriceAndStock,
-} from "@/services/admin";
+} from "@/services/productOverrides";
+import { saveCatalog, savePoultryBoard } from "@/lib/adminCatalogClient";
 import {
   deleteAllOrders,
   deleteOrder,
@@ -37,6 +35,12 @@ import { Button } from "@/components/ui/Button";
 interface AdminDashboardClientProps {
   categories: CategoryMeta[];
   initialProducts: Product[];
+  /**
+   * Whether orders are backed by Postgres. Computed on the server and passed
+   * in — importing the db layer here pulled `pg` into the browser bundle and
+   * broke the build (tls/crypto/fs are not available client-side).
+   */
+  dbEnabled: boolean;
 }
 
 type AdminTab = "poultry" | "orders" | "catalog";
@@ -66,8 +70,8 @@ const ORDER_STATUS_META: Record<
 export function AdminDashboardClient({
   categories,
   initialProducts,
+  dbEnabled,
 }: AdminDashboardClientProps) {
-  const dbEnabled = isDatabaseConfigured();
 
   const [mounted, setMounted] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
@@ -275,15 +279,15 @@ export function AdminDashboardClient({
         };
       });
 
-      const result = await updateDailyPoultryBoard(updates);
+      const result = await savePoultryBoard(updates);
       const refreshed = applyProductOverrides(
         initialProducts,
         readLocalProductOverrides()
       );
       setProducts(refreshed);
       showToast(
-        result.mode === "neon"
-          ? `تم تحديث أسعار الـ ${result.count} أصناف دواجن على Supabase فوراً`
+        result.mode === "postgres"
+          ? `تم تحديث أسعار الـ ${result.count} أصناف دواجن في قاعدة البيانات فوراً`
           : `تم تحديث بورصة الدواجن (${result.count} أصناف) وتفعيلها فوراً في المتجر`
       );
     } finally {
@@ -303,7 +307,12 @@ export function AdminDashboardClient({
       const finalStock =
         typeof nextInStock === "boolean" ? nextInStock : product.inStock;
 
-      await updateProductPriceAndStock(product.id, validPrice, finalStock);
+      await saveCatalog({
+        kind: "product",
+        productId: product.id,
+        priceEgp: validPrice,
+        inStock: finalStock,
+      });
       const refreshed = applyProductOverrides(
         initialProducts,
         readLocalProductOverrides()
@@ -475,8 +484,8 @@ export function AdminDashboardClient({
               <Database className="h-3.5 w-3.5 text-accent" />
               <span>
                 {dbEnabled
-                  ? "متصل بقاعدة بيانات Neon — الطلبات محفوظة دائماً"
-                  : "تحذير: الطلبات تُحفظ مؤقتاً حتى ربط Neon"}
+                  ? "متصل بقاعدة البيانات — الطلبات محفوظة دائماً"
+                  : "تحذير: الطلبات تُحفظ مؤقتاً حتى ربط قاعدة البيانات"}
               </span>
             </span>
           </div>

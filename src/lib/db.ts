@@ -1,37 +1,56 @@
 /**
- * Neon Postgres — the permanent home for orders.
+ * Postgres — the permanent home for orders (provider-agnostic).
  *
- * Neon replaced Supabase at the owner's request. The public surface stays the
- * same shape the rest of the app already used (`isDatabaseConfigured`,
- * `saveOrder`, `listOrders`, `deleteOrder`, `clearOrders`, `updateOrderStatus`
- * and `saveProductOverride`), so route handlers and pages did not need to change.
+ * History: this file started on Neon (`@neondatabase/serverless`). That driver
+ * posts every query to `https://<host>/sql`, which is a Neon-only endpoint.
+ * Verified against the driver source: a Prisma Postgres host
+ * (`pooled.db.prisma.io`) is rewritten to `https://api.db.prisma.io/sql`,
+ * which does not exist. So the driver had to go before the database changed.
  *
- * Driver choice: `@neondatabase/serverless` over HTTP. Each query is one fetch,
- * with no TCP pool to leak between function invocations — the failure mode that
- * bites `pg` behind Vercel's serverless functions. For a handful of queries per
- * order that cost is irrelevant and the reliability is worth more.
+ * This version talks TCP Postgres through `pg`, which works with any provider
+ * that hands out a standard connection string: Prisma Postgres, Nile, Neon,
+ * Supabase, Aiven, or a local Postgres. The public surface is unchanged
+ * (`isDatabaseConfigured`, `ensureSchema`, `saveOrder`, `listOrders`,
+ * `deleteOrder`, `clearOrders`, `updateOrderStatus`, `listProductOverrides`,
+ * `saveProductOverride`), so no route handler or page needed to change.
+ *
+ * Connection source, in order:
+ *   1. DATABASE_URL_POOLED / DATABASE_URL / POSTGRES_URL  (Prisma on Vercel
+ *      sets DATABASE_URL to the *direct* host and DATABASE_URL_POOLED to the
+ *      pooled one — application traffic should use the pooled string.)
+ *   2. NEON_DATABASE_URL — legacy name, kept so an existing env keeps working.
  *
  * Orders are stored with the immutable facts as real columns (so the dashboard
- * can filter and sort them) plus the full record as JSONB. The JSONB copy is the
- * source of truth for the app: adding a field to OrderRecord needs no migration.
+ * can filter and sort) plus the full record as JSONB, which stays the source of
+ * truth for the app: adding a field to OrderRecord needs no migration.
  */
-import { neon } from "@neondatabase/serverless";
+import { Pool, type PoolClient } from "pg";
 import type { OrderRecord, OrderStatus, ProductOverride } from "@/types/store";
 
-let cachedSql: ReturnType<typeof neon> | null = null;
+/**
+ * One pool per process. Vercel reuses a warm function instance, so creating a
+ * pool at module scope lets concurrent requests on that instance share
+ * connections instead of opening one each.
+ */
+let cachedPool: Pool | null = null;
+let schemaReady: Promise<void> | null = null;
 
 function connectionString(): string | null {
   const url =
+    process.env.DATABASE_URL_POOLED ||
+    process.env.POSTGRES_URL_POOLED ||
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.NEON_DATABASE_URL ||
     "";
   if (!url.startsWith("postgres")) return null;
-  if (url.includes("your-") || url.includes("example")) return null;
+  if (url.includes("your-") || url.includes("example") || url.includes("PLACEHOLDER")) {
+    return null;
+  }
   return url;
 }
 
-/** True only when a real Neon connection string is present. */
+/** True only when a real Postgres connection string is present. */
 export function isDatabaseConfigured(): boolean {
   return connectionString() !== null;
 }
@@ -41,39 +60,74 @@ export function isPersistentStorage(): boolean {
   return isDatabaseConfigured();
 }
 
-function sql() {
+function pool(): Pool {
   const url = connectionString();
   if (!url) throw new Error("database_not_configured");
-  if (!cachedSql) cachedSql = neon(url);
-  return cachedSql;
+  if (!cachedPool) {
+    const isLocal = url.includes("localhost") || url.includes("127.0.0.1");
+    cachedPool = new Pool({
+      connectionString: url,
+      // Managed providers require TLS. Local Postgres usually has none.
+      ssl: isLocal ? undefined : { rejectUnauthorized: false },
+      max: 3,                  // free tiers cap pooled connections low
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    // A pool error must never crash the lambda.
+    cachedPool.on("error", (err) => {
+      console.error("[db] idle client error", err.message);
+    });
+  }
+  return cachedPool;
 }
 
-/** Creates the tables the dashboard needs. Safe to run on every boot. */
+async function query<T>(text: string, params: unknown[] = []): Promise<T[]> {
+  const client: PoolClient = await pool().connect();
+  try {
+    const res = await client.query(text, params);
+    return res.rows as T[];
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Creates the tables the dashboard needs. Safe to run on every boot.
+ * Memoised per process so concurrent first requests run it once, not N times.
+ */
 export async function ensureSchema(): Promise<void> {
-  const db = sql();
-  await db`
-    CREATE TABLE IF NOT EXISTS orders (
-      order_number   text PRIMARY KEY,
-      created_at     timestamptz NOT NULL DEFAULT now(),
-      status         text NOT NULL DEFAULT 'pending_confirmation',
-      customer_name  text NOT NULL,
-      phone          text NOT NULL,
-      zone_name      text,
-      total_egp      numeric,
-      data           jsonb NOT NULL
-    )
-  `;
-  await db`
-    CREATE INDEX IF NOT EXISTS orders_created_at_idx
-      ON orders (created_at DESC)
-  `;
-  await db`
-    CREATE TABLE IF NOT EXISTS product_overrides (
-      product_id text PRIMARY KEY,
-      payload    jsonb NOT NULL,
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )
-  `;
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await query(`
+        CREATE TABLE IF NOT EXISTS orders (
+          order_number   text PRIMARY KEY,
+          created_at     timestamptz NOT NULL DEFAULT now(),
+          status         text NOT NULL DEFAULT 'pending_confirmation',
+          customer_name  text NOT NULL,
+          phone          text NOT NULL,
+          zone_name      text,
+          total_egp      numeric,
+          data           jsonb NOT NULL
+        )
+      `);
+      await query(`
+        CREATE INDEX IF NOT EXISTS orders_created_at_idx
+          ON orders (created_at DESC)
+      `);
+      await query(`
+        CREATE TABLE IF NOT EXISTS product_overrides (
+          product_id text PRIMARY KEY,
+          payload    jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        )
+      `);
+    })().catch((err) => {
+      // Let the next call retry instead of caching the failure forever.
+      schemaReady = null;
+      throw err;
+    });
+  }
+  return schemaReady;
 }
 
 function rowToOrder(row: { data: unknown }): OrderRecord {
@@ -82,20 +136,12 @@ function rowToOrder(row: { data: unknown }): OrderRecord {
 
 /** Inserts or replaces one order (the order number is the idempotency key). */
 export async function saveOrder(order: OrderRecord): Promise<void> {
-  const db = sql();
-  await db`
+  await ensureSchema();
+  await query(
+    `
     INSERT INTO orders (
       order_number, created_at, status, customer_name, phone, zone_name, total_egp, data
-    ) VALUES (
-      ${order.orderNumber},
-      ${order.createdAt},
-      ${order.status},
-      ${order.customerName},
-      ${order.phone},
-      ${order.zoneNameAr ?? null},
-      ${order.totalEgp ?? null},
-      ${JSON.stringify(order)}::jsonb
-    )
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
     ON CONFLICT (order_number) DO UPDATE SET
       status        = EXCLUDED.status,
       customer_name = EXCLUDED.customer_name,
@@ -103,45 +149,70 @@ export async function saveOrder(order: OrderRecord): Promise<void> {
       zone_name     = EXCLUDED.zone_name,
       total_egp     = EXCLUDED.total_egp,
       data          = EXCLUDED.data
-  `;
+    `,
+    [
+      order.orderNumber,
+      order.createdAt,
+      order.status,
+      order.customerName,
+      order.phone,
+      order.zoneNameAr ?? null,
+      order.totalEgp ?? null,
+      JSON.stringify(order),
+    ]
+  );
 }
 
-/** Newest first, capped for the dashboard. */
+/**
+ * Newest first, capped for the dashboard.
+ *
+ * The `order_number` tiebreaker is not decoration: two orders placed in the
+ * same second share a `created_at`, and without a second sort key Postgres is
+ * free to return them in either order — so a refresh could show the same page
+ * twice or skip a row. Deterministic order matters more than the microseconds.
+ */
 export async function listOrders(limit = 200): Promise<OrderRecord[]> {
-  const db = sql();
-  const rows = await db`
-    SELECT data FROM orders ORDER BY created_at DESC LIMIT ${limit}
-  `;
-  return (rows as { data: unknown }[]).map(rowToOrder);
+  await ensureSchema();
+  const rows = await query<{ data: unknown }>(
+    `SELECT data FROM orders
+      ORDER BY created_at DESC, order_number DESC
+      LIMIT $1`,
+    [limit]
+  );
+  return rows.map(rowToOrder);
 }
 
 export async function deleteOrder(orderNumber: string): Promise<boolean> {
-  const db = sql();
-  const rows = await db`
-    DELETE FROM orders WHERE order_number = ${orderNumber} RETURNING order_number
-  `;
-  return (rows as unknown[]).length > 0;
+  await ensureSchema();
+  const rows = await query<{ order_number: string }>(
+    `DELETE FROM orders WHERE order_number = $1 RETURNING order_number`,
+    [orderNumber]
+  );
+  return rows.length > 0;
 }
 
 export async function clearOrders(): Promise<number> {
-  const db = sql();
-  const rows = await db`DELETE FROM orders RETURNING order_number`;
-  return (rows as unknown[]).length;
+  await ensureSchema();
+  const rows = await query<{ order_number: string }>(
+    `DELETE FROM orders RETURNING order_number`
+  );
+  return rows.length;
 }
 
 export async function updateOrderStatus(
   orderNumber: string,
   status: OrderStatus
 ): Promise<boolean> {
-  const db = sql();
-  const rows = await db`
-    UPDATE orders
-       SET status = ${status},
-           data = jsonb_set(data, '{status}', to_jsonb(${status}::text))
-     WHERE order_number = ${orderNumber}
-    RETURNING order_number
-  `;
-  return (rows as unknown[]).length > 0;
+  await ensureSchema();
+  const rows = await query<{ order_number: string }>(
+    `UPDATE orders
+        SET status = $1,
+            data   = jsonb_set(data, '{status}', to_jsonb($1::text))
+      WHERE order_number = $2
+      RETURNING order_number`,
+    [status, orderNumber]
+  );
+  return rows.length > 0;
 }
 
 /* ---------------------------------------------------------------- catalog --- */
@@ -149,12 +220,12 @@ export async function updateOrderStatus(
 export async function listProductOverrides(): Promise<
   Record<string, ProductOverride>
 > {
-  const db = sql();
-  const rows = await db`SELECT product_id, payload FROM product_overrides`;
+  await ensureSchema();
+  const rows = await query<{ product_id: string; payload: ProductOverride }>(
+    `SELECT product_id, payload FROM product_overrides`
+  );
   const out: Record<string, ProductOverride> = {};
-  for (const row of rows as { product_id: string; payload: ProductOverride }[]) {
-    out[row.product_id] = row.payload;
-  }
+  for (const row of rows) out[row.product_id] = row.payload;
   return out;
 }
 
@@ -162,12 +233,15 @@ export async function saveProductOverride(
   productId: string,
   override: ProductOverride
 ): Promise<void> {
-  const db = sql();
-  await db`
+  await ensureSchema();
+  await query(
+    `
     INSERT INTO product_overrides (product_id, payload, updated_at)
-    VALUES (${productId}, ${JSON.stringify(override)}::jsonb, now())
+    VALUES ($1, $2::jsonb, now())
     ON CONFLICT (product_id) DO UPDATE SET
       payload    = EXCLUDED.payload,
       updated_at = now()
-  `;
+    `,
+    [productId, JSON.stringify(override)]
+  );
 }

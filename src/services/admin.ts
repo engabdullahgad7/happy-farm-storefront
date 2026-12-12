@@ -1,54 +1,19 @@
 import { PRODUCTS } from "@/data/products";
 import type { Product, ProductOverride } from "@/types/store";
 import { isDatabaseConfigured, saveProductOverride } from "@/lib/db";
+import {
+  readLocalProductOverrides,
+  writeLocalProductOverrides,
+} from "@/services/productOverrides";
 
-const LOCAL_OVERRIDES_KEY = "happy-farm-product-overrides-v1";
+export {
+  readLocalProductOverrides,
+  writeLocalProductOverrides,
+  applyProductOverrides,
+  type ProductOverrideMap,
+} from "@/services/productOverrides";
 
-export type ProductOverrideMap = Record<string, ProductOverride>;
-
-export function readLocalProductOverrides(): ProductOverrideMap {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(LOCAL_OVERRIDES_KEY);
-    return raw ? (JSON.parse(raw) as ProductOverrideMap) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeLocalProductOverrides(map: ProductOverrideMap) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(LOCAL_OVERRIDES_KEY, JSON.stringify(map));
-    window.dispatchEvent(new Event("happy-farm-catalog-updated"));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function applyProductOverrides(
-  products: Product[],
-  overrides: ProductOverrideMap
-): Product[] {
-  return products.map((product) => {
-    const ov = overrides[product.id];
-    if (!ov) return product;
-    const nextPricingMode =
-      product.pricingMode === "daily_market_rate" || product.category === "dairy"
-        ? ov.priceEgp !== null
-          ? "per_kg"
-          : "daily_market_rate"
-        : product.pricingMode;
-    return {
-      ...product,
-      priceEgp: ov.priceEgp,
-      pricingMode: nextPricingMode,
-      inStock: ov.inStock,
-    };
-  });
-}
-
-function buildSupabaseProductRow(
+function buildProductRow(
   productId: string,
   priceEgp: number | null,
   inStock: boolean,
@@ -88,7 +53,7 @@ function buildSupabaseProductRow(
  */
 export async function updateDailyPoultryBoard(
   updates: Array<{ id: string; priceEgp: number | null; inStock: boolean }>
-): Promise<{ mode: "neon" | "local"; count: number }> {
+): Promise<{ mode: "postgres" | "local"; count: number }> {
   const now = new Date().toISOString();
   const overrides = readLocalProductOverrides();
 
@@ -110,7 +75,7 @@ export async function updateDailyPoultryBoard(
           updatedAt: now,
         });
       }
-      return { mode: "neon", count: updates.length };
+      return { mode: "postgres", count: updates.length };
     } catch (error) {
       console.error("[admin] poultry board save failed", error);
     }
@@ -126,7 +91,7 @@ export async function updateProductPriceAndStock(
   productId: string,
   priceEgp: number | null,
   inStock: boolean
-): Promise<{ mode: "neon" | "local" }> {
+): Promise<{ mode: "postgres" | "local" }> {
   const now = new Date().toISOString();
   const overrides = readLocalProductOverrides();
   overrides[productId] = { priceEgp, inStock, updatedAt: now };
@@ -135,7 +100,7 @@ export async function updateProductPriceAndStock(
   if (isDatabaseConfigured()) {
     try {
       await saveProductOverride(productId, { priceEgp, inStock, updatedAt: now });
-      return { mode: "neon" };
+      return { mode: "postgres" };
     } catch (error) {
       console.error("[admin] price save failed", error);
     }
