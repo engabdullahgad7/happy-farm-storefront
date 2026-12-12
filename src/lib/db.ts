@@ -121,6 +121,70 @@ export async function ensureSchema(): Promise<void> {
           updated_at timestamptz NOT NULL DEFAULT now()
         )
       `);
+
+      // ── Constraints ──────────────────────────────────────────────────────
+      // The TypeScript types already say status is one of four strings, but the
+      // database accepted anything: a typo, a half-finished migration or a hand
+      // -written INSERT could leave a status the dashboard cannot render, and
+      // ORDER_STATUS_META[order.status] would come back undefined.
+      //
+      // Added with NOT VALID so an existing bad row cannot block the deploy;
+      // it still applies to every new write, so the table gets stricter from
+      // now on without a rewrite.
+      await query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'orders_status_check'
+          ) THEN
+            ALTER TABLE orders
+              ADD CONSTRAINT orders_status_check
+              CHECK (status IN (
+                'pending_confirmation','confirmed','preparing','delivered'
+              )) NOT VALID;
+          END IF;
+        END $$;
+      `);
+
+      // A phone number is how the farm reaches the customer. An empty or junk
+      // value is a lost order, so refuse it at write time rather than find out
+      // when the driver cannot call.
+      await query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'orders_phone_check'
+          ) THEN
+            ALTER TABLE orders
+              ADD CONSTRAINT orders_phone_check
+              CHECK (length(btrim(phone)) BETWEEN 8 AND 20) NOT VALID;
+          END IF;
+        END $$;
+      `);
+
+      // Money must never be negative. total_egp is nullable on purpose (a
+      // market-rate basket is quoted by the farm), so the check has to allow
+      // NULL explicitly.
+      await query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'orders_total_check'
+          ) THEN
+            ALTER TABLE orders
+              ADD CONSTRAINT orders_total_check
+              CHECK (total_egp IS NULL OR total_egp >= 0) NOT VALID;
+          END IF;
+        END $$;
+      `);
+
+      // ── Indexes ──────────────────────────────────────────────────────────
+      // The dashboard filters by status and sorts by date; without this the
+      // planner falls back to a sequential scan once the log grows.
+      await query(`
+        CREATE INDEX IF NOT EXISTS orders_status_created_idx
+          ON orders (status, created_at DESC)
+      `);
     })().catch((err) => {
       // Let the next call retry instead of caching the failure forever.
       schemaReady = null;

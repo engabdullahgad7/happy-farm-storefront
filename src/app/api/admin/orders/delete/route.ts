@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deleteOrderRecord, clearOrderRecords } from "@/server/orderStore";
+import {
+  deleteOrderRecord,
+  clearOrderRecords,
+  listOrderRecords,
+} from "@/server/orderStore";
 import { isDatabaseConfigured } from "@/lib/db";
 import { isAdmin, sameOrigin } from "@/server/adminSession";
 
@@ -39,16 +43,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   }
 
-  let body: { orderNumber?: string; all?: boolean };
+  let body: { orderNumber?: string; all?: boolean; confirm?: string };
   try {
-    body = (await request.json()) as { orderNumber?: string; all?: boolean };
+    body = (await request.json()) as { orderNumber?: string; all?: boolean; confirm?: string };
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400, headers: NO_STORE });
   }
 
   try {
     if (body.all === true) {
+      // Wiping every order is the one action here that cannot be undone: the
+      // free plan has no backups and no point-in-time restore. A signed admin
+      // session and a same-origin check are not enough on their own — a stolen
+      // session, or a stray request built with the right cookie, would empty
+      // the shop's entire order log in one call.
+      //
+      // So it takes a typed confirmation the dashboard never sends by accident,
+      // and the response says out loud how many rows were destroyed.
+      if (body.confirm !== "DELETE ALL ORDERS") {
+        const count = (await listOrderRecords()).length;
+        return NextResponse.json(
+          {
+            error: "confirmation_required",
+            detail: "Send { all: true, confirm: \"DELETE ALL ORDERS\" } to proceed.",
+            wouldDelete: count,
+          },
+          { status: 428, headers: NO_STORE }
+        );
+      }
       const removed = await clearOrderRecords();
+      console.warn(`[admin/orders/delete] wiped ${removed} orders on request`);
       return NextResponse.json({ ok: true, removed }, { headers: NO_STORE });
     }
     if (!body.orderNumber) {

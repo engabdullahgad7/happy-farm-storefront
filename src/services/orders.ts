@@ -95,9 +95,15 @@ async function clearServerOrders(): Promise<boolean> {
     const res = await fetch("/api/admin/orders/delete", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ all: true }),
+      // The server now demands a typed confirmation for a full wipe; the
+      // dashboard's own two-press guard is not proof that a human meant it.
+      body: JSON.stringify({ all: true, confirm: "DELETE ALL ORDERS" }),
     });
-    return res.ok;
+    if (!res.ok) {
+      console.error("[orders] server wipe refused", res.status);
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -115,11 +121,22 @@ export async function deleteOrder(
 }
 
 /** Empties the whole orders list (device + central log). */
+/**
+ * Wipes the order log.
+ *
+ * The server copy is cleared FIRST. If it refuses, this device's copy is left
+ * alone too: clearing the local list while the central log survives would show
+ * the farmer an empty dashboard and hide orders that still exist — the exact
+ * opposite of what the button promises.
+ */
 export async function deleteAllOrders(): Promise<{ local: number; server: boolean }> {
   const current = readLocalOrders();
-  writeLocalOrders([]);
   const server = await clearServerOrders();
-  return { local: current.length, server };
+  if (!server) {
+    return { local: 0, server: false };
+  }
+  writeLocalOrders([]);
+  return { local: current.length, server: true };
 }
 
 export async function getOrders(): Promise<OrderRecord[]> {
