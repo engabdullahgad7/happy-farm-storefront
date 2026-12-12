@@ -33,29 +33,34 @@ function endpoints() {
 function orderCaption(order: OrderRecord): string {
   // The butcher prepares from this message: every line must carry the weight
   // (or pack count) and the cutting note, exactly as the customer chose it.
-  const items = order.items
+  const items = (order.items ?? [])
     .map((item) => {
       const weight =
         typeof item.weightKg === "number"
           ? `${item.weightKg} كجم`
           : `${item.quantity} ${item.kind === "bundle" ? "بوكس" : "عبوة"}`;
-      const cutting = item.variantSummaryAr.replace(/^[^•]*•\s*/, "").trim();
-      const net = item.unitPriceEgp !== null ? formatEGP(item.unitPriceEgp * item.quantity) : "بسعر اليوم";
+      // `variantSummaryAr` is optional on older records; a missing field here
+      // used to throw before the message was even built.
+      const cutting = (item.variantSummaryAr ?? "").replace(/^[^•]*•\s*/, "").trim();
+      const net =
+        typeof item.unitPriceEgp === "number"
+          ? formatEGP(item.unitPriceEgp * item.quantity)
+          : "بسعر اليوم";
       return `• ${item.nameAr} — ${weight}${cutting ? ` • ${cutting}` : ""} — ${net}`;
     })
     .join("\n");
   const delivery =
-    order.deliveryFeeEgp === 0
+    !order.deliveryFeeEgp
       ? "شحن مبرد مجاني"
       : `التوصيل المبرد: ${formatEGP(order.deliveryFeeEgp)}`;
   return [
     `طلب جديد — HAPPY FARM`,
     `رقم الطلب: ${order.orderNumber}`,
     `العميل: ${order.customerName} — ${order.phone}`,
-    `المنطقة: ${order.zoneNameAr}`,
-    `العنوان: ${order.address}`,
+    `المنطقة: ${order.zoneNameAr ?? "—"}`,
+    `العنوان: ${order.address ?? "—"}`,
     order.locationUrl ? `الموقع: ${order.locationUrl}` : "",
-    `الدفع: ${order.paymentLabelAr}`,
+    `الدفع: ${order.paymentLabelAr ?? "—"}`,
     ``,
     items,
     ``,
@@ -98,25 +103,52 @@ async function uploadInvoiceImage(pngBase64: string): Promise<string | null> {
   }
 }
 
+/**
+ * Sends one Cloud API message. Returns the message id, or null on any failure.
+ *
+ * This must never throw. It used to: `fetch` and `res.json()` were awaited
+ * without a guard, so a network blip — or a non-JSON error body from Meta,
+ * which happens on 5xx and on retired Graph API versions — threw out of
+ * `pushOrderToWhatsApp` and straight into the order route's catch block. The
+ * order was already saved by then, but the shopper got a 500 and reasonably
+ * concluded the order had failed. A notification can fail; the order must not.
+ */
 async function postMessage(payload: Record<string, unknown>) {
-  const { messages } = endpoints();
-  const res = await fetch(messages, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-  const json = (await res.json()) as {
-    messages?: Array<{ id: string }>;
-    error?: unknown;
-  };
-  if (!res.ok || json.error) {
-    console.error("[whatsapp] send failed", json.error ?? json);
+  try {
+    const { messages } = endpoints();
+    const res = await fetch(messages, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    // Read as text first: a retired Graph version answers with HTML or an empty
+    // body, and res.json() would throw on both.
+    const raw = await res.text();
+    let json: { messages?: Array<{ id: string }>; error?: unknown } = {};
+    try {
+      json = raw ? (JSON.parse(raw) as typeof json) : {};
+    } catch {
+      console.error(
+        "[whatsapp] non-JSON response",
+        res.status,
+        raw.slice(0, 200)
+      );
+      return null;
+    }
+
+    if (!res.ok || json.error) {
+      console.error("[whatsapp] send failed", res.status, json.error ?? json);
+      return null;
+    }
+    return json.messages?.[0]?.id ?? null;
+  } catch (error) {
+    console.error("[whatsapp] send threw", error);
     return null;
   }
-  return json.messages?.[0]?.id ?? null;
 }
 
 export interface WhatsAppPushResult {
@@ -140,6 +172,21 @@ export async function pushOrderToWhatsApp(
     return { channel: "skipped", detail: "WhatsApp Cloud API is not configured" };
   }
 
+  // ONE last defence: nothing in a notification is worth losing an order over.
+  // Every branch below should already fail softly; this makes it structural so
+  // a future edit cannot reintroduce a thrown error on the order path.
+  try {
+    return await pushOrderUnsafe(order, options);
+  } catch (error) {
+    console.error("[whatsapp] push threw, order still saved", error);
+    return { channel: "failed", detail: "exception while notifying" };
+  }
+}
+
+async function pushOrderUnsafe(
+  order: OrderRecord,
+  options: { imageLink?: string | null; imageBase64?: string | null }
+): Promise<WhatsAppPushResult> {
   const to = process.env.WHATSAPP_RECIPIENT as string;
   const caption = orderCaption(order);
 
