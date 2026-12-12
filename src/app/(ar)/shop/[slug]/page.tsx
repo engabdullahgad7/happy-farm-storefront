@@ -32,7 +32,13 @@ export async function generateMetadata({
   return {
     title: product.nameAr,
     description: product.shortDescAr,
-    alternates: { canonical: `/shop/${product.slug}` },
+    alternates: {
+      canonical: `/shop/${product.slug}`,
+      languages: {
+        ar: `/shop/${product.slug}`,
+        en: `/en/shop/${product.slug}`,
+      },
+    },
   };
 }
 

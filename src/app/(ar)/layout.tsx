@@ -21,7 +21,7 @@ export const metadata: Metadata = {
         },
       }
     : {}),
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", languages: { ar: "/", en: "/en" } },
   title: {
     default: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn} — لحوم بلدي فاخرة — القاهرة والجيزة`,
     template: `%s | ${SITE_CONFIG.brandNameAr}`,

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "المنيو الرئيسي (38 صنفاً)",
   description:
     "تسوّق جميع قطعيات اللحوم البلدي الفاخرة، المصنّعات اليدوية، أكلات الزمن الجميل، الزبدة والعسل، والدواجن الطازجة بالتقطيع الذي تفضله.",
-  alternates: { canonical: "/shop" },
+  alternates: { canonical: "/shop", languages: { ar: "/shop", en: "/en/shop" } },
 };
 
 export default async function ShopPage() {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FaqSection } from "@/components/home/FaqSection";
 import { FollowTheFarm } from "@/components/our-farm/FollowTheFarm";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
@@ -44,7 +45,13 @@ export default function OurFarmPage() {
         </h2>
         <p className="mt-3 text-xs text-ink-secondary sm:text-base">
           اختر البوكس المناسب لأسرتك أو تواصل معنا مباشرة لتفصيل تقطيعك — الدفع
-          عند الاستلام أو عبر InstaPay.
+          عند الاستلام أو عبر InstaPay.{" "}
+          <Link
+            href="/shop"
+            className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+          >
+            أو تسوّق لحوم بلدي بالقطعة من المتجر
+          </Link>
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/bundles" size="lg">

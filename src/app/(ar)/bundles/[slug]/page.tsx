@@ -24,7 +24,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: bundle.nameAr,
     description: bundle.summaryAr,
-    alternates: { canonical: `/bundles/${bundle.slug}` },
+    alternates: {
+      canonical: `/bundles/${bundle.slug}`,
+      languages: {
+        ar: `/bundles/${bundle.slug}`,
+        en: `/en/bundles/${bundle.slug}`,
+      },
+    },
   };
 }
 

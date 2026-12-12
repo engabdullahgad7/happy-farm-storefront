@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RoyalReveal } from "@/components/ui/RoyalReveal";
 import { FaqSection } from "@/components/home/FaqSection";
 import { FollowTheFarm } from "@/components/our-farm/FollowTheFarm";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
@@ -43,7 +44,13 @@ export default function EnglishOurFarmPage() {
         </h2>
         <p className="mt-3 text-xs text-ink-secondary sm:text-base">
           Pick the box that fits your household, or message us to tailor the
-          cutting — cash on delivery or InstaPay.
+          cutting — cash on delivery or InstaPay.{" "}
+          <Link
+            href="/en/shop"
+            className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+          >
+            Or shop individual baladi cuts from the store
+          </Link>
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/en/bundles" size="lg">

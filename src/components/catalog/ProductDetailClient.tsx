@@ -340,6 +340,66 @@ export function ProductDetailClient({
           </div>
         </section>
       )}
+
+      {/* Internal links: funnel link equity to the hub pages that carry the money keywords (SEO) */}
+      <section className="mt-12 rounded-card border border-border-hairline bg-surface p-6 sm:p-7">
+        <p className="text-xs font-semibold text-accent">
+          {isEn ? "Explore more" : "استكشف المزيد"}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+          {isEn ? (
+            <>
+              Keep browsing{" "}
+              <Link
+                href={`${base}/shop`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                every baladi cut
+              </Link>{" "}
+              in the shop, or save more with the ready{" "}
+              <Link
+                href={`${base}/bundles`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                saving boxes
+              </Link>{" "}
+              — all straight from{" "}
+              <Link
+                href={`${base}/our-farm`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                our farm
+              </Link>
+              , cut the way you prefer.
+            </>
+          ) : (
+            <>
+              كمّل تسوّق من{" "}
+              <Link
+                href={`${base}/shop`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                كل قطعيات لحوم بلدي
+              </Link>{" "}
+              في المتجر، أو وفّر أكثر مع{" "}
+              <Link
+                href={`${base}/bundles`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                بوكسات التوفير
+              </Link>{" "}
+              الجاهزة — وكلها من{" "}
+              <Link
+                href={`${base}/our-farm`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                المزرعة السعيدة
+              </Link>{" "}
+              بتقطيعك المفضل.
+            </>
+          )}
+        </p>
+      </section>
     </div>
   );
 }

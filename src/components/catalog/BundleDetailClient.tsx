@@ -283,6 +283,66 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
           ))}
         </ul>
       </section>
+
+      {/* Internal links: funnel link equity to the hub pages that carry the money keywords (SEO) */}
+      <section className="mt-12 rounded-card border border-border-hairline bg-surface p-6 sm:p-7">
+        <p className="text-xs font-semibold text-accent">
+          {isEn ? "Keep shopping" : "كمّل تسوّق"}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+          {isEn ? (
+            <>
+              Compare{" "}
+              <Link
+                href={`${base}/bundles`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                every saving box
+              </Link>{" "}
+              side by side, or pick{" "}
+              <Link
+                href={`${base}/shop`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                individual baladi cuts
+              </Link>{" "}
+              — and factories and companies can order through{" "}
+              <Link
+                href={`${base}/wholesale`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                wholesale
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              قارن بين{" "}
+              <Link
+                href={`${base}/bundles`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                كل بوكسات التوفير
+              </Link>{" "}
+              أو اختر{" "}
+              <Link
+                href={`${base}/shop`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                قطعيات لحوم بلدي بالتفصيل
+              </Link>{" "}
+              — والمصانع والشركات يقدروا يطلبوا عبر{" "}
+              <Link
+                href={`${base}/wholesale`}
+                className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                صفحة الجملة
+              </Link>
+              .
+            </>
+          )}
+        </p>
+      </section>
     </div>
   );
 }
