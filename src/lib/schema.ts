@@ -1,0 +1,392 @@
+/**
+ * ترحيلات الداتابيز — مرقّمة ومرتّبة.
+ *
+ * ليه ملف منفصل:
+ *   كان كل الـDDL محشور جوّه `ensureSchema()` ورا بعضه. ده بيشتغل، بس
+ *   مع أول تغيير بيفقد خاصيتين مهمتين: مش عارف أنهي ترحيل اتطبّق على
+ *   أنهي داتابيز، ومفيش ترتيب مضمون بين التغييرات اللي بتعتمد على
+ *   بعضها. لما الداتابيز تكبر، ده بيبقى أصل كل المشاكل.
+ *
+ * القاعدة هنا:
+ *   1. كل ترحيل ليه رقم. الأرقام مبتتغيّرش ومبتتعادش.
+ *   2. `runMigrations()` بيسأل `schema_migrations` إيه اللي اتطبّق،
+ *      وبينفّذ الناقص بالترتيب، كل واحد في معاملة لوحده.
+ *   3. الترحيلات القديمة مبتتعدّلش. لو محتاج تغيير، بتضيف ترحيل جديد.
+ *   4. كل ترحيل لازم يكون قابل لإعادة التشغيل بدون ضرر (IF NOT EXISTS،
+ *      أو DO block بيتحقق الأول) — لأن الفشل في النص بيسيب الداتابيز
+ *      في حالة مش معروفة.
+ *
+ * النتيجة: `SELECT * FROM schema_migrations` بيقولك بالظبط الداتابيز دي
+ * عندها إيه، و`ORDER BY version` بيقولك إمتى.
+ */
+
+export interface Migration {
+  version: number;
+  name: string;
+  sql: string;
+}
+
+export const MIGRATIONS: Migration[] = [
+  /* ---------------------------------------------------------------- 1 --- */
+  {
+    version: 1,
+    name: "core_orders_and_overrides",
+    sql: `
+      CREATE TABLE IF NOT EXISTS orders (
+        order_number   text PRIMARY KEY,
+        created_at     timestamptz NOT NULL DEFAULT now(),
+        status         text NOT NULL DEFAULT 'pending_confirmation',
+        customer_name  text NOT NULL,
+        phone          text NOT NULL,
+        zone_name      text,
+        total_egp      numeric,
+        data           jsonb NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS orders_created_at_idx
+        ON orders (created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS product_overrides (
+        product_id text PRIMARY KEY,
+        payload    jsonb NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      -- القيود: NOT VALID عشان صف قديم غلط ميمنعش الترحيل، وبتتطبّق
+      -- على كل كتابة جديدة من لحظة الإضافة.
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_status_check') THEN
+          ALTER TABLE orders ADD CONSTRAINT orders_status_check
+            CHECK (status IN ('pending_confirmation','confirmed','preparing','delivered'))
+            NOT VALID;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_phone_check') THEN
+          ALTER TABLE orders ADD CONSTRAINT orders_phone_check
+            CHECK (length(btrim(phone)) BETWEEN 8 AND 20) NOT VALID;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_total_check') THEN
+          ALTER TABLE orders ADD CONSTRAINT orders_total_check
+            CHECK (total_egp IS NULL OR total_egp >= 0) NOT VALID;
+        END IF;
+      END $$;
+
+      CREATE INDEX IF NOT EXISTS orders_status_created_idx
+        ON orders (status, created_at DESC);
+
+      -- تاريخ تعديلات المنتجات: الحذف والكتابة فوق السعر بيضيّع القيمة
+      -- القديمة للأبد من غير الجدول ده.
+      CREATE TABLE IF NOT EXISTS product_override_history (
+        id         bigserial PRIMARY KEY,
+        product_id text        NOT NULL,
+        payload    jsonb       NOT NULL,
+        saved_at   timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX IF NOT EXISTS product_override_history_product_idx
+        ON product_override_history (product_id, saved_at DESC);
+
+      CREATE OR REPLACE FUNCTION record_product_override_history()
+      RETURNS trigger AS $body$
+      BEGIN
+        IF TG_OP = 'UPDATE' AND OLD.payload IS DISTINCT FROM NEW.payload THEN
+          INSERT INTO product_override_history (product_id, payload, saved_at)
+          VALUES (OLD.product_id, OLD.payload, now());
+        ELSIF TG_OP = 'DELETE' THEN
+          INSERT INTO product_override_history (product_id, payload, saved_at)
+          VALUES (OLD.product_id, OLD.payload, now());
+        END IF;
+        RETURN NULL;
+      END;
+      $body$ LANGUAGE plpgsql;
+
+      DO $do$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'product_override_history_trg') THEN
+          CREATE TRIGGER product_override_history_trg
+            AFTER UPDATE OR DELETE ON product_overrides
+            FOR EACH ROW EXECUTE FUNCTION record_product_override_history();
+        END IF;
+      END $do$;
+    `,
+  },
+
+  /* ---------------------------------------------------------------- 2 --- */
+  {
+    version: 2,
+    name: "customers_and_order_line_items",
+    sql: `
+      -- ── العملاء ────────────────────────────────────────────────────────
+      -- الطلب بيخزّن الاسم والتليفون كنص، فمفيش طريقة نعرف إن العميل ده
+      -- رجع تاني. الجدول ده بيحوّل التليفون لهوية ثابتة، والتجميع بيتم
+      -- من جدول الطلبات نفسه عشان يبقى قابل لإعادة الحساب في أي وقت.
+      CREATE TABLE IF NOT EXISTS customers (
+        id            bigserial   PRIMARY KEY,
+        phone         text        NOT NULL UNIQUE,
+        name          text        NOT NULL,
+        first_seen_at timestamptz NOT NULL DEFAULT now(),
+        last_seen_at  timestamptz NOT NULL DEFAULT now(),
+        orders_count  integer     NOT NULL DEFAULT 0,
+        lifetime_egp  numeric     NOT NULL DEFAULT 0,
+        notes         text
+      );
+
+      CREATE INDEX IF NOT EXISTS customers_last_seen_idx
+        ON customers (last_seen_at DESC);
+
+      -- ── سطور الطلب ─────────────────────────────────────────────────────
+      -- الأصناف عايشة جوه orders.data (jsonb). ده كويس للعرض، وسيّء
+      -- للتقارير: "إجمالي مبيعات المنتج ده" بيحتاج تفكيك JSON لكل صف.
+      -- الجدول ده نسخة مقروءة للاستعلامات. المصدر يفضل data، والجدول
+      -- ده بيتحدّث من trigger عشان ميتعارضش مع الكتابة الأصلية.
+      CREATE TABLE IF NOT EXISTS order_lines (
+        id             bigserial   PRIMARY KEY,
+        order_number   text        NOT NULL REFERENCES orders(order_number) ON DELETE CASCADE,
+        ref_id         text        NOT NULL,
+        kind           text        NOT NULL,
+        name_ar        text,
+        quantity       numeric     NOT NULL DEFAULT 1,
+        line_total_egp numeric,
+        created_at     timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT order_lines_qty_check CHECK (quantity > 0)
+      );
+
+      CREATE INDEX IF NOT EXISTS order_lines_order_idx
+        ON order_lines (order_number);
+      CREATE INDEX IF NOT EXISTS order_lines_ref_idx
+        ON order_lines (ref_id);
+
+      -- ── مزامنة العملاء والسطور من الطلبات ──────────────────────────────
+      -- الدالة بتعيد الحساب من orders بدل ما تزوّد عدّاد. الزيادة
+      -- بتتكرر لو الـUPSERT اتنفّذ مرتين؛ إعادة الحساب مبتتكررش.
+      CREATE OR REPLACE FUNCTION sync_order_side_tables()
+      RETURNS trigger AS $body$
+      DECLARE
+        v_total  numeric;
+        v_count  integer;
+        v_first  timestamptz;
+        v_last   timestamptz;
+        v_name   text;
+        line     jsonb;
+      BEGIN
+        -- 1) العميل
+        IF NEW.phone IS NOT NULL AND length(btrim(NEW.phone)) > 0 THEN
+          SELECT count(*), coalesce(sum(total_egp), 0), min(created_at), max(created_at)
+            INTO v_count, v_total, v_first, v_last
+            FROM orders
+           WHERE phone = NEW.phone;
+
+          v_name := coalesce(nullif(btrim(NEW.customer_name), ''), NEW.phone);
+
+          INSERT INTO customers (phone, name, first_seen_at, last_seen_at, orders_count, lifetime_egp)
+          VALUES (NEW.phone, v_name, v_first, v_last, v_count, v_total)
+          ON CONFLICT (phone) DO UPDATE SET
+            name          = EXCLUDED.name,
+            last_seen_at  = greatest(customers.last_seen_at, EXCLUDED.last_seen_at),
+            orders_count  = EXCLUDED.orders_count,
+            lifetime_egp  = EXCLUDED.lifetime_egp;
+        END IF;
+
+        -- 2) سطور الطلب — بنمسح ونعيد الكتابة عشان تعديل طلب موجود
+        --    ميخلّفش سطور قديمة مكرّرة.
+        DELETE FROM order_lines WHERE order_number = NEW.order_number;
+
+        IF jsonb_typeof(NEW.data -> 'items') = 'array' THEN
+          FOR line IN SELECT * FROM jsonb_array_elements(NEW.data -> 'items')
+          LOOP
+            CONTINUE WHEN line IS NULL;
+
+            INSERT INTO order_lines (
+              order_number, ref_id, kind, name_ar, quantity, line_total_egp
+            ) VALUES (
+              NEW.order_number,
+              coalesce(line ->> 'refId', line ->> 'productId', 'unknown'),
+              coalesce(line ->> 'kind', 'product'),
+              coalesce(line ->> 'nameAr', line ->> 'variantSummaryAr'),
+              greatest(coalesce(nullif(line ->> 'quantity', '')::numeric, 1), 0.001),
+              CASE
+                WHEN line ->> 'lineTotalEgp' IS NOT NULL
+                  THEN (line ->> 'lineTotalEgp')::numeric
+                WHEN line ->> 'unitPriceEgp' IS NOT NULL
+                  THEN (line ->> 'unitPriceEgp')::numeric
+                       * coalesce(nullif(line ->> 'quantity', '')::numeric, 1)
+                ELSE NULL
+              END
+            );
+          END LOOP;
+        END IF;
+
+        RETURN NULL;
+      END;
+      $body$ LANGUAGE plpgsql;
+
+      DO $do$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'orders_side_tables_trg') THEN
+          CREATE TRIGGER orders_side_tables_trg
+            AFTER INSERT OR UPDATE OF phone, customer_name, total_egp, data ON orders
+            FOR EACH ROW EXECUTE FUNCTION sync_order_side_tables();
+        END IF;
+      END $do$;
+    `,
+  },
+
+  /* ---------------------------------------------------------------- 3 --- */
+  {
+    version: 3,
+    name: "order_status_history",
+    sql: `
+      -- الحالة عمود واحد بيتكتب فوقه، فبعد أول تغيير مفيش إجابة على
+      -- "امتى اتأكد الطلب ومين أكّده". ده أول سؤال بيتسأل في أي نزاع
+      -- مع عميل، ومحتاج سجل إضافة-فقط.
+      CREATE TABLE IF NOT EXISTS order_events (
+        id           bigserial   PRIMARY KEY,
+        order_number text        NOT NULL REFERENCES orders(order_number) ON DELETE CASCADE,
+        from_status  text,
+        to_status    text        NOT NULL,
+        actor        text        NOT NULL DEFAULT 'system',
+        created_at   timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX IF NOT EXISTS order_events_order_idx
+        ON order_events (order_number, created_at DESC);
+      CREATE INDEX IF NOT EXISTS order_events_created_idx
+        ON order_events (created_at DESC);
+
+      CREATE OR REPLACE FUNCTION record_order_status_change()
+      RETURNS trigger AS $body$
+      BEGIN
+        IF TG_OP = 'INSERT' THEN
+          INSERT INTO order_events (order_number, from_status, to_status, actor)
+          VALUES (NEW.order_number, NULL, NEW.status, 'order_created');
+        ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+          INSERT INTO order_events (order_number, from_status, to_status, actor)
+          VALUES (NEW.order_number, OLD.status, NEW.status, 'status_update');
+        END IF;
+        RETURN NULL;
+      END;
+      $body$ LANGUAGE plpgsql;
+
+      DO $do$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'orders_status_history_trg') THEN
+          CREATE TRIGGER orders_status_history_trg
+            AFTER INSERT OR UPDATE OF status ON orders
+            FOR EACH ROW EXECUTE FUNCTION record_order_status_change();
+        END IF;
+      END $do$;
+    `,
+  },
+
+  /* ---------------------------------------------------------------- 4 --- */
+  {
+    version: 4,
+    name: "inventory_and_reservations",
+    sql: `
+      -- ── المخزون ────────────────────────────────────────────────────────
+      -- "المتاح" مش رقم مخزّن، ده مجموع محسوب: الموجود − المحجوز.
+      -- تخزينه كعمود معناها نسختين من الحقيقة بتختلفوا مع الوقت.
+      CREATE TABLE IF NOT EXISTS inventory (
+        product_id text        PRIMARY KEY,
+        on_hand    numeric     NOT NULL DEFAULT 0,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT inventory_on_hand_check CHECK (on_hand >= 0)
+      );
+
+      -- ── الحجز المؤقت ───────────────────────────────────────────────────
+      -- من غير حجز، عميلين ممكن يشوفوا آخر وحدة متاحة ويشتريها الاتنين.
+      -- الحجز بيخلق حالة بين "متاح" و"متباع"، وله وقت انتهاء عشان
+      -- سلة مهجورة متقفلش المخزون للأبد.
+      CREATE TABLE IF NOT EXISTS stock_reservations (
+        id           bigserial   PRIMARY KEY,
+        product_id   text        NOT NULL REFERENCES inventory(product_id) ON DELETE CASCADE,
+        quantity     numeric     NOT NULL,
+        order_number text        REFERENCES orders(order_number) ON DELETE CASCADE,
+        status       text        NOT NULL DEFAULT 'held',
+        expires_at   timestamptz NOT NULL DEFAULT now() + interval '15 minutes',
+        created_at   timestamptz NOT NULL DEFAULT now(),
+        -- قيد واحد بيمنع الحالتين النهائيتين من إنهم يحصلوا مع بعض
+        CONSTRAINT stock_reservations_status_check
+          CHECK (status IN ('held','committed','released','expired')),
+        CONSTRAINT stock_reservations_qty_check CHECK (quantity > 0)
+      );
+
+      CREATE INDEX IF NOT EXISTS stock_reservations_live_idx
+        ON stock_reservations (product_id, expires_at)
+        WHERE status = 'held';
+      CREATE INDEX IF NOT EXISTS stock_reservations_order_idx
+        ON stock_reservations (order_number);
+
+      -- ── سجل حركة المخزون ───────────────────────────────────────────────
+      -- كل تغيير سطر بإشارة وسبب. الموجود = مجموع السطور. ده بيسهّل
+      -- الإجابة على "ليه الرقم ده كده" بعد شهور.
+      CREATE TABLE IF NOT EXISTS stock_movements (
+        id              bigserial   PRIMARY KEY,
+        product_id      text        NOT NULL,
+        delta           numeric     NOT NULL,
+        reason          text        NOT NULL,
+        order_number    text,
+        created_at      timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT stock_movements_delta_check CHECK (delta <> 0)
+      );
+
+      CREATE INDEX IF NOT EXISTS stock_movements_product_idx
+        ON stock_movements (product_id, created_at DESC);
+    `,
+  },
+
+  /* ---------------------------------------------------------------- 5 --- */
+  {
+    version: 5,
+    name: "activity_log_and_visitor_events",
+    sql: `
+      -- ── سجل النشاط ─────────────────────────────────────────────────────
+      -- مين عمل إيه وامتى: تعديل حالة، حذف، تغيير كتالوج. إضافة-فقط
+      -- ومفيش تحديث ولا حذف، عشان السجل يفضل حجّة.
+      CREATE TABLE IF NOT EXISTS activity_log (
+        id          bigserial   PRIMARY KEY,
+        actor       text        NOT NULL DEFAULT 'system',
+        action      text        NOT NULL,
+        entity      text,
+        entity_id   text,
+        payload     jsonb,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX IF NOT EXISTS activity_log_created_idx
+        ON activity_log (created_at DESC);
+      CREATE INDEX IF NOT EXISTS activity_log_entity_idx
+        ON activity_log (entity, entity_id, created_at DESC);
+
+      -- ── أحداث الزيارة ──────────────────────────────────────────────────
+      -- الحدث بيتسجّل، والشخص لأ.
+      --
+      -- السبب: العميل اللي بيسلّم طلب مسجّل بالكامل بياناته — ده جزء من
+      -- التعاقد. الزائر اللي بيتصفّح بس مفيش تعاقد، وتسجيل هويته بدون
+      -- علمه مسؤولية قانونية على صاحب الموقع، ومش محتاجة أصلًا عشان
+      -- تعرف إيه اللي بيحصل في الموقع.
+      --
+      -- اللي بنخزّنه: المسار، ونوع الحدث، والوقت، ونوع الجهاز من
+      -- User-Agent، ومعرّف جلسة مجهول بيتولّد في الذاكرة وبينتهي مع
+      -- التاب. مفيش IP، مفيش إيميل، مفيش أي معرّف بيعيش بعد الجلسة.
+      CREATE TABLE IF NOT EXISTS visitor_events (
+        id           bigserial   PRIMARY KEY,
+        event        text        NOT NULL,
+        path         text        NOT NULL,
+        referrer     text,
+        device       text,
+        session_hash text,
+        created_at   timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT visitor_events_event_check
+          CHECK (event IN ('page_view','add_to_cart','checkout_start','product_view','search'))
+      );
+
+      CREATE INDEX IF NOT EXISTS visitor_events_created_idx
+        ON visitor_events (created_at DESC);
+      CREATE INDEX IF NOT EXISTS visitor_events_path_idx
+        ON visitor_events (path, created_at DESC);
+      CREATE INDEX IF NOT EXISTS visitor_events_event_idx
+        ON visitor_events (event, created_at DESC);
+    `,
+  },
+];

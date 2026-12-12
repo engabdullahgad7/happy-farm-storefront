@@ -26,6 +26,7 @@
  */
 import { Pool, type PoolClient } from "pg";
 import type { OrderRecord, OrderStatus, ProductOverride } from "@/types/store";
+import { runMigrations } from "./migrate";
 
 /**
  * One pool per process. Vercel reuses a warm function instance, so creating a
@@ -81,7 +82,12 @@ function pool(): Pool {
   return cachedPool;
 }
 
-async function query<T>(text: string, params: unknown[] = []): Promise<T[]> {
+/**
+ * Exported so feature modules (activity log, analytics) can read and write
+ * their own tables without duplicating the pool logic or reaching into
+ * private state.
+ */
+export async function query<T>(text: string, params: unknown[] = []): Promise<T[]> {
   const client: PoolClient = await pool().connect();
   try {
     const res = await client.query(text, params);
@@ -92,151 +98,65 @@ async function query<T>(text: string, params: unknown[] = []): Promise<T[]> {
 }
 
 /**
- * Creates the tables the dashboard needs. Safe to run on every boot.
- * Memoised per process so concurrent first requests run it once, not N times.
+ * Runs several statements on ONE connection, inside a transaction.
+ *
+ * This exists because `query()` above checks a client out of the pool for
+ * every single call. Calling `query("BEGIN")`, then `query(sql)`, then
+ * `query("COMMIT")` would send those three statements on up to three
+ * different connections — so `BEGIN` would open a transaction on a connection
+ * that nobody else is using, and the `COMMIT` would commit nothing. The
+ * failure is silent: every statement succeeds, and the rollback guarantee is
+ * simply gone.
+ *
+ * A real transaction needs the same client throughout, which is what this
+ * helper guarantees.
+ */
+export async function withTransaction<T>(
+  fn: (run: <R>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>
+): Promise<T> {
+  const client: PoolClient = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const run = async <R>(text: string, params: unknown[] = []): Promise<R[]> => {
+      const res = await client.query(text, params);
+      return res.rows as R[];
+    };
+    const result = await fn(run);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // The connection may already be dead; nothing left to roll back.
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Brings the database up to date by running any migrations that have not been
+ * applied yet. Memoised per process: a warm serverless instance pays this once.
+ *
+ * The migration list lives in `src/lib/schema.ts` and the runner in
+ * `src/lib/migrate.ts` — this function only supplies the connection, because
+ * the runner needs a real transaction, and a transaction needs one client.
  */
 export async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
-      await query(`
-        CREATE TABLE IF NOT EXISTS orders (
-          order_number   text PRIMARY KEY,
-          created_at     timestamptz NOT NULL DEFAULT now(),
-          status         text NOT NULL DEFAULT 'pending_confirmation',
-          customer_name  text NOT NULL,
-          phone          text NOT NULL,
-          zone_name      text,
-          total_egp      numeric,
-          data           jsonb NOT NULL
+      const results = await withTransaction((run) =>
+        runMigrations(
+          async <R>(text: string, params?: unknown[]) => run<R>(text, params),
+          { verbose: false }
         )
-      `);
-      await query(`
-        CREATE INDEX IF NOT EXISTS orders_created_at_idx
-          ON orders (created_at DESC)
-      `);
-      await query(`
-        CREATE TABLE IF NOT EXISTS product_overrides (
-          product_id text PRIMARY KEY,
-          payload    jsonb NOT NULL,
-          updated_at timestamptz NOT NULL DEFAULT now()
-        )
-      `);
-
-      // ── Constraints ──────────────────────────────────────────────────────
-      // The TypeScript types already say status is one of four strings, but the
-      // database accepted anything: a typo, a half-finished migration or a hand
-      // -written INSERT could leave a status the dashboard cannot render, and
-      // ORDER_STATUS_META[order.status] would come back undefined.
-      //
-      // Added with NOT VALID so an existing bad row cannot block the deploy;
-      // it still applies to every new write, so the table gets stricter from
-      // now on without a rewrite.
-      await query(`
-        DO $$
-        BEGIN
-          IF NOT EXISTS (
-            SELECT 1 FROM pg_constraint WHERE conname = 'orders_status_check'
-          ) THEN
-            ALTER TABLE orders
-              ADD CONSTRAINT orders_status_check
-              CHECK (status IN (
-                'pending_confirmation','confirmed','preparing','delivered'
-              )) NOT VALID;
-          END IF;
-        END $$;
-      `);
-
-      // A phone number is how the farm reaches the customer. An empty or junk
-      // value is a lost order, so refuse it at write time rather than find out
-      // when the driver cannot call.
-      await query(`
-        DO $$
-        BEGIN
-          IF NOT EXISTS (
-            SELECT 1 FROM pg_constraint WHERE conname = 'orders_phone_check'
-          ) THEN
-            ALTER TABLE orders
-              ADD CONSTRAINT orders_phone_check
-              CHECK (length(btrim(phone)) BETWEEN 8 AND 20) NOT VALID;
-          END IF;
-        END $$;
-      `);
-
-      // Money must never be negative. total_egp is nullable on purpose (a
-      // market-rate basket is quoted by the farm), so the check has to allow
-      // NULL explicitly.
-      await query(`
-        DO $$
-        BEGIN
-          IF NOT EXISTS (
-            SELECT 1 FROM pg_constraint WHERE conname = 'orders_total_check'
-          ) THEN
-            ALTER TABLE orders
-              ADD CONSTRAINT orders_total_check
-              CHECK (total_egp IS NULL OR total_egp >= 0) NOT VALID;
-          END IF;
-        END $$;
-      `);
-
-      // ── Undo history for product edits ───────────────────────────────────
-      // A price change is a one-row UPDATE. Without history, typing 4600
-      // instead of 460 overwrites the old price and there is nothing to
-      // compare against afterwards — the database has no memory of what it
-      // used to say.
-      //
-      // The trigger records every version BEFORE it is overwritten, so the
-      // previous payload is always recoverable. On INSERT there is no previous
-      // version yet (NEW/OLD is NULL), and those rows are skipped.
-      await query(`
-        CREATE TABLE IF NOT EXISTS product_override_history (
-          id         bigserial PRIMARY KEY,
-          product_id text        NOT NULL,
-          payload    jsonb       NOT NULL,
-          saved_at   timestamptz NOT NULL DEFAULT now()
-        )
-      `);
-
-      await query(`
-        CREATE INDEX IF NOT EXISTS product_override_history_product_idx
-          ON product_override_history (product_id, saved_at DESC)
-      `);
-
-      await query(`
-        CREATE OR REPLACE FUNCTION record_product_override_history()
-        RETURNS trigger AS $body$
-        BEGIN
-          IF TG_OP = 'UPDATE' AND OLD.payload IS DISTINCT FROM NEW.payload THEN
-            INSERT INTO product_override_history (product_id, payload, saved_at)
-            VALUES (OLD.product_id, OLD.payload, now());
-          ELSIF TG_OP = 'DELETE' THEN
-            INSERT INTO product_override_history (product_id, payload, saved_at)
-            VALUES (OLD.product_id, OLD.payload, now());
-          END IF;
-          RETURN NULL;
-        END;
-        $body$ LANGUAGE plpgsql
-      `);
-
-      await query(`
-        DO $do$
-        BEGIN
-          IF NOT EXISTS (
-            SELECT 1 FROM pg_trigger WHERE tgname = 'product_override_history_trg'
-          ) THEN
-            CREATE TRIGGER product_override_history_trg
-              AFTER UPDATE OR DELETE ON product_overrides
-              FOR EACH ROW EXECUTE FUNCTION record_product_override_history();
-          END IF;
-        END $do$;
-      `);
-
-      // ── Indexes ──────────────────────────────────────────────────────────
-      // The dashboard filters by status and sorts by date; without this the
-      // planner falls back to a sequential scan once the log grows.
-      await query(`
-        CREATE INDEX IF NOT EXISTS orders_status_created_idx
-          ON orders (status, created_at DESC)
-      `);
+      );
+      const applied = results.filter((r) => r.applied).length;
+      if (applied > 0) {
+        console.log(`[db] applied ${applied} migration(s)`);
+      }
     })().catch((err) => {
       // Let the next call retry instead of caching the failure forever.
       schemaReady = null;

@@ -6,6 +6,7 @@ import {
 } from "@/server/orderStore";
 import { isDatabaseConfigured } from "@/lib/db";
 import { isAdmin, sameOrigin } from "@/server/adminSession";
+import { recordActivity } from "@/server/activityLog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,12 +74,29 @@ export async function POST(request: NextRequest) {
       }
       const removed = await clearOrderRecords();
       console.warn(`[admin/orders/delete] wiped ${removed} orders on request`);
+      // المسح الكلي أخطر فعل في اللوحة، فلازم يفضل له أثر بعد ما
+      // البيانات نفسها تروح. السجل ده بيقول امتى وحصل إيه بالظبط.
+      void recordActivity({
+        actor: "admin",
+        action: "orders.clear_all",
+        entity: "orders",
+        entityId: null,
+        payload: { removed },
+      });
       return NextResponse.json({ ok: true, removed }, { headers: NO_STORE });
     }
     if (!body.orderNumber) {
       return NextResponse.json({ error: "invalid_body" }, { status: 400, headers: NO_STORE });
     }
     const removed = await deleteOrderRecord(body.orderNumber);
+    if (removed) {
+      void recordActivity({
+        actor: "admin",
+        action: "order.deleted",
+        entity: "orders",
+        entityId: body.orderNumber,
+      });
+    }
     return NextResponse.json({ ok: true, removed }, { headers: NO_STORE });
   } catch (error) {
     console.error("[admin/orders/delete] failed", error);

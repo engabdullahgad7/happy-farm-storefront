@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { SITE_CONFIG } from "@/data/site";
 import "@/app/globals.css";
@@ -148,7 +149,10 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <PageViewTracker />
+          {children}
+        </ThemeProvider>
         <MetaPixel />
       </body>
     </html>
