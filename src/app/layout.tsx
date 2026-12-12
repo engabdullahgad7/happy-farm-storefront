@@ -74,10 +74,7 @@ export const metadata: Metadata = {
     canonical: "/",
     languages: { ar: "/", en: "/en" },
   },
-  title: {
-    default: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn} — لحوم بلدي فاخرة في مصر`,
-    template: `%s | ${SITE_CONFIG.brandNameAr}`,
-  },
+  title: `${SITE_CONFIG.brandNameAr} | ${SITE_CONFIG.brandNameEn} — لحوم بلدي فاخرة في مصر`,
   description: SITE_CONFIG.descriptionAr,
   keywords: [
     "المزرعة السعيدة",
