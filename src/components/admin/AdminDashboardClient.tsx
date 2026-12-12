@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import type { CategoryMeta } from "@/data/products";
 import type { OrderRecord, OrderStatus, Product } from "@/types/store";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isDatabaseConfigured } from "@/lib/db";
 import {
   applyProductOverrides,
   readLocalProductOverrides,
@@ -67,13 +67,20 @@ export function AdminDashboardClient({
   categories,
   initialProducts,
 }: AdminDashboardClientProps) {
-  const supabaseEnabled = isSupabaseConfigured();
+  const dbEnabled = isDatabaseConfigured();
 
   const [mounted, setMounted] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const [locked, setLocked] = useState<{
+    terminal: boolean;
+    seconds: number;
+    name?: string;
+    phone?: string;
+    whatsapp?: string;
+  } | null>(null);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("poultry");
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -216,8 +223,23 @@ export function AdminDashboardClient({
         body: JSON.stringify({ password }),
       });
       if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          retryAfterSeconds?: number;
+          locked?: boolean;
+          terminal?: boolean;
+          support?: { name: string; phone: string; whatsapp: string } | null;
+        };
         setAuthError(data.error || "بيانات الدخول غير صحيحة.");
+        if (data.locked) {
+          setLocked({
+            terminal: Boolean(data.terminal),
+            seconds: data.retryAfterSeconds ?? 30,
+            name: data.support?.name,
+            phone: data.support?.phone,
+            whatsapp: data.support?.whatsapp,
+          });
+        }
         return;
       }
       setPassword("");
@@ -260,7 +282,7 @@ export function AdminDashboardClient({
       );
       setProducts(refreshed);
       showToast(
-        result.mode === "supabase"
+        result.mode === "neon"
           ? `تم تحديث أسعار الـ ${result.count} أصناف دواجن على Supabase فوراً`
           : `تم تحديث بورصة الدواجن (${result.count} أصناف) وتفعيلها فوراً في المتجر`
       );
@@ -329,6 +351,66 @@ export function AdminDashboardClient({
             </p>
           </div>
 
+          {locked ? (
+            <div className="mt-6 space-y-4">
+              <div className="rounded-xl border border-oxblood/40 bg-oxblood/10 px-4 py-3">
+                <p className="flex items-center gap-2 text-sm font-bold text-oxblood">
+                  <Lock className="h-4 w-4" />
+                  {locked.terminal ? "تم إغلاق الصفحة للأمان" : "تم إيقاف المحاولات مؤقتاً"}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                  {locked.terminal
+                    ? "تكررت محاولات الدخول الخاطئة، فأُغلقت هذه الصفحة حمايةً لبيانات المزرعة. لا يمكن فتحها مرة أخرى إلا بالرجوع لمصمم ومطور الموقع."
+                    : `انتظر ${locked.seconds >= 60 ? `${Math.ceil(locked.seconds / 60)} دقيقة` : `${locked.seconds} ثانية`} ثم أعد المحاولة.`}
+                </p>
+              </div>
+
+              {locked.terminal && (
+                <>
+                  <p className="text-center text-xs font-semibold text-ink">
+                    {locked.name || "المهندس عبدالله جاد"}
+                  </p>
+                  <a
+                    href={`https://wa.me/${locked.whatsapp || "201153079081"}?text=${encodeURIComponent(
+                      "السلام عليكم، لوحة تحكم المزرعة السعيدة اتقفلت وأحتاج فتحها."
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-bold text-canvas transition-opacity hover:opacity-90"
+                  >
+                    تواصل على واتساب — {locked.phone || "01153079081"}
+                  </a>
+                  <a
+                    href={`tel:+${locked.whatsapp || "201153079081"}`}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-hairline bg-surface text-sm font-semibold text-ink"
+                  >
+                    اتصال مباشر — {locked.phone || "01153079081"}
+                  </a>
+                </>
+              )}
+
+              {!locked.terminal && (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => {
+                    setLocked(null);
+                    setAuthError(null);
+                  }}
+                >
+                  فهمت، سأحاول بعد انتهاء المدة
+                </Button>
+              )}
+
+              <Link
+                href="/"
+                className="block text-center text-xs font-semibold text-ink-muted underline decoration-border-hairline underline-offset-4 hover:text-accent"
+              >
+                الرجوع إلى الموقع
+              </Link>
+            </div>
+          ) : (
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
 
             <div>
@@ -366,6 +448,7 @@ export function AdminDashboardClient({
               {authLoading ? "جارٍ التحقق..." : "دخول لوحة الإدارة"}
             </Button>
           </form>
+          )}
         </div>
       </div>
     );
@@ -391,9 +474,9 @@ export function AdminDashboardClient({
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-subtle px-3 py-1 text-[11px] font-semibold text-ink">
               <Database className="h-3.5 w-3.5 text-accent" />
               <span>
-                {supabaseEnabled
-                  ? "متصل بقاعدة بيانات Supabase"
-                  : "وضع المعاينة المحلية (جاهز لربط Supabase)"}
+                {dbEnabled
+                  ? "متصل بقاعدة بيانات Neon — الطلبات محفوظة دائماً"
+                  : "تحذير: الطلبات تُحفظ مؤقتاً حتى ربط Neon"}
               </span>
             </span>
           </div>

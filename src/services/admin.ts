@@ -1,6 +1,6 @@
 import { PRODUCTS } from "@/data/products";
 import type { Product, ProductOverride } from "@/types/store";
-import { getSupabaseClient } from "@/lib/supabase";
+import { isDatabaseConfigured, saveProductOverride } from "@/lib/db";
 
 const LOCAL_OVERRIDES_KEY = "happy-farm-product-overrides-v1";
 
@@ -88,7 +88,7 @@ function buildSupabaseProductRow(
  */
 export async function updateDailyPoultryBoard(
   updates: Array<{ id: string; priceEgp: number | null; inStock: boolean }>
-): Promise<{ mode: "supabase" | "local"; count: number }> {
+): Promise<{ mode: "neon" | "local"; count: number }> {
   const now = new Date().toISOString();
   const overrides = readLocalProductOverrides();
 
@@ -101,18 +101,18 @@ export async function updateDailyPoultryBoard(
   }
   writeLocalProductOverrides(overrides);
 
-  const supabase = getSupabaseClient();
-  if (supabase) {
+  if (isDatabaseConfigured()) {
     try {
-      const rows = updates
-        .map((u) => buildSupabaseProductRow(u.id, u.priceEgp, u.inStock, now))
-        .filter((r): r is NonNullable<typeof r> => Boolean(r));
-      if (rows.length > 0) {
-        await supabase.from("products").upsert(rows, { onConflict: "id" });
+      for (const item of updates) {
+        await saveProductOverride(item.id, {
+          priceEgp: item.priceEgp,
+          inStock: item.inStock,
+          updatedAt: now,
+        });
       }
-      return { mode: "supabase", count: updates.length };
-    } catch {
-      // Keep local update active
+      return { mode: "neon", count: updates.length };
+    } catch (error) {
+      console.error("[admin] poultry board save failed", error);
     }
   }
 
@@ -126,22 +126,18 @@ export async function updateProductPriceAndStock(
   productId: string,
   priceEgp: number | null,
   inStock: boolean
-): Promise<{ mode: "supabase" | "local" }> {
+): Promise<{ mode: "neon" | "local" }> {
   const now = new Date().toISOString();
   const overrides = readLocalProductOverrides();
   overrides[productId] = { priceEgp, inStock, updatedAt: now };
   writeLocalProductOverrides(overrides);
 
-  const supabase = getSupabaseClient();
-  if (supabase) {
+  if (isDatabaseConfigured()) {
     try {
-      const row = buildSupabaseProductRow(productId, priceEgp, inStock, now);
-      if (row) {
-        await supabase.from("products").upsert(row, { onConflict: "id" });
-      }
-      return { mode: "supabase" };
-    } catch {
-      // Keep local update active
+      await saveProductOverride(productId, { priceEgp, inStock, updatedAt: now });
+      return { mode: "neon" };
+    } catch (error) {
+      console.error("[admin] price save failed", error);
     }
   }
 

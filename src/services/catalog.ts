@@ -1,6 +1,6 @@
 import { BUNDLES } from "@/data/bundles";
 import { PRODUCT_CATEGORIES, PRODUCTS, type CategoryMeta } from "@/data/products";
-import { getSupabaseClient } from "@/lib/supabase";
+import { isDatabaseConfigured, listProductOverrides } from "@/lib/db";
 import type { Bundle, Product, ProductCategoryId } from "@/types/store";
 
 /**
@@ -43,31 +43,18 @@ export async function getProducts(
 ): Promise<Product[]> {
   let list = PRODUCTS;
 
-  const supabase = getSupabaseClient();
-  if (supabase) {
+  if (isDatabaseConfigured()) {
     try {
-      const { data, error } = await supabase
-        .from("products")
-        .select("id, price_egp, pricing_mode, in_stock");
-
-      if (!error && data && data.length > 0) {
-        const dbMap = new Map(data.map((r) => [r.id as string, r]));
-        list = PRODUCTS.map((item) => {
-          const row = dbMap.get(item.id);
-          if (!row) return item;
-          return {
-            ...item,
-            priceEgp:
-              row.price_egp === null || row.price_egp === undefined
-                ? null
-                : Number(row.price_egp),
-            pricingMode:
-              (row.pricing_mode as Product["pricingMode"]) || item.pricingMode,
-            inStock:
-              typeof row.in_stock === "boolean" ? row.in_stock : item.inStock,
-          };
-        });
-      }
+      const overrides = await listProductOverrides();
+      list = PRODUCTS.map((item) => {
+        const row = overrides[item.id];
+        if (!row) return item;
+        return {
+          ...item,
+          priceEgp: row.priceEgp ?? null,
+          inStock: typeof row.inStock === "boolean" ? row.inStock : item.inStock,
+        };
+      });
     } catch {
       // Fall back safely to static PRODUCTS
     }

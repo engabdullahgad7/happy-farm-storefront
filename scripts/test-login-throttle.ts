@@ -6,6 +6,7 @@ import {
   checkThrottle,
   registerFailure,
   clearThrottle,
+  isTerminalLock,
 } from "../src/server/loginThrottle";
 
 const IP = "203.0.113.9";
@@ -42,11 +43,13 @@ for (let i = 1; i <= 2; i += 1) {
 const thirdStage2 = registerFailure(IP);
 assert("3rd failure in stage 2 locks for 15min", !thirdStage2.allowed && (thirdStage2 as any).retryAfterSeconds === 900,
   JSON.stringify(thirdStage2));
+assert("during the 15min lock the page is closed (terminal)", isTerminalLock(IP) === true);
 
 // --- After the 15min lock, the policy resets to stage 1 (5 attempts) ---
 Date.now = () => realNow() + 16 * 60_000;
 const afterLongLock = checkThrottle(IP);
-assert("after 15min lock -> allowed", afterLongLock.allowed === true);
+assert("after 15min lock -> allowed again", afterLongLock.allowed === true);
+assert("no longer terminal after the lock expires", isTerminalLock(IP) === false);
 
 let stage1Again = true;
 for (let i = 1; i <= 4; i += 1) {

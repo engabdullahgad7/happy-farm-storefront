@@ -122,3 +122,14 @@ export function clientIp(req: Request): string {
   }
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
+
+/**
+ * True while the client is serving the harshest lock (the 15-minute one).
+ * The admin page uses this to close itself and hand control to the engineer
+ * instead of offering another password box.
+ */
+export function isTerminalLock(ip: string): boolean {
+  const bucket = buckets.get(ip);
+  if (!bucket) return false;
+  return bucket.lockedUntil > Date.now() && bucket.stage >= STAGES.length;
+}

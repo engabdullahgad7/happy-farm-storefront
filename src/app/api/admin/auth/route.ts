@@ -5,12 +5,36 @@ import {
   clearThrottle,
   checkThrottle,
   clientIp,
+  isTerminalLock,
   registerFailure,
 } from "@/server/loginThrottle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const NO_STORE = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
+
+/** The engineer the page hands control back to once the hardened lock trips. */
+const SUPPORT_DISPLAY = "01153079081";
+const SUPPORT_WA = "201153079081";
+const SUPPORT_NAME = "المهندس عبدالله جاد";
+
+function lockedResponse(retryAfterSeconds: number, terminal: boolean) {
+  const minutes = Math.ceil(retryAfterSeconds / 60);
+  const wait = minutes >= 2 ? `${minutes} دقيقة` : `${retryAfterSeconds} ثانية`;
+  const error = terminal
+    ? `تم إغلاق الصفحة للأمان بعد محاولات دخول خاطئة متكررة. للفتح مرة أخرى تواصل مع ${SUPPORT_NAME} على ${SUPPORT_DISPLAY}.`
+    : `محاولات كثيرة. انتظر ${wait} قبل المحاولة مرة أخرى.`;
+  return NextResponse.json(
+    {
+      error,
+      retryAfterSeconds,
+      locked: true,
+      terminal,
+      support: terminal ? { name: SUPPORT_NAME, phone: SUPPORT_DISPLAY, whatsapp: SUPPORT_WA } : null,
+    },
+    { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfterSeconds) } }
+  );
+}
 
 export async function GET(req: NextRequest) {
   return NextResponse.json({ authenticated: isAdmin(req) }, { headers: NO_STORE });
@@ -26,12 +50,7 @@ export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   const verdict = checkThrottle(ip);
   if (!verdict.allowed) {
-    const minutes = Math.ceil(verdict.retryAfterSeconds / 60);
-    const wait = minutes >= 2 ? `${minutes} دقيقة` : `${verdict.retryAfterSeconds} ثانية`;
-    return NextResponse.json(
-      { error: `محاولات كثيرة. انتظر ${wait} قبل المحاولة مرة أخرى.`, retryAfterSeconds: verdict.retryAfterSeconds },
-      { status: 429, headers: { ...NO_STORE, "Retry-After": String(verdict.retryAfterSeconds) } }
-    );
+    return lockedResponse(verdict.retryAfterSeconds, isTerminalLock(ip));
   }
 
   let password: unknown;
@@ -39,12 +58,7 @@ export async function POST(req: NextRequest) {
   if (typeof password !== "string" || password.length > 256 || !timingSafeEqual(createHash("sha256").update(password).digest(), createHash("sha256").update(expected).digest())) {
     const punished = registerFailure(ip);
     if (!punished.allowed && punished.retryAfterSeconds > 0) {
-      const minutes = Math.ceil(punished.retryAfterSeconds / 60);
-      const wait = minutes >= 2 ? `${minutes} دقيقة` : `${punished.retryAfterSeconds} ثانية`;
-      return NextResponse.json(
-        { error: `محاولات كثيرة. انتظر ${wait} قبل المحاولة مرة أخرى.`, retryAfterSeconds: punished.retryAfterSeconds },
-        { status: 429, headers: { ...NO_STORE, "Retry-After": String(punished.retryAfterSeconds) } }
-      );
+      return lockedResponse(punished.retryAfterSeconds, isTerminalLock(ip));
     }
     return NextResponse.json({ error: "كلمة المرور غير صحيحة." }, { status: 401, headers: NO_STORE });
   }

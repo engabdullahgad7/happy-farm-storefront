@@ -1,7 +1,6 @@
 import type { OrderInput, OrderRecord, OrderStatus } from "@/types/store";
 import { SITE_CONFIG } from "@/data/site";
 import { formatEGP } from "@/lib/format";
-import { getSupabaseClient } from "@/lib/supabase";
 
 const LOCAL_ORDERS_KEY = "happy-farm-orders-v1";
 
@@ -72,32 +71,6 @@ export async function submitOrder(input: OrderInput): Promise<OrderRecord> {
     status: "pending_confirmation",
   };
 
-  const supabase = getSupabaseClient();
-  if (supabase) {
-    try {
-      await supabase.from("orders").insert({
-        order_number: record.orderNumber,
-        customer_name: record.customerName,
-        customer_phone: record.phone,
-        delivery_zone: record.zoneNameAr,
-        address: record.address,
-        delivery_slot: record.deliverySlotAr,
-        payment_method: record.paymentMethod,
-        notes:
-          [record.notes, record.locationUrl ? `GPS: ${record.locationUrl}` : null]
-            .filter(Boolean)
-            .join(" | ") || null,
-        items_json: record.items,
-        subtotal_egp: record.subtotalEgp,
-        delivery_fee_egp: record.deliveryFeeEgp,
-        total_egp: record.totalEgp,
-        status: record.status,
-      });
-    } catch {
-      // Keep UX uninterrupted and rely on WhatsApp confirmation backup
-    }
-  }
-
   const current = readLocalOrders();
   writeLocalOrders([record, ...current]);
   return record;
@@ -150,47 +123,6 @@ export async function deleteAllOrders(): Promise<{ local: number; server: boolea
 }
 
 export async function getOrders(): Promise<OrderRecord[]> {
-  const supabase = getSupabaseClient();
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (!error && data) {
-        return data.map((row) => ({
-          orderNumber: row.order_number,
-          createdAt: row.created_at,
-          status: (row.status as OrderStatus) || "pending_confirmation",
-          customerName: row.customer_name,
-          phone: row.customer_phone,
-          zoneId: "custom",
-          zoneNameAr: row.delivery_zone,
-          address: row.address,
-          deliverySlotAr: row.delivery_slot || "",
-          paymentMethod: row.payment_method || "cod",
-          paymentLabelAr:
-            row.payment_method === "instapay"
-              ? "تحويل إنستا باي (InstaPay)"
-              : row.payment_method === "ewallet"
-              ? "محفظة إلكترونية"
-              : "الدفع عند الاستلام",
-          notes: row.notes || undefined,
-          items: Array.isArray(row.items_json) ? row.items_json : [],
-          subtotalEgp: Number(row.subtotal_egp || 0),
-          deliveryFeeEgp: Number(row.delivery_fee_egp || 0),
-          totalEgp: Number(row.total_egp || 0),
-          hasMarketRateItems: false,
-          requiresVipDeposit: false,
-        }));
-      }
-    } catch {
-      // Fall back to orders stored locally
-    }
-  }
-
   try {
     const response = await fetch("/api/orders", { cache: "no-store" });
     if (response.ok) {
@@ -207,18 +139,6 @@ export async function updateOrderStatus(
   orderNumber: string,
   status: OrderStatus
 ): Promise<void> {
-  const supabase = getSupabaseClient();
-  if (supabase) {
-    try {
-      await supabase
-        .from("orders")
-        .update({ status })
-        .eq("order_number", orderNumber);
-    } catch {
-      // Fall through to local update
-    }
-  }
-
   const orders = readLocalOrders();
   const updated = orders.map((o) =>
     o.orderNumber === orderNumber ? { ...o, status } : o

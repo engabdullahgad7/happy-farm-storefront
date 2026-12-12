@@ -1,18 +1,32 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { OrderRecord } from "@/types/store";
-import { getSupabaseAdminClient } from "@/lib/supabase";
+import type { OrderRecord, OrderStatus } from "@/types/store";
+import {
+  clearOrders,
+  deleteOrder,
+  isDatabaseConfigured,
+  listOrders,
+  saveOrder,
+  updateOrderStatus,
+} from "@/lib/db";
 
 /**
  * Server-side order log.
  *
- * Source of truth is Supabase when configured; otherwise orders are appended to
- * a JSON file so the farm still receives every order without a database setup.
- * The in-memory copy is a last-resort fallback for read-only filesystems.
+ * Source of truth is Neon Postgres when DATABASE_URL is configured. Until then
+ * orders fall back to a JSON file (and an in-memory list for read-only
+ * filesystems) so the farm still receives orders before the database is wired.
+ *
+ * Read the fallback honestly: /tmp is scratch space inside a serverless
+ * function. It survives a warm instance and disappears on a cold start, so the
+ * fallback is a stop-gap, not storage. `isPersistentStorage()` exists so the
+ * admin dashboard can say which mode it is in instead of pretending.
  */
 const DATA_DIR = process.env.HF_DATA_DIR || "/tmp/happy-farm";
 const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const memoryLog: OrderRecord[] = [];
+
+export { isPersistentStorage as isCentralStorage } from "@/lib/db";
 
 async function readFileOrders(): Promise<OrderRecord[]> {
   try {
@@ -34,6 +48,10 @@ async function writeFileOrders(orders: OrderRecord[]): Promise<void> {
 }
 
 export async function saveOrderRecord(order: OrderRecord): Promise<void> {
+  if (isDatabaseConfigured()) {
+    await saveOrder(order);
+    return;
+  }
   memoryLog.unshift(order);
   const current = await readFileOrders();
   const deduped = [
@@ -44,6 +62,9 @@ export async function saveOrderRecord(order: OrderRecord): Promise<void> {
 }
 
 export async function listOrderRecords(): Promise<OrderRecord[]> {
+  if (isDatabaseConfigured()) {
+    return listOrders();
+  }
   const fileOrders = await readFileOrders();
   return [...memoryLog, ...fileOrders].filter(
     (order, index, all) =>
@@ -53,13 +74,8 @@ export async function listOrderRecords(): Promise<OrderRecord[]> {
 
 /** Permanently removes one order (dashboard cleanup). Returns true when found. */
 export async function deleteOrderRecord(orderNumber: string): Promise<boolean> {
-  const supabase = getSupabaseAdminClient();
-  if (supabase) {
-    try {
-      await supabase.from("orders").delete().eq("order_number", orderNumber);
-    } catch {
-      // fall through to the local log
-    }
+  if (isDatabaseConfigured()) {
+    return deleteOrder(orderNumber);
   }
 
   const before = memoryLog.length;
@@ -75,14 +91,8 @@ export async function deleteOrderRecord(orderNumber: string): Promise<boolean> {
 
 /** Wipes the whole dashboard log (the «حذف كل الطلبات» action). */
 export async function clearOrderRecords(): Promise<number> {
-  const supabase = getSupabaseAdminClient();
-  if (supabase) {
-    try {
-      // PostgREST refuses a delete without a filter: match every row explicitly.
-      await supabase.from("orders").delete().gte("created_at", "1970-01-01");
-    } catch {
-      // fall through to the local log
-    }
+  if (isDatabaseConfigured()) {
+    return clearOrders();
   }
 
   const current = await readFileOrders();
@@ -90,4 +100,30 @@ export async function clearOrderRecords(): Promise<number> {
   memoryLog.length = 0;
   await writeFileOrders([]);
   return removed;
+}
+
+/** Moves one order along the fulfilment flow. */
+export async function setOrderStatus(
+  orderNumber: string,
+  status: OrderStatus
+): Promise<boolean> {
+  if (isDatabaseConfigured()) {
+    return updateOrderStatus(orderNumber, status);
+  }
+
+  let changed = false;
+  for (const order of memoryLog) {
+    if (order.orderNumber === orderNumber) {
+      order.status = status;
+      changed = true;
+    }
+  }
+  const current = await readFileOrders();
+  const next = current.map((order) => {
+    if (order.orderNumber !== orderNumber) return order;
+    changed = true;
+    return { ...order, status };
+  });
+  if (changed) await writeFileOrders(next);
+  return changed;
 }

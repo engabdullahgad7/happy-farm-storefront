@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteOrderRecord, clearOrderRecords } from "@/server/orderStore";
-import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase";
+import { isDatabaseConfigured } from "@/lib/db";
 import { isAdmin, sameOrigin } from "@/server/adminSession";
 
 export const runtime = "nodejs";
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   // centrally, so only this device holds the order.
   return NextResponse.json(
     {
-      centralStore: Boolean(getSupabaseAdminClient()) || isSupabaseConfigured(),
+      centralStore: isDatabaseConfigured(),
       ...NO_STORE,
     },
     { headers: NO_STORE }
