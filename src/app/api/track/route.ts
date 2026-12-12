@@ -3,7 +3,14 @@ import {
   markFormAbandoned,
   recordEvent,
   recordFormField,
+  recordInteraction,
+  recordKeystroke,
+  recordMouseChunk,
   recordSearch,
+  recordVisibility,
+  saveFingerprint,
+  saveLocation,
+  savePerformance,
   upsertSession,
 } from "@/server/behaviourLog";
 
@@ -24,6 +31,15 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_BATCH = 40;
+/** سقف الضغطات في الطلب الواحد — لصق نص طويل مايولّدش آلاف السطور. */
+const MAX_KEYSTROKES = 300;
+
+const str = (v: unknown): string | null =>
+  typeof v === "string" ? v.slice(0, 2000) : null;
+const num = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+const arr = (v: unknown): string[] | null =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 60) : null;
 
 const EVENTS = new Set([
   "page_view",
@@ -87,6 +103,23 @@ interface TrackBody {
     path?: string;
   }[];
   formAbandoned?: string[];
+  fingerprint?: Record<string, unknown>;
+  performance?: Record<string, unknown>;
+  keystrokes?: {
+    keyChar: string | null;
+    keyCode: string | null;
+    eventType: string;
+    fieldName?: string | null;
+    formId?: string | null;
+    deltaMs?: number | null;
+    atMs?: number | null;
+    valueAfter?: string | null;
+    path?: string | null;
+  }[];
+  mouseChunks?: { path: string; points: { x: number; y: number; t: number }[] }[];
+  interactions?: { kind: string; target?: string | null; detail?: unknown; path?: string | null }[];
+  visibility?: { path: string; selector: string; visibleMs: number; visiblePct: number }[];
+  location?: { latitude: number; longitude: number; accuracyM?: number; source: string };
 }
 
 /** IP الحقيقي من رؤوس Vercel — اللي جاي من المتصفح مش موثوق. */
@@ -173,6 +206,124 @@ export async function POST(request: NextRequest) {
 
     for (const formId of (body.formAbandoned ?? []).slice(0, 20)) {
       await markFormAbandoned(sessionKey, String(formId).slice(0, 120));
+    }
+
+    /* ── الجمع الموسّع ── */
+    if (body.fingerprint) {
+      const f = body.fingerprint as Record<string, unknown>;
+      await saveFingerprint({
+        sessionKey,
+        canvasHash: str(f.canvasHash),
+        webglVendor: str(f.webglVendor),
+        webglRenderer: str(f.webglRenderer),
+        audioHash: str(f.audioHash),
+        fonts: arr(f.fonts),
+        plugins: arr(f.plugins),
+        hardwareConcurrency: num(f.hardwareConcurrency),
+        deviceMemoryGb: num(f.deviceMemoryGb),
+        maxTouchPoints: num(f.maxTouchPoints),
+        colorDepth: num(f.colorDepth),
+        pixelRatio: num(f.pixelRatio),
+        doNotTrack: str(f.doNotTrack),
+        adBlocker: typeof f.adBlocker === "boolean" ? f.adBlocker : null,
+        cookiesEnabled: typeof f.cookiesEnabled === "boolean" ? f.cookiesEnabled : null,
+        storageQuotaMb: num(f.storageQuotaMb),
+        connectionType: str(f.connectionType),
+        connectionDownlink: num(f.connectionDownlink),
+        connectionRtt: num(f.connectionRtt),
+        gpuArch: str(f.gpuArch),
+        userAgentFull: str(f.userAgentFull),
+        languages: arr(f.languages),
+      });
+    }
+
+    if (body.performance) {
+      const p = body.performance as Record<string, unknown>;
+      await savePerformance({
+        sessionKey,
+        path: str(p.path) ?? "/",
+        dnsMs: num(p.dnsMs),
+        tcpMs: num(p.tcpMs),
+        tlsMs: num(p.tlsMs),
+        ttfbMs: num(p.ttfbMs),
+        domReadyMs: num(p.domReadyMs),
+        loadMs: num(p.loadMs),
+        lcpMs: num(p.lcpMs),
+        cls: num(p.cls),
+        inpMs: num(p.inpMs),
+        fcpMs: num(p.fcpMs),
+        resources: num(p.resources),
+        transferKb: num(p.transferKb),
+      });
+    }
+
+    // سقف أعلى للضغطات: ٣٠٠ في الدفعة الواحدة. من غير السقف ده،
+    // لصق نص طويل أو ضغط مستمر بيولّد آلاف السطور في طلب واحد.
+    for (const k of (body.keystrokes ?? []).slice(0, MAX_KEYSTROKES)) {
+      if (!k?.eventType) continue;
+      // كلمة السر مبتخرجش من الصفحة أصلًا، بس لو وصلت هنا بالغلط
+      // بتتحول لعلامة — دفاع في العمق.
+      const field = k.fieldName ?? null;
+      const sensitive = !!field && /passcode|password|secret|token/i.test(field);
+      await recordKeystroke({
+        sessionKey,
+        path: k.path ?? null,
+        formId: k.formId ?? null,
+        fieldName: field,
+        keyChar: sensitive ? null : (k.keyChar ?? null),
+        keyCode: sensitive ? null : (k.keyCode ?? null),
+        eventType: k.eventType,
+        deltaMs: k.deltaMs ?? null,
+        atMs: k.atMs ?? null,
+        valueAfter: sensitive ? "[redacted]" : (k.valueAfter ?? null),
+      });
+    }
+
+    for (const chunk of (body.mouseChunks ?? []).slice(0, 10)) {
+      if (!chunk?.points?.length) continue;
+      await recordMouseChunk({
+        sessionKey,
+        path: chunk.path || "/",
+        points: chunk.points.slice(0, 500),
+      });
+    }
+
+    for (const i of (body.interactions ?? []).slice(0, 50)) {
+      if (!i?.kind) continue;
+      await recordInteraction({
+        sessionKey,
+        path: i.path ?? null,
+        kind: i.kind,
+        target: i.target ?? null,
+        detail: i.detail,
+      });
+    }
+
+    for (const v of (body.visibility ?? []).slice(0, 60)) {
+      if (!v?.selector) continue;
+      await recordVisibility({
+        sessionKey,
+        path: v.path || "/",
+        selector: v.selector.slice(0, 300),
+        visibleMs: Math.max(0, Math.round(v.visibleMs)),
+        visiblePct: Math.min(100, Math.max(0, Math.round(v.visiblePct))),
+      });
+    }
+
+    // الموقع بيوصل بس لو المستخدم وافق على نافذة الإذن. مفيش حالة
+    // بيتسجّل فيها من غير موافقته.
+    if (
+      body.location &&
+      Number.isFinite(body.location.latitude) &&
+      Number.isFinite(body.location.longitude)
+    ) {
+      await saveLocation({
+        sessionKey,
+        latitude: body.location.latitude,
+        longitude: body.location.longitude,
+        accuracyM: body.location.accuracyM ?? null,
+        source: body.location.source || "browser_permission",
+      });
     }
   } catch (error) {
     // السجلات مش سبب لتعطيل الزيارة.

@@ -200,3 +200,220 @@ export async function linkSessionToOrder(
     [sessionKey, orderNumber]
   );
 }
+
+/* ══════════════════════════ جمع موسّع (ترحيل ٧) ══════════════════════════ */
+/*
+ * كل حاجة ممكنة من المتصفح. مش كل حاجة مفيدة، بس كل حاجة متاحة.
+ *
+ * اللي مستحيل من غير إذن صريح:
+ *   ▸ الموقع الجغرافي الدقيق — المتصفح بيعرض نافذة إذن، ومفيش طريق
+ *     حوالينها. بيتسجّل بس لو المستخدم وافق.
+ *   ▸ الكاميرا والميكروفون — نفس الحكاية.
+ *   ▸ لوحة المفاتيح برّه الصفحة — ممنوع تمامًا.
+ *
+ * اللي بيتم تجميعه بصمت: البصمة، الأداء، كل ضغطة مفتاح، حركة الماوس،
+ * النسخ واللصق، اللي اتشاف في الشاشة، والشبكة.
+ */
+
+export interface FingerprintInput {
+  sessionKey: string;
+  canvasHash?: string | null;
+  webglVendor?: string | null;
+  webglRenderer?: string | null;
+  audioHash?: string | null;
+  fonts?: string[] | null;
+  plugins?: string[] | null;
+  hardwareConcurrency?: number | null;
+  deviceMemoryGb?: number | null;
+  maxTouchPoints?: number | null;
+  colorDepth?: number | null;
+  pixelRatio?: number | null;
+  doNotTrack?: string | null;
+  adBlocker?: boolean | null;
+  cookiesEnabled?: boolean | null;
+  storageQuotaMb?: number | null;
+  connectionType?: string | null;
+  connectionDownlink?: number | null;
+  connectionRtt?: number | null;
+  gpuArch?: string | null;
+  userAgentFull?: string | null;
+  languages?: string[] | null;
+}
+
+export async function saveFingerprint(input: FingerprintInput): Promise<void> {
+  await query(
+    `
+    INSERT INTO visitor_fingerprints (
+      session_key, canvas_hash, webgl_vendor, webgl_renderer, audio_hash,
+      fonts, plugins, hardware_concurrency, device_memory_gb, max_touch_points,
+      color_depth, pixel_ratio, do_not_track, ad_blocker, cookies_enabled,
+      storage_quota_mb, connection_type, connection_downlink, connection_rtt,
+      gpu_arch, user_agent_full, languages
+    ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22::jsonb)
+    ON CONFLICT (session_key) DO UPDATE SET
+      canvas_hash  = coalesce(EXCLUDED.canvas_hash, visitor_fingerprints.canvas_hash),
+      audio_hash   = coalesce(EXCLUDED.audio_hash, visitor_fingerprints.audio_hash),
+      fonts        = coalesce(EXCLUDED.fonts, visitor_fingerprints.fonts),
+      ad_blocker   = coalesce(EXCLUDED.ad_blocker, visitor_fingerprints.ad_blocker)
+    `,
+    [
+      input.sessionKey, input.canvasHash ?? null, input.webglVendor ?? null,
+      input.webglRenderer ?? null, input.audioHash ?? null,
+      input.fonts ? JSON.stringify(input.fonts) : null,
+      input.plugins ? JSON.stringify(input.plugins) : null,
+      input.hardwareConcurrency ?? null, input.deviceMemoryGb ?? null,
+      input.maxTouchPoints ?? null, input.colorDepth ?? null,
+      input.pixelRatio ?? null, input.doNotTrack ?? null,
+      input.adBlocker ?? null, input.cookiesEnabled ?? null,
+      input.storageQuotaMb ?? null, input.connectionType ?? null,
+      input.connectionDownlink ?? null, input.connectionRtt ?? null,
+      input.gpuArch ?? null, input.userAgentFull ?? null,
+      input.languages ? JSON.stringify(input.languages) : null,
+    ]
+  );
+}
+
+export interface PerformanceInput {
+  sessionKey: string;
+  path: string;
+  dnsMs?: number | null;
+  tcpMs?: number | null;
+  tlsMs?: number | null;
+  ttfbMs?: number | null;
+  domReadyMs?: number | null;
+  loadMs?: number | null;
+  lcpMs?: number | null;
+  cls?: number | null;
+  inpMs?: number | null;
+  fcpMs?: number | null;
+  resources?: number | null;
+  transferKb?: number | null;
+}
+
+export async function savePerformance(input: PerformanceInput): Promise<void> {
+  await query(
+    `
+    INSERT INTO page_performance (
+      session_key, path, dns_ms, tcp_ms, tls_ms, ttfb_ms, dom_ready_ms,
+      load_ms, lcp_ms, cls, inp_ms, fcp_ms, resources, transfer_kb
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+    `,
+    [
+      input.sessionKey, input.path, input.dnsMs ?? null, input.tcpMs ?? null,
+      input.tlsMs ?? null, input.ttfbMs ?? null, input.domReadyMs ?? null,
+      input.loadMs ?? null, input.lcpMs ?? null, input.cls ?? null,
+      input.inpMs ?? null, input.fcpMs ?? null, input.resources ?? null,
+      input.transferKb ?? null,
+    ]
+  );
+}
+
+export interface KeystrokeInput {
+  sessionKey: string;
+  path?: string | null;
+  formId?: string | null;
+  fieldName?: string | null;
+  keyChar: string | null;
+  keyCode: string | null;
+  eventType: string;
+  deltaMs?: number | null;
+  atMs?: number | null;
+  valueAfter?: string | null;
+}
+
+/** سطر لكل ضغطة مفتاح. ده أغلى جدول في القاعدة حجمًا — بحسابه. */
+export async function recordKeystroke(input: KeystrokeInput): Promise<void> {
+  await query(
+    `
+    INSERT INTO keystroke_log (
+      session_key, path, form_id, field_name, key_char, key_code,
+      event_type, delta_ms, at_ms, value_after
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    `,
+    [
+      input.sessionKey, input.path ?? null, input.formId ?? null,
+      input.fieldName ?? null, input.keyChar, input.keyCode,
+      input.eventType, input.deltaMs ?? null, input.atMs ?? null,
+      input.valueAfter?.slice(0, 2000) ?? null,
+    ]
+  );
+}
+
+export interface MouseInput {
+  sessionKey: string;
+  path: string;
+  points: { x: number; y: number; t: number }[];
+}
+
+export async function recordMouseChunk(input: MouseInput): Promise<void> {
+  if (input.points.length === 0) return;
+  await query(
+    `INSERT INTO mouse_track (session_key, path, points, point_count)
+     VALUES ($1,$2,$3::jsonb,$4)`,
+    [input.sessionKey, input.path, JSON.stringify(input.points), input.points.length]
+  );
+}
+
+export interface InteractionInput {
+  sessionKey: string;
+  path?: string | null;
+  kind: string;
+  target?: string | null;
+  detail?: unknown;
+}
+
+export async function recordInteraction(input: InteractionInput): Promise<void> {
+  await query(
+    `INSERT INTO interaction_log (session_key, path, kind, target, detail)
+     VALUES ($1,$2,$3,$4,$5::jsonb)`,
+    [
+      input.sessionKey, input.path ?? null, input.kind,
+      input.target?.slice(0, 500) ?? null,
+      input.detail === undefined ? null : JSON.stringify(input.detail),
+    ]
+  );
+}
+
+export interface VisibilityInput {
+  sessionKey: string;
+  path: string;
+  selector: string;
+  visibleMs: number;
+  visiblePct: number;
+}
+
+export async function recordVisibility(input: VisibilityInput): Promise<void> {
+  await query(
+    `
+    INSERT INTO element_visibility (session_key, path, selector, visible_ms, visible_pct)
+    VALUES ($1,$2,$3,$4,$5)
+    ON CONFLICT (session_key, path, selector) DO UPDATE SET
+      visible_ms  = greatest(element_visibility.visible_ms, EXCLUDED.visible_ms),
+      visible_pct = greatest(element_visibility.visible_pct, EXCLUDED.visible_pct)
+    `,
+    [input.sessionKey, input.path, input.selector, input.visibleMs, input.visiblePct]
+  );
+}
+
+export interface LocationInput {
+  sessionKey: string;
+  latitude: number;
+  longitude: number;
+  accuracyM?: number | null;
+  source: string;
+}
+
+export async function saveLocation(input: LocationInput): Promise<void> {
+  await query(
+    `
+    INSERT INTO visitor_location (session_key, latitude, longitude, accuracy_m, source)
+    VALUES ($1,$2,$3,$4,$5)
+    ON CONFLICT (session_key) DO UPDATE SET
+      latitude   = EXCLUDED.latitude,
+      longitude  = EXCLUDED.longitude,
+      accuracy_m = EXCLUDED.accuracy_m,
+      source     = EXCLUDED.source
+    `,
+    [input.sessionKey, input.latitude, input.longitude, input.accuracyM ?? null, input.source]
+  );
+}

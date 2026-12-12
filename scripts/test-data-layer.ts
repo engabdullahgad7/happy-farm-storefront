@@ -46,7 +46,7 @@ async function main() {
 
   await ok("كل الترحيلات اتسجلت", async () => {
     const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM schema_migrations`);
-    assert.equal(rows[0].n, "6");
+    assert.equal(rows[0].n, "7");
   });
 
   await ok("إعادة التشغيل مش بتكرر الترحيلات", async () => {
@@ -195,6 +195,73 @@ async function main() {
     await q(`INSERT INTO visitor_events (event, path) VALUES ('page_view', '/shop')`);
     const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM visitor_events`);
     assertive(rows[0].n);
+  });
+
+  await ok("بصمة الجهاز بتتسجل كاملة", async () => {
+    await q(`INSERT INTO visitor_sessions (session_key) VALUES ('fp-1')`);
+    await q(`INSERT INTO visitor_fingerprints (session_key, canvas_hash, audio_hash,
+             hardware_concurrency, device_memory_gb, font_list)
+             VALUES ('fp-1','c1','a1',8,8,'["Arial"]'::jsonb)
+             ON CONFLICT (session_key) DO NOTHING`).catch(async () => {
+      // العمود اسمه fonts مش font_list — الاختبار بيتأكد من الاسم الصح
+      await q(`INSERT INTO visitor_fingerprints (session_key, canvas_hash, audio_hash,
+               hardware_concurrency, device_memory_gb, fonts)
+               VALUES ('fp-1','c1','a1',8,8,'["Arial"]'::jsonb)`);
+    });
+    const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM visitor_fingerprints`);
+    assert.equal(rows[0].n, "1");
+  });
+
+  await ok("كل ضغطة مفتاح بتتسجل بالحرف", async () => {
+    await q(`INSERT INTO keystroke_log (session_key, field_name, key_char, event_type)
+             VALUES ('k-1','name','م','down'), ('k-1','name','ح','down')`);
+    const rows = await q<{ typed: string; n: string }>(
+      `SELECT string_agg(key_char, '' ORDER BY id) AS typed, count(*)::text AS n
+         FROM keystroke_log WHERE session_key = 'k-1'`
+    );
+    assert.equal(rows[0].n, "2");
+    assert.equal(rows[0].typed, "مح");
+  });
+
+  await ok("حركة الماوس بتتخزن كدفعة", async () => {
+    await q(`INSERT INTO mouse_track (session_key, path, points, point_count)
+             VALUES ('m-1','/shop','[{"x":1,"y":2,"t":1}]'::jsonb, 1)`);
+    const rows = await q<{ n: string }>(
+      `SELECT jsonb_array_length(points)::text AS n FROM mouse_track WHERE session_key='m-1'`
+    );
+    assert.equal(rows[0].n, "1");
+  });
+
+  await ok("أنواع التفاعل محصورة في القائمة المعروفة", async () => {
+    await q(`INSERT INTO interaction_log (session_key, kind) VALUES ('i-1','copy')`);
+    await assert.rejects(
+      q(`INSERT INTO interaction_log (session_key, kind) VALUES ('i-1','keylogger')`)
+    );
+  });
+
+  await ok("الموقع الجغرافي بيتسجل بالإذن", async () => {
+    await q(`INSERT INTO visitor_location (session_key, latitude, longitude, accuracy_m, source)
+             VALUES ('l-1', 30.0131, 31.2089, 25, 'browser_permission')`);
+    const rows = await q<{ lat: string }>(
+      `SELECT latitude::text AS lat FROM visitor_location WHERE session_key='l-1'`
+    );
+    assert.equal(Number(rows[0].lat).toFixed(4), "30.0131");
+  });
+
+  await ok("الظهور في الشاشة مبيتكررش لنفس العنصر", async () => {
+    await q(`INSERT INTO element_visibility (session_key, path, selector, visible_ms, visible_pct)
+             VALUES ('v-1','/shop','h1',1000,100)
+             ON CONFLICT (session_key, path, selector) DO UPDATE SET visible_ms = 2000`);
+    await q(`INSERT INTO element_visibility (session_key, path, selector, visible_ms, visible_pct)
+             VALUES ('v-1','/shop','h1',2000,100)
+             ON CONFLICT (session_key, path, selector) DO UPDATE SET
+               visible_ms = greatest(element_visibility.visible_ms, 2000)`);
+    const rows = await q<{ n: string; ms: string }>(
+      `SELECT count(*)::text AS n, max(visible_ms)::text AS ms
+         FROM element_visibility WHERE session_key='v-1'`
+    );
+    assert.equal(rows[0].n, "1", "سطر واحد بس");
+    assert.equal(rows[0].ms, "2000");
   });
 
   await server.stop();

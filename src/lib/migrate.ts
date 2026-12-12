@@ -41,7 +41,15 @@ export async function runMigrations(
 
   const results: MigrationResult[] = [];
 
-  for (const migration of MIGRATIONS) {
+  // الترتيب بالرقم مش بترتيب الكتابة في الملف.
+  //
+  // ده مش تفصيلة: الترحيل ٧ بيعدّل جدول أنشأه الترحيل ٦. لو اتكتب قبل
+  // ٦ في المصفوفة (وده اللي حصل فعلًا)، بينفّذ الأول وبيفشل بـ
+  // "relation does not exist". الاعتماد على ترتيب الكتابة هشّ — رقم
+  // الترحيل هو العقد.
+  const ordered = [...MIGRATIONS].sort((a, b) => a.version - b.version);
+
+  for (const migration of ordered) {
     if (done.has(migration.version)) {
       results.push({ ...label(migration), applied: false });
       continue;

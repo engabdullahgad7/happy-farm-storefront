@@ -2,6 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import {
+  collectFingerprint,
+  collectPerformance,
+  type CollectedFingerprint,
+  type CollectedPerformance,
+} from "./collectors";
 
 /**
  * جامع التتبّع الكامل في المتصفح.
@@ -121,6 +127,34 @@ export function Tracker() {
   const lastClick = useRef<{ label: string; at: number }>({ label: "", at: 0 });
   const currentPath = useRef<string>("");
 
+  /* ── طوابير الجمع الموسّع ── */
+  const keystrokes = useRef<
+    {
+      keyChar: string | null;
+      keyCode: string | null;
+      eventType: string;
+      fieldName?: string | null;
+      formId?: string | null;
+      deltaMs?: number | null;
+      atMs?: number | null;
+      valueAfter?: string | null;
+      path?: string | null;
+    }[]
+  >([]);
+  const mousePoints = useRef<{ x: number; y: number; t: number }[]>([]);
+  const interactions = useRef<
+    { kind: string; target?: string | null; detail?: unknown; path?: string | null }[]
+  >([]);
+  const visibility = useRef<
+    { path: string; selector: string; visibleMs: number; visiblePct: number }[]
+  >([]);
+  const fingerprint = useRef<CollectedFingerprint | null>(null);
+  const perfSnapshot = useRef<CollectedPerformance | null>(null);
+  const lastKeyAt = useRef<number>(0);
+  const lcp = useRef<number | null>(null);
+  const cls = useRef<number>(0);
+  const inp = useRef<number | null>(null);
+
   /* ---------------------------------------------------------- الإرسال --- */
 
   const flush = useRef((useBeacon: boolean) => {
@@ -155,7 +189,21 @@ export function Tracker() {
       searches: searches.current.splice(0, searches.current.length),
       formFields: formFields.current.splice(0, formFields.current.length),
       formAbandoned: abandoned.current.splice(0, abandoned.current.length),
+      fingerprint: fingerprint.current ?? undefined,
+      performance: perfSnapshot.current
+        ? { ...perfSnapshot.current, path: currentPath.current, inpMs: inp.current, lcpMs: lcp.current, cls: cls.current }
+        : undefined,
+      keystrokes: keystrokes.current.splice(0, keystrokes.current.length),
+      mouseChunks:
+        mousePoints.current.length > 0
+          ? [{ path: currentPath.current, points: mousePoints.current.splice(0, mousePoints.current.length) }]
+          : undefined,
+      interactions: interactions.current.splice(0, interactions.current.length),
+      visibility: visibility.current.splice(0, visibility.current.length),
     };
+
+    // البصمة بتتبعت مرة واحدة في عمر الجلسة.
+    if (fingerprint.current) fingerprint.current = null;
 
     sessionSent.current = true;
     const body = JSON.stringify(payload);
@@ -320,6 +368,232 @@ export function Tracker() {
     window.addEventListener("error", onError);
     document.addEventListener("visibilitychange", onVisibility);
 
+    /* ── كل حرف ── */
+    // بتتسجّل الضغطة الواحدة بالحرف والتوقيت. المهلة بين الحروف بتفرّق
+    // بين كتابة إنسان وضغط زر مسجّل — ومفيش طريقة تانية نعرف بيها.
+    const onKeyDown = (nativeEvent: KeyboardEvent) => {
+      const el = nativeEvent.target as HTMLInputElement | null;
+      const isField =
+        el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+      const sensitive = !!el?.name && /passcode|password|secret|token/i.test(el.name);
+      const now = Date.now();
+
+      keystrokes.current.push({
+        // الحرف الحقيقي. في حقول كلمة السر بيتسجّل null من أول لحظة —
+        // مش بيتسجّل وبعدين بيتشال.
+        keyChar: sensitive ? null : nativeEvent.key.slice(0, 8),
+        keyCode: sensitive ? null : nativeEvent.code?.slice(0, 20) ?? null,
+        eventType: nativeEvent.key === "Enter" ? "enter" : "down",
+        fieldName: el?.name ?? null,
+        formId:
+          el?.closest("form")?.getAttribute("data-track-form") ??
+          el?.closest("form")?.id ??
+          null,
+        deltaMs: lastKeyAt.current ? now - lastKeyAt.current : null,
+        atMs: Math.round(performance.now()),
+        valueAfter: sensitive ? "[redacted]" : isField ? el.value.slice(0, 200) : null,
+        path: currentPath.current,
+      });
+      lastKeyAt.current = now;
+
+      // سقف محلي: لو الطابور كبر، بنبعت بدل ما نستنى.
+      if (keystrokes.current.length >= 120) flush.current(false);
+      if (nativeEvent.key === "Enter") flush.current(false);
+    };
+
+    /* ── حركة الماوس ── */
+    // نقطة كل ٦٠ مللي تقريبًا. كل حركة بكسل = بيانات ضخمة بدون
+    // معلومة إضافية عن المسار.
+    let lastMouseAt = 0;
+    const onMouseMove = (nativeEvent: MouseEvent) => {
+      const now = Date.now();
+      if (now - lastMouseAt < 60) return;
+      lastMouseAt = now;
+      mousePoints.current.push({
+        x: Math.round(nativeEvent.clientX),
+        y: Math.round(nativeEvent.clientY),
+        t: now,
+      });
+      if (mousePoints.current.length >= 400) flush.current(false);
+    };
+
+    /* ── نسخ ولصق وتحديد ── */
+    const onCopy = () => {
+      const sel = window.getSelection()?.toString() ?? "";
+      interactions.current.push({
+        kind: "copy",
+        path: currentPath.current,
+        detail: { length: sel.length, text: sel.slice(0, 500) },
+      });
+    };
+    const onPaste = (nativeEvent: Event) => {
+      const text = (nativeEvent as ClipboardEvent).clipboardData?.getData("text") ?? "";
+      interactions.current.push({
+        kind: "paste",
+        path: currentPath.current,
+        target: (nativeEvent.target as HTMLElement)?.tagName,
+        detail: { length: text.length, text: text.slice(0, 500) },
+      });
+    };
+    const onCut = () => {
+      interactions.current.push({ kind: "cut", path: currentPath.current });
+    };
+    const onSelect = () => {
+      const sel = window.getSelection()?.toString() ?? "";
+      if (sel.length < 3) return;
+      interactions.current.push({
+        kind: "select",
+        path: currentPath.current,
+        detail: { length: sel.length, text: sel.slice(0, 500) },
+      });
+    };
+
+    /* ── تركيز الحقول ── */
+    const onFocus = (nativeEvent: FocusEvent) => {
+      const el = nativeEvent.target as HTMLInputElement | null;
+      if (!el?.name) return;
+      interactions.current.push({
+        kind: "focus",
+        path: currentPath.current,
+        target: el.name,
+      });
+    };
+    const onBlur = (nativeEvent: FocusEvent) => {
+      const el = nativeEvent.target as HTMLInputElement | null;
+      if (!el?.name) return;
+      interactions.current.push({
+        kind: "blur",
+        path: currentPath.current,
+        target: el.name,
+        detail: { filled: el.value.length > 0, length: el.value.length },
+      });
+    };
+
+    /* ── تغيير المقاس والاتجاه ── */
+    const onResize = () => {
+      interactions.current.push({
+        kind: "resize",
+        path: currentPath.current,
+        detail: { w: window.innerWidth, h: window.innerHeight },
+      });
+    };
+    const onOrientation = () => {
+      interactions.current.push({
+        kind: "orientation",
+        path: currentPath.current,
+        detail: { angle: (screen.orientation as ScreenOrientation | undefined)?.angle ?? null },
+      });
+    };
+
+    /* ── الخمول والعودة ── */
+    let idleTimer: number | undefined;
+    const resetIdle = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        interactions.current.push({
+          kind: "idle",
+          path: currentPath.current,
+          detail: { afterMs: 30_000 },
+        });
+        flush.current(false);
+      }, 30_000);
+    };
+
+    /* ── اللي اتشاف في الشاشة ── */
+    // العناصر المهمة بس — مش كل عنصر في الصفحة. اختيار محدود عشان
+    // الجدول يفضل مفيد مش مجرد أرشيف.
+    let visibilityObserver: IntersectionObserver | null = null;
+    const seen = new Map<string, { start: number; pct: number }>();
+    try {
+      visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const el = entry.target as HTMLElement;
+            const selector =
+              el.getAttribute("data-track") ||
+              (el.id ? `#${el.id}` : null) ||
+              el.tagName.toLowerCase();
+            const existing = seen.get(selector);
+
+            if (entry.isIntersecting) {
+              seen.set(selector, {
+                start: Date.now(),
+                pct: Math.max(existing?.pct ?? 0, Math.round(entry.intersectionRatio * 100)),
+              });
+            } else if (existing) {
+              visibility.current.push({
+                path: currentPath.current,
+                selector,
+                visibleMs: Date.now() - existing.start,
+                visiblePct: existing.pct,
+              });
+              seen.delete(selector);
+            }
+          }
+        },
+        { threshold: [0, 0.25, 0.5, 0.75, 1] }
+      );
+      const targets = document.querySelectorAll("h1,h2,section,[data-track]");
+      targets.forEach((t) => {
+        if (targets.length <= 60) visibilityObserver?.observe(t);
+      });
+    } catch {
+      // IntersectionObserver مش متاح — بنكمل من غيره.
+    }
+
+    /* ── مؤشرات الويب الحيوية ── */
+    let lcpObserver: PerformanceObserver | null = null;
+    let clsObserver: PerformanceObserver | null = null;
+    let inpObserver: PerformanceObserver | null = null;
+    try {
+      lcpObserver = new PerformanceObserver((list) => {
+        const entries = list.getEntries();
+        const last = entries[entries.length - 1];
+        if (last) lcp.current = Math.round(last.startTime);
+      });
+      lcpObserver.observe({ type: "largest-contentful-paint", buffered: true });
+    } catch { /* غير مدعوم */ }
+    try {
+      clsObserver = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const e = entry as PerformanceEntry & { value?: number; hadRecentInput?: boolean };
+          if (!e.hadRecentInput) cls.current += e.value ?? 0;
+        }
+      });
+      clsObserver.observe({ type: "layout-shift", buffered: true });
+    } catch { /* غير مدعوم */ }
+    try {
+      inpObserver = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          inp.current = Math.round(entry.duration);
+        }
+      });
+      inpObserver.observe({ type: "event", buffered: true } as PerformanceObserverInit);
+    } catch { /* غير مدعوم */ }
+
+    /* ── البصمة والأداء — مرة واحدة ── */
+    void collectFingerprint().then((fp) => {
+      fingerprint.current = fp;
+      flush.current(false);
+    });
+    window.setTimeout(() => {
+      perfSnapshot.current = collectPerformance();
+    }, 1500);
+
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("copy", onCopy);
+    window.addEventListener("paste", onPaste);
+    window.addEventListener("cut", onCut);
+    window.addEventListener("select", onSelect, true);
+    window.addEventListener("focusin", onFocus, true);
+    window.addEventListener("focusout", onBlur, true);
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("orientationchange", onOrientation);
+    window.addEventListener("touchstart", resetIdle, { passive: true });
+    window.addEventListener("keydown", resetIdle, { passive: true });
+    resetIdle();
+
     const timer = window.setInterval(() => flush.current(false), FLUSH_INTERVAL_MS);
 
     return () => {
@@ -330,6 +604,23 @@ export function Tracker() {
       window.removeEventListener("hf:search", onSearch as EventListener);
       window.removeEventListener("error", onError);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("copy", onCopy);
+      window.removeEventListener("paste", onPaste);
+      window.removeEventListener("cut", onCut);
+      window.removeEventListener("select", onSelect, true);
+      window.removeEventListener("focusin", onFocus, true);
+      window.removeEventListener("focusout", onBlur, true);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onOrientation);
+      window.removeEventListener("touchstart", resetIdle);
+      window.removeEventListener("keydown", resetIdle);
+      window.clearTimeout(idleTimer);
+      visibilityObserver?.disconnect();
+      lcpObserver?.disconnect();
+      clsObserver?.disconnect();
+      inpObserver?.disconnect();
       window.clearInterval(timer);
       flush.current(true);
     };

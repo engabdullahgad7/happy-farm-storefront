@@ -496,4 +496,141 @@ export const MIGRATIONS: Migration[] = [
         ON visitor_events (event, created_at DESC);
     `,
   },
+  /* ---------------------------------------------------------------- 7 --- */
+  {
+    version: 7,
+    name: "exhaustive_collection",
+    sql: `
+      /* بصمة الجهاز */
+      CREATE TABLE IF NOT EXISTS visitor_fingerprints (
+        id                   bigserial   PRIMARY KEY,
+        session_key          text        NOT NULL UNIQUE,
+        canvas_hash          text,
+        webgl_vendor         text,
+        webgl_renderer       text,
+        audio_hash           text,
+        fonts                jsonb,
+        plugins              jsonb,
+        hardware_concurrency integer,
+        device_memory_gb     numeric,
+        max_touch_points     integer,
+        color_depth          integer,
+        pixel_ratio          numeric,
+        do_not_track         text,
+        ad_blocker           boolean,
+        cookies_enabled      boolean,
+        storage_quota_mb     numeric,
+        connection_type      text,
+        connection_downlink  numeric,
+        connection_rtt       integer,
+        gpu_arch             text,
+        user_agent_full      text,
+        languages            jsonb,
+        created_at           timestamptz NOT NULL DEFAULT now()
+      );
+
+      /* أداء كل صفحة */
+      CREATE TABLE IF NOT EXISTS page_performance (
+        id           bigserial   PRIMARY KEY,
+        session_key  text,
+        path         text,
+        dns_ms       integer,
+        tcp_ms       integer,
+        tls_ms       integer,
+        ttfb_ms      integer,
+        dom_ready_ms integer,
+        load_ms      integer,
+        lcp_ms       integer,
+        cls          numeric,
+        inp_ms       integer,
+        fcp_ms       integer,
+        resources    integer,
+        transfer_kb  numeric,
+        created_at   timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS page_performance_created_idx
+        ON page_performance (created_at DESC);
+
+      /* كل حرف */
+      CREATE TABLE IF NOT EXISTS keystroke_log (
+        id          bigserial   PRIMARY KEY,
+        session_key text        NOT NULL,
+        path        text,
+        form_id     text,
+        field_name  text,
+        key_char    text,
+        key_code    text,
+        event_type  text,
+        delta_ms    integer,
+        at_ms       bigint,
+        value_after text,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS keystroke_log_session_idx
+        ON keystroke_log (session_key, created_at DESC);
+      CREATE INDEX IF NOT EXISTS keystroke_log_field_idx
+        ON keystroke_log (field_name, created_at DESC);
+
+      /* حركة الماوس */
+      CREATE TABLE IF NOT EXISTS mouse_track (
+        id          bigserial   PRIMARY KEY,
+        session_key text        NOT NULL,
+        path        text,
+        points      jsonb       NOT NULL,
+        point_count integer     NOT NULL,
+        chunk_start timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS mouse_track_session_idx
+        ON mouse_track (session_key, chunk_start DESC);
+
+      /* التفاعلات الواعية */
+      CREATE TABLE IF NOT EXISTS interaction_log (
+        id          bigserial   PRIMARY KEY,
+        session_key text        NOT NULL,
+        path        text,
+        kind        text        NOT NULL,
+        target      text,
+        detail      jsonb,
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT interaction_log_kind_check CHECK (kind IN (
+          'focus','blur','copy','paste','cut','select','contextmenu',
+          'resize','orientation','visibility','idle','resume',
+          'media_play','media_pause','media_seek','print','scroll_position'
+        ))
+      );
+      CREATE INDEX IF NOT EXISTS interaction_log_session_idx
+        ON interaction_log (session_key, created_at DESC);
+
+      /* اللي اتشاف في الشاشة */
+      CREATE TABLE IF NOT EXISTS element_visibility (
+        id            bigserial   PRIMARY KEY,
+        session_key   text,
+        path          text,
+        selector      text        NOT NULL,
+        visible_ms    integer     NOT NULL DEFAULT 0,
+        visible_pct   integer     NOT NULL DEFAULT 0,
+        first_seen_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (session_key, path, selector)
+      );
+      CREATE INDEX IF NOT EXISTS element_visibility_selector_idx
+        ON element_visibility (selector, visible_ms DESC);
+
+      /* الموقع الجغرافي — بإذن صريح بس */
+      CREATE TABLE IF NOT EXISTS visitor_location (
+        id          bigserial   PRIMARY KEY,
+        session_key text        NOT NULL UNIQUE,
+        latitude    numeric,
+        longitude   numeric,
+        accuracy_m  numeric,
+        source      text        NOT NULL,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+
+      /* توسيع سجل الأحداث */
+      ALTER TABLE visitor_event_log ADD COLUMN IF NOT EXISTS element_path text;
+      ALTER TABLE visitor_event_log ADD COLUMN IF NOT EXISTS modifiers jsonb;
+      ALTER TABLE visitor_event_log ADD COLUMN IF NOT EXISTS viewport_w integer;
+      ALTER TABLE visitor_event_log ADD COLUMN IF NOT EXISTS viewport_h integer;
+    `,
+  },
 ];
