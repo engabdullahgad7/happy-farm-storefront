@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { PageViewTracker } from "@/components/analytics/PageViewTracker";
+import { Suspense } from "react";
+import { Tracker } from "@/components/analytics/Tracker";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { SITE_CONFIG } from "@/data/site";
 import "@/app/globals.css";
@@ -150,7 +151,11 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <ThemeProvider>
-          <PageViewTracker />
+          {/* Suspense: useSearchParams لازم يتحاط بحاجز، وإلا كل صفحة
+              بتبقى dynamic وتفقد البناء الثابت. */}
+          <Suspense fallback={null}>
+            <Tracker />
+          </Suspense>
           {children}
         </ThemeProvider>
         <MetaPixel />

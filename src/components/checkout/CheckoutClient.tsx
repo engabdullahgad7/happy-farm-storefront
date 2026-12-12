@@ -191,9 +191,18 @@ export function CheckoutClient() {
       // so a failed notify never counts as a purchase.
       try {
         const invoiceDataUrl = createInvoiceDataUrl(record, isEn);
+        // الجلسة بتروح مع الطلب عشان السيرفر يربط التتبّع بالعميل.
+        // من غير الربط ده، سجل الزيارات بيبقى جزيرة لوحده.
+        const sessionKey =
+          typeof window !== "undefined"
+            ? window.localStorage.getItem("hf_sid")
+            : null;
         const res = await fetch("/api/orders/notify", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(sessionKey ? { "x-hf-session": sessionKey } : {}),
+          },
           body: JSON.stringify({ order: record, invoiceDataUrl }),
         });
         const notify = (await res.json()) as { ok?: boolean };

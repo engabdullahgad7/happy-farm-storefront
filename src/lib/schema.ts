@@ -278,6 +278,113 @@ export const MIGRATIONS: Migration[] = [
     `,
   },
 
+  /* ---------------------------------------------------------------- 6 --- */
+  {
+    version: 6,
+    name: "full_behaviour_tracking",
+    sql: `
+  /* ── 1 · الجلسات ──────────────────────────────────────────────────── */
+  CREATE TABLE IF NOT EXISTS visitor_sessions (
+    id            bigserial   PRIMARY KEY,
+    session_key   text        NOT NULL UNIQUE,
+    ip            text,
+    user_agent    text,
+    device        text,
+    os            text,
+    browser       text,
+    language      text,
+    timezone      text,
+    screen        text,
+    viewport      text,
+    referrer      text,
+    landing_path  text,
+    utm_source    text,
+    utm_medium    text,
+    utm_campaign  text,
+    customer_id   bigint      REFERENCES customers(id) ON DELETE SET NULL,
+    order_number  text        REFERENCES orders(order_number) ON DELETE SET NULL,
+    started_at    timestamptz NOT NULL DEFAULT now(),
+    last_seen_at  timestamptz NOT NULL DEFAULT now(),
+    page_views    integer     NOT NULL DEFAULT 0,
+    event_count   integer     NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS visitor_sessions_started_idx
+    ON visitor_sessions (started_at DESC);
+  CREATE INDEX IF NOT EXISTS visitor_sessions_ip_idx
+    ON visitor_sessions (ip, started_at DESC);
+  CREATE INDEX IF NOT EXISTS visitor_sessions_customer_idx
+    ON visitor_sessions (customer_id);
+
+  /* ── 2 · الأحداث ──────────────────────────────────────────────────── */
+  CREATE TABLE IF NOT EXISTS visitor_event_log (
+    id           bigserial   PRIMARY KEY,
+    session_key  text        NOT NULL,
+    event        text        NOT NULL,
+    path         text,
+    label        text,
+    value_num    numeric,
+    value_text   text,
+    x            integer,
+    y            integer,
+    scroll_pct   integer,
+    duration_ms  integer,
+    meta         jsonb,
+    created_at   timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE INDEX IF NOT EXISTS visitor_event_log_session_idx
+    ON visitor_event_log (session_key, created_at DESC);
+  CREATE INDEX IF NOT EXISTS visitor_event_log_event_idx
+    ON visitor_event_log (event, created_at DESC);
+  CREATE INDEX IF NOT EXISTS visitor_event_log_path_idx
+    ON visitor_event_log (path, created_at DESC);
+  CREATE INDEX IF NOT EXISTS visitor_event_log_created_idx
+    ON visitor_event_log (created_at DESC);
+
+  /* ── 3 · البحث ────────────────────────────────────────────────────── */
+  CREATE TABLE IF NOT EXISTS search_queries (
+    id           bigserial   PRIMARY KEY,
+    session_key  text,
+    query        text        NOT NULL,
+    results      integer,
+    clicked_ref  text,
+    path         text,
+    created_at   timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE INDEX IF NOT EXISTS search_queries_created_idx
+    ON search_queries (created_at DESC);
+  CREATE INDEX IF NOT EXISTS search_queries_query_idx
+    ON search_queries (query);
+
+  /* ── 4 · النماذج وحرف بحرف ────────────────────────────────────────── */
+  -- كل سطر = حقل واحد في نموذج واحد. مش بنخزّن قيمة كل ضغطة كسطر
+  -- منفصل: الحقل اللي بيتكتب فيه ٢٠ حرف كان هيعمل ٢٠ سطر، وبعد شهور
+  -- الجدول يبقى ملايين السطور من غير فايدة. بنخزّن القيمة النهائية
+  -- ومسار الكتابة، وبنخزّن حالة التخلّي عن النموذج كسطر مستقل.
+  CREATE TABLE IF NOT EXISTS form_events (
+    id           bigserial   PRIMARY KEY,
+    session_key  text,
+    form_id      text        NOT NULL,
+    field_name   text        NOT NULL,
+    value        text,
+    value_len    integer,
+    edits        integer     NOT NULL DEFAULT 0,
+    path         text,
+    abandoned    boolean     NOT NULL DEFAULT false,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (session_key, form_id, field_name)
+  );
+
+  CREATE INDEX IF NOT EXISTS form_events_form_idx
+    ON form_events (form_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS form_events_abandoned_idx
+    ON form_events (abandoned) WHERE abandoned = true;
+`,
+  },
+
   /* ---------------------------------------------------------------- 4 --- */
   {
     version: 4,

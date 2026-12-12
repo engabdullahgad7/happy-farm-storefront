@@ -46,7 +46,7 @@ async function main() {
 
   await ok("كل الترحيلات اتسجلت", async () => {
     const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM schema_migrations`);
-    assert.equal(rows[0].n, "5");
+    assert.equal(rows[0].n, "6");
   });
 
   await ok("إعادة التشغيل مش بتكرر الترحيلات", async () => {

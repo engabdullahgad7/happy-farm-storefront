@@ -3,6 +3,7 @@ import type { OrderRecord } from "@/types/store";
 import { saveOrderRecord } from "@/server/orderStore";
 import { pushOrderToWhatsApp, isWhatsAppConfigured } from "@/server/whatsapp";
 import { verifyOrderTotals } from "@/server/orderPricing";
+import { linkSessionToOrder } from "@/server/behaviourLog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,6 +79,14 @@ export async function POST(request: Request) {
     }
 
     await saveOrderRecord(order);
+
+    // ربط الجلسة بالطلب: ده اللي بيحوّل سجل التتبّع من "حد زار
+    // الموقع" إلى "الجلسة اللي كتبت البحث ده هي نفسها اللي طلبت".
+    // best-effort — لو فشل، الطلب محفوظ أصلًا.
+    const sessionKey = request.headers.get("x-hf-session");
+    if (sessionKey) {
+      void linkSessionToOrder(sessionKey, order.orderNumber).catch(() => {});
+    }
 
     const imageBase64 =
       typeof body.invoiceDataUrl === "string" &&

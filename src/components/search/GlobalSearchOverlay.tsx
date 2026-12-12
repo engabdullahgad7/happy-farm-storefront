@@ -97,10 +97,21 @@ export function GlobalSearchOverlay() {
           <input
             ref={inputRef}
             type="search"
+            name="site_search"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setActiveIndex(0);
+            }}
+            // البحث بيتتبعت بعد ما المستخدم يهدى ٧٠٠ مللي — إرسال
+            // كل حرف معناه طلب لكل ضغطة، والنص النص-مكتوب مالوش فايدة
+            // في التقارير ("ز" و"زب" و"زبد" مش تلات عمليات بحث).
+            onBlur={() => {
+              const term = query.trim();
+              if (term.length < 2) return;
+              window.dispatchEvent(
+                new CustomEvent("hf:search", { detail: { query: term, results: results.length } })
+              );
             }}
             placeholder={isEn ? "Search cuts, boxes, butter, honey…" : "ابحث عن قطيعة، بوكس، زبدة، عسل…"}
             aria-label={isEn ? "Search the site" : "ابحث في الموقع"}
