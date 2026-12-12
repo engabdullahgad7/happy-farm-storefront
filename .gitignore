@@ -34,3 +34,8 @@ Thumbs.db
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# نسخ قاعدة البيانات — فيها بيانات عملاء، مش للريبو
+backups/
+*.sql.gz
+hf-*.sql
