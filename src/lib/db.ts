@@ -178,6 +178,58 @@ export async function ensureSchema(): Promise<void> {
         END $$;
       `);
 
+      // ── Undo history for product edits ───────────────────────────────────
+      // A price change is a one-row UPDATE. Without history, typing 4600
+      // instead of 460 overwrites the old price and there is nothing to
+      // compare against afterwards — the database has no memory of what it
+      // used to say.
+      //
+      // The trigger records every version BEFORE it is overwritten, so the
+      // previous payload is always recoverable. On INSERT there is no previous
+      // version yet (NEW/OLD is NULL), and those rows are skipped.
+      await query(`
+        CREATE TABLE IF NOT EXISTS product_override_history (
+          id         bigserial PRIMARY KEY,
+          product_id text        NOT NULL,
+          payload    jsonb       NOT NULL,
+          saved_at   timestamptz NOT NULL DEFAULT now()
+        )
+      `);
+
+      await query(`
+        CREATE INDEX IF NOT EXISTS product_override_history_product_idx
+          ON product_override_history (product_id, saved_at DESC)
+      `);
+
+      await query(`
+        CREATE OR REPLACE FUNCTION record_product_override_history()
+        RETURNS trigger AS $body$
+        BEGIN
+          IF TG_OP = 'UPDATE' AND OLD.payload IS DISTINCT FROM NEW.payload THEN
+            INSERT INTO product_override_history (product_id, payload, saved_at)
+            VALUES (OLD.product_id, OLD.payload, now());
+          ELSIF TG_OP = 'DELETE' THEN
+            INSERT INTO product_override_history (product_id, payload, saved_at)
+            VALUES (OLD.product_id, OLD.payload, now());
+          END IF;
+          RETURN NULL;
+        END;
+        $body$ LANGUAGE plpgsql
+      `);
+
+      await query(`
+        DO $do$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_trigger WHERE tgname = 'product_override_history_trg'
+          ) THEN
+            CREATE TRIGGER product_override_history_trg
+              AFTER UPDATE OR DELETE ON product_overrides
+              FOR EACH ROW EXECUTE FUNCTION record_product_override_history();
+          END IF;
+        END $do$;
+      `);
+
       // ── Indexes ──────────────────────────────────────────────────────────
       // The dashboard filters by status and sorts by date; without this the
       // planner falls back to a sequential scan once the log grows.

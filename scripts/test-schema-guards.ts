@@ -144,6 +144,53 @@ async function main() {
     assert.equal(rows[0].n, "4");
   });
 
+  await ok("records the old payload before a price is overwritten", async () => {
+    await query(
+      `INSERT INTO product_overrides (product_id, payload) VALUES ('p1', '{"priceEgp":460}'::jsonb)`
+    );
+    await query(
+      `UPDATE product_overrides SET payload = '{"priceEgp":4600}'::jsonb WHERE product_id = 'p1'`
+    );
+    const rows = await query<{ payload: { priceEgp: number } }>(
+      `SELECT payload FROM product_override_history WHERE product_id = 'p1'`
+    );
+    assert.equal(rows.length, 1, "نسخة واحدة للقيمة القديمة");
+    assert.equal(rows[0].payload.priceEgp, 460, "السعر القديم محفوظ");
+  });
+
+  await ok("does not log history for the first insert", async () => {
+    const rows = await query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM product_override_history WHERE product_id = 'p2'`
+    );
+    await query(
+      `INSERT INTO product_overrides (product_id, payload) VALUES ('p2', '{"priceEgp":100}'::jsonb)`
+    );
+    const after = await query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM product_override_history WHERE product_id = 'p2'`
+    );
+    assert.equal(after[0].n, "0", "مفيش قيمة قديمة في أول كتابة");
+    assert.equal(rows[0].n, "0");
+  });
+
+  await ok("keeps the payload of a deleted override", async () => {
+    await query(`DELETE FROM product_overrides WHERE product_id = 'p2'`);
+    const rows = await query<{ payload: { priceEgp: number } }>(
+      `SELECT payload FROM product_override_history WHERE product_id = 'p2'`
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].payload.priceEgp, 100);
+  });
+
+  await ok("saving the same payload twice logs nothing", async () => {
+    await query(
+      `UPDATE product_overrides SET payload = '{"priceEgp":4600}'::jsonb WHERE product_id = 'p1'`
+    );
+    const rows = await query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM product_override_history WHERE product_id = 'p1'`
+    );
+    assert.equal(rows[0].n, "1", "لسه نسخة واحدة — مفيش تكرار");
+  });
+
   await server.stop();
   await db.close();
 
