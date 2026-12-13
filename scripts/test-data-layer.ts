@@ -46,7 +46,7 @@ async function main() {
 
   await ok("كل الترحيلات اتسجلت", async () => {
     const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM schema_migrations`);
-    assert.equal(rows[0].n, "7");
+    assert.equal(rows[0].n, "8");
   });
 
   await ok("إعادة التشغيل مش بتكرر الترحيلات", async () => {
@@ -197,30 +197,49 @@ async function main() {
     assertive(rows[0].n);
   });
 
-  await ok("بصمة الجهاز بتتسجل كاملة", async () => {
-    await q(`INSERT INTO visitor_sessions (session_key) VALUES ('fp-1')`);
-    await q(`INSERT INTO visitor_fingerprints (session_key, canvas_hash, audio_hash,
-             hardware_concurrency, device_memory_gb, font_list)
-             VALUES ('fp-1','c1','a1',8,8,'["Arial"]'::jsonb)
-             ON CONFLICT (session_key) DO NOTHING`).catch(async () => {
-      // العمود اسمه fonts مش font_list — الاختبار بيتأكد من الاسم الصح
-      await q(`INSERT INTO visitor_fingerprints (session_key, canvas_hash, audio_hash,
-               hardware_concurrency, device_memory_gb, fonts)
-               VALUES ('fp-1','c1','a1',8,8,'["Arial"]'::jsonb)`);
-    });
-    const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM visitor_fingerprints`);
-    assert.equal(rows[0].n, "1");
+  /* قرار البند ٠٢: جدول البصمة اتقفل. الاختبار بيتأكد إن الكود مبيستخدمهوش. */
+  await ok("البصمة الرقمية اتشالت من الكود", async () => {
+    const src = await import("node:fs/promises").then((fs) =>
+      fs.readFile("src/server/behaviourLog.ts", "utf8")
+    );
+    assert.equal(src.includes("INSERT INTO visitor_fingerprints"), false);
+    const client = await import("node:fs/promises").then((fs) =>
+      fs.readFile("src/components/analytics/collectors.ts", "utf8")
+    );
+    assert.equal(/canvasFingerprint|audioFingerprint|webglStats|detectedFonts/.test(client), false);
   });
 
-  await ok("كل ضغطة مفتاح بتتسجل بالحرف", async () => {
-    await q(`INSERT INTO keystroke_log (session_key, field_name, key_char, event_type)
-             VALUES ('k-1','name','م','down'), ('k-1','name','ح','down')`);
-    const rows = await q<{ typed: string; n: string }>(
-      `SELECT string_agg(key_char, '' ORDER BY id) AS typed, count(*)::text AS n
+  await ok("إيقاع الكتابة بيتسجل من غير أي حرف", async () => {
+    await q(`INSERT INTO keystroke_log (session_key, event_type, delta_ms, backspaces)
+             VALUES ('k-1','rhythm',120,0), ('k-1','rhythm',90,1)`);
+    const rows = await q<{ n: string; gaps: string }>(
+      `SELECT count(*)::text AS n, string_agg(delta_ms::text, ',' ORDER BY id) AS gaps
          FROM keystroke_log WHERE session_key = 'k-1'`
     );
     assert.equal(rows[0].n, "2");
-    assert.equal(rows[0].typed, "مح");
+    assert.equal(rows[0].gaps, "120,90");
+  });
+
+  await ok("الداتابيز بترفض تخزين حرف (قيد)", async () => {
+    let rejected = false;
+    try {
+      await q(`INSERT INTO keystroke_log (session_key, key_char, event_type)
+               VALUES ('k-2','م','down')`);
+    } catch {
+      rejected = true;
+    }
+    assert.equal(rejected, true);
+  });
+
+  await ok("الداتابيز بترفض تخزين قيمة حقل (قيد)", async () => {
+    let rejected = false;
+    try {
+      await q(`INSERT INTO form_events (session_key, form_id, field_name, value)
+               VALUES ('f-1','checkout','phone','01000000000')`);
+    } catch {
+      rejected = true;
+    }
+    assert.equal(rejected, true);
   });
 
   await ok("حركة الماوس بتتخزن كدفعة", async () => {

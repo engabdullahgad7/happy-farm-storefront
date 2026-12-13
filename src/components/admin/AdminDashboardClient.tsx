@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -43,7 +44,7 @@ interface AdminDashboardClientProps {
   dbEnabled: boolean;
 }
 
-type AdminTab = "poultry" | "orders" | "catalog";
+type AdminTab = "poultry" | "orders" | "catalog" | "privacy";
 
 const ORDER_STATUS_META: Record<
   OrderStatus,
@@ -587,7 +588,25 @@ export function AdminDashboardClient({
           <Package className="h-4 w-4" />
           <span>إدارة المنيو والأسعار ({products.length})</span>
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "privacy"}
+          onClick={() => setActiveTab("privacy")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
+            activeTab === "privacy"
+              ? "border-accent bg-accent text-accent-foreground"
+              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4" />
+          <span>حقوق البيانات (حذف / تصدير)</span>
+        </button>
       </div>
+
+      {/* TAB 4: حقوق صاحب البيانات — البند ١٦ */}
+      {activeTab === "privacy" && <CustomerPrivacyPanel />}
 
       {/* TAB 1: 10-Second Daily Poultry Board */}
       {activeTab === "poultry" && (
@@ -982,3 +1001,170 @@ export function AdminDashboardClient({
     </div>
   );
 }
+
+/**
+ * حقوق صاحب البيانات — البند ١٦ (أطوّر).
+ *
+ * زرارين بحق: تصدير كل حاجة محفوظة عن العميل، وحذف هويته من الطلبات
+ * وحذفه من جدول العملاء. الحذف بيطلب سبب، وبيتسجّل في سجل الإدارة.
+ * مش بيستخدم confirm() — التأكيد inline وقابل للإلغاء.
+ */
+function CustomerPrivacyPanel() {
+  const [phone, setPhone] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState<"export" | "delete" | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const runExport = async () => {
+    setBusy("export");
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/customers/privacy?phone=${encodeURIComponent(phone.trim())}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `customer-${phone.trim()}-data.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      setMessage("تم تصدير بيانات العميل كملف JSON.");
+    } catch {
+      setError("التصدير فشل — تأكد من الرقم ومن اتصال قاعدة البيانات.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runDelete = async () => {
+    setBusy("delete");
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/customers/privacy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phone.trim(), reason: reason.trim() }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = (await res.json()) as {
+        ordersAnonymised: number;
+        customerDeleted: boolean;
+      };
+      setMessage(
+        `تم الحذف: ${data.ordersAnonymised} طلب اتشالت منه الهوية` +
+          (data.customerDeleted ? "، والعميل اتشال من الجدول." : "، والعميل مكنش موجود في الجدول.")
+      );
+      setConfirming(false);
+      setReason("");
+    } catch {
+      setError("الحذف فشل — مفيش تغيير حصل. جرّب تاني أو راجع السجل.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const valid = phone.trim().length >= 8;
+
+  return (
+    <section className="mt-8 rounded-card border border-border-hairline bg-surface p-6 sm:p-8">
+      <div className="border-b border-border-hairline pb-5">
+        <p className="text-xs font-semibold text-accent">قانون حماية البيانات · م ٢ و٣٧</p>
+        <h2 className="mt-1 font-serif text-2xl font-bold text-ink">حقوق صاحب البيانات</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-secondary">
+          كل طلب بخصوص بياناتك لازم يتحوّل لإجراء فعلي — مش رد على واتساب.
+          التصدير بيدي نسخة كاملة، والحذف بيشيل الاسم والموبايل والعنوان من
+          الطلبات وبيحذف العميل، والطلبات نفسها بتفضل للدفاتر والضمان.
+        </p>
+      </div>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-ink">موبايل العميل</span>
+          <input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="01xxxxxxxxx"
+            dir="ltr"
+            className="w-full rounded-lg border border-border-hairline bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-ink">سبب الطلب (اختياري)</span>
+          <input
+            type="text"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="طلب حذف من العميل"
+            className="w-full rounded-lg border border-border-hairline bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+          />
+        </label>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={runExport}
+          disabled={!valid || busy !== null}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-hairline px-5 text-sm font-semibold text-ink disabled:opacity-50"
+        >
+          <Save className="h-4 w-4" />
+          {busy === "export" ? "بيصدّر…" : "صدّر بيانات العميل"}
+        </button>
+
+        {!confirming ? (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            disabled={!valid || busy !== null}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-red-300/60 px-5 text-sm font-semibold text-red-700 disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" />
+            احذف بيانات العميل
+          </button>
+        ) : (
+          <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-red-300/60 px-3 py-1">
+            <span className="text-xs font-semibold text-red-700">
+              متأكد؟ الحذف مبيرجعش.
+            </span>
+            <button
+              type="button"
+              onClick={runDelete}
+              disabled={busy !== null}
+              className="rounded-full bg-red-700 px-3 py-1 text-xs font-bold text-white disabled:opacity-50"
+            >
+              {busy === "delete" ? "بيحذف…" : "أيوه، احذف"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="rounded-full border border-border-hairline px-3 py-1 text-xs font-semibold text-ink"
+            >
+              إلغاء
+            </button>
+          </span>
+        )}
+      </div>
+
+      {message ? (
+        <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          {message}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+

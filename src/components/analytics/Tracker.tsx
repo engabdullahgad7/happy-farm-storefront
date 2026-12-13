@@ -3,11 +3,12 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  collectFingerprint,
   collectPerformance,
-  type CollectedFingerprint,
+  collectVisitor,
   type CollectedPerformance,
+  type CollectedVisitor,
 } from "./collectors";
+import { getConsent } from "./consent";
 
 /**
  * جامع التتبّع الكامل في المتصفح.
@@ -116,7 +117,7 @@ export function Tracker() {
   const queue = useRef<QueuedEvent[]>([]);
   const searches = useRef<{ query: string; results: number; clickedRef?: string; path?: string }[]>([]);
   const formFields = useRef<
-    { formId: string; fieldName: string; value: string | null; edits?: number; path?: string }[]
+    { formId: string; fieldName: string; valueLen: number; edits?: number; path?: string }[]
   >([]);
   const abandoned = useRef<string[]>([]);
   const sessionKey = useRef<string | null>(null);
@@ -128,19 +129,9 @@ export function Tracker() {
   const currentPath = useRef<string>("");
 
   /* ── طوابير الجمع الموسّع ── */
-  const keystrokes = useRef<
-    {
-      keyChar: string | null;
-      keyCode: string | null;
-      eventType: string;
-      fieldName?: string | null;
-      formId?: string | null;
-      deltaMs?: number | null;
-      atMs?: number | null;
-      valueAfter?: string | null;
-      path?: string | null;
-    }[]
-  >([]);
+  /** إيقاع الكتابة: فجوات + عدد مسحات. مفيش حروف ولا قيم. */
+  const rhythm = useRef<{ gapMs: number | null; backspaces: number }[]>([]);
+  const fieldBackspaces = useRef(0);
   const mousePoints = useRef<{ x: number; y: number; t: number }[]>([]);
   const interactions = useRef<
     { kind: string; target?: string | null; detail?: unknown; path?: string | null }[]
@@ -148,7 +139,7 @@ export function Tracker() {
   const visibility = useRef<
     { path: string; selector: string; visibleMs: number; visiblePct: number }[]
   >([]);
-  const fingerprint = useRef<CollectedFingerprint | null>(null);
+  const visitor = useRef<CollectedVisitor | null>(null);
   const perfSnapshot = useRef<CollectedPerformance | null>(null);
   const lastKeyAt = useRef<number>(0);
   const lcp = useRef<number | null>(null);
@@ -167,8 +158,27 @@ export function Tracker() {
       !sessionSent.current;
     if (!hasWork) return;
 
+    /* ── بوابة الموافقة ──
+     * قرار البند ٢٣: مفيش أي طلب بيخرج قبل موافقة صريحة. الحاجز ده
+     * جوه `flush` نفسها — مش في نداء التركيب — عشان أي مسار مستقبلي
+     * (تايمر، sendBeacon عند الخروج، طابور اتملى) يعدّي من هنا.
+     */
+    const consentNow = getConsent();
+    if (!consentNow?.granted) {
+      // بنفضّي الطوابير بدل ما نكدّس بيانات في الذاكرة من غير إذن.
+      queue.current.length = 0;
+      searches.current.length = 0;
+      formFields.current.length = 0;
+      abandoned.current.length = 0;
+      rhythm.current.length = 0;
+      mousePoints.current.length = 0;
+      interactions.current.length = 0;
+      visibility.current.length = 0;
+      return;
+    }
+
     const payload = {
-      sessionKey: sessionKey.current,
+      sessionKey: (sessionKey.current = sessionKey.current ?? newSessionKey()),
       session: sessionSent.current
         ? undefined
         : {
@@ -189,11 +199,12 @@ export function Tracker() {
       searches: searches.current.splice(0, searches.current.length),
       formFields: formFields.current.splice(0, formFields.current.length),
       formAbandoned: abandoned.current.splice(0, abandoned.current.length),
-      fingerprint: fingerprint.current ?? undefined,
+      visitor: visitor.current ?? undefined,
+      consent: consentNow ? { granted: consentNow.granted, at: consentNow.at, policyVersion: consentNow.policyVersion } : undefined,
       performance: perfSnapshot.current
         ? { ...perfSnapshot.current, path: currentPath.current, inpMs: inp.current, lcpMs: lcp.current, cls: cls.current }
         : undefined,
-      keystrokes: keystrokes.current.splice(0, keystrokes.current.length),
+      typingRhythm: rhythm.current.splice(0, rhythm.current.length),
       mouseChunks:
         mousePoints.current.length > 0
           ? [{ path: currentPath.current, points: mousePoints.current.splice(0, mousePoints.current.length) }]
@@ -203,7 +214,7 @@ export function Tracker() {
     };
 
     // البصمة بتتبعت مرة واحدة في عمر الجلسة.
-    if (fingerprint.current) fingerprint.current = null;
+    if (visitor.current) visitor.current = null;
 
     sessionSent.current = true;
     const body = JSON.stringify(payload);
@@ -298,9 +309,9 @@ export function Tracker() {
       formFields.current.push({
         formId,
         fieldName: el.name,
-        // كلمة السر مبتتسجّلش نصًا حتى في بيئة تجارب — سر واحد
-        // بيتسرّب بيلغي كل فايدة من السجلات.
-        value: isSensitive ? "[redacted]" : el.value,
+        // قرار البند ٠٦: القيمة نفسها مبتخرجش من المتصفح. بنبعت
+        // الطول وعدد التعديلات بس — يكفي لمعرفة إن الحقل مُلخبط.
+        valueLen: el.value.length,
         edits: 1,
         path: currentPath.current,
       });
@@ -368,36 +379,28 @@ export function Tracker() {
     window.addEventListener("error", onError);
     document.addEventListener("visibilitychange", onVisibility);
 
-    /* ── كل حرف ── */
-    // بتتسجّل الضغطة الواحدة بالحرف والتوقيت. المهلة بين الحروف بتفرّق
-    // بين كتابة إنسان وضغط زر مسجّل — ومفيش طريقة تانية نعرف بيها.
+    /* ── إيقاع الكتابة، مش الحروف ── */
+    // قرار البند ٠٧: سجل الحروف اتشال. اللي بيتسجّل بقى:
+    //   ▸ اسم الحقل (مش قيمته)
+    //   ▸ الفجوة بالمللي بين الضغطة واللي قبلها (إيقاع بشري مقابل سكربت)
+    //   ▸ عدد المسحات في الحقل
+    // ومفيش key_char ولا key_code ولا value_after — ولا حرف واحد بيخرج
+    // من المتصفح.
     const onKeyDown = (nativeEvent: KeyboardEvent) => {
       const el = nativeEvent.target as HTMLInputElement | null;
       const isField =
         el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-      const sensitive = !!el?.name && /passcode|password|secret|token/i.test(el.name);
+      if (!isField) return;
       const now = Date.now();
+      if (nativeEvent.key === "Backspace") fieldBackspaces.current += 1;
 
-      keystrokes.current.push({
-        // الحرف الحقيقي. في حقول كلمة السر بيتسجّل null من أول لحظة —
-        // مش بيتسجّل وبعدين بيتشال.
-        keyChar: sensitive ? null : nativeEvent.key.slice(0, 8),
-        keyCode: sensitive ? null : nativeEvent.code?.slice(0, 20) ?? null,
-        eventType: nativeEvent.key === "Enter" ? "enter" : "down",
-        fieldName: el?.name ?? null,
-        formId:
-          el?.closest("form")?.getAttribute("data-track-form") ??
-          el?.closest("form")?.id ??
-          null,
-        deltaMs: lastKeyAt.current ? now - lastKeyAt.current : null,
-        atMs: Math.round(performance.now()),
-        valueAfter: sensitive ? "[redacted]" : isField ? el.value.slice(0, 200) : null,
-        path: currentPath.current,
-      });
+      const gap = lastKeyAt.current ? now - lastKeyAt.current : null;
       lastKeyAt.current = now;
+      // الفجوة بتتحسب ساعتها — مفيش أي محتوى مكتوب.
+      rhythm.current.push({ gapMs: gap, backspaces: fieldBackspaces.current });
 
       // سقف محلي: لو الطابور كبر، بنبعت بدل ما نستنى.
-      if (keystrokes.current.length >= 120) flush.current(false);
+      if (rhythm.current.length >= 120) flush.current(false);
       if (nativeEvent.key === "Enter") flush.current(false);
     };
 
@@ -418,21 +421,23 @@ export function Tracker() {
     };
 
     /* ── نسخ ولصق وتحديد ── */
+    // قرار البند ٠٩: النص المنسوخ نفسه مبيتسجّلش — الطول بس.
     const onCopy = () => {
       const sel = window.getSelection()?.toString() ?? "";
       interactions.current.push({
         kind: "copy",
         path: currentPath.current,
-        detail: { length: sel.length, text: sel.slice(0, 500) },
+        detail: { length: sel.length },
       });
     };
     const onPaste = (nativeEvent: Event) => {
       const text = (nativeEvent as ClipboardEvent).clipboardData?.getData("text") ?? "";
+      // المحتوى الملصوق مبيتسجّلش — الطول فقط.
       interactions.current.push({
         kind: "paste",
         path: currentPath.current,
         target: (nativeEvent.target as HTMLElement)?.tagName,
-        detail: { length: text.length, text: text.slice(0, 500) },
+        detail: { length: text.length },
       });
     };
     const onCut = () => {
@@ -444,7 +449,7 @@ export function Tracker() {
       interactions.current.push({
         kind: "select",
         path: currentPath.current,
-        detail: { length: sel.length, text: sel.slice(0, 500) },
+        detail: { length: sel.length },
       });
     };
 
@@ -571,11 +576,18 @@ export function Tracker() {
       inpObserver.observe({ type: "event", buffered: true } as PerformanceObserverInit);
     } catch { /* غير مدعوم */ }
 
-    /* ── البصمة والأداء — مرة واحدة ── */
-    void collectFingerprint().then((fp) => {
-      fingerprint.current = fp;
+    /* ── معرّف الزائر + الأداء — مرة واحدة ──
+     * البصمة الرقمية اتشالت (قرار البند ٠٢). البديل: كوكي أول-طرف
+     * بمعرّف عشوائي، وبتتكتب بعد الموافقة بس. من غير موافقة مفيش
+     * تتبّع خالص — لا ضغطة ولا صفحة ولا جلسة.
+     */
+    const consent = getConsent();
+    if (consent?.granted) {
+      visitor.current = collectVisitor(consent);
       flush.current(false);
-    });
+    } else {
+      visitor.current = collectVisitor(null);
+    }
     window.setTimeout(() => {
       perfSnapshot.current = collectPerformance();
     }, 1500);
