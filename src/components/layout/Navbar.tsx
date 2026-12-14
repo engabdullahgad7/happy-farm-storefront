@@ -180,6 +180,65 @@ export function Navbar() {
 
   const { itemCount } = computeCartSummary(mounted ? items : []);
 
+  /* ── شريط علوي بيختفي مع النزول ويرجع مع الطلوع ──
+   * الفكرة: القرار على اتجاه الحركة مش على الموضع، عشان البانر يختفي
+   * بعد ~٥٥px نزول ويرجع فورًا مع أول طلوع. البداية دايمًا ظاهر (وضع
+   * ‎0), والدالة بتعدّل كلاس على <header> — مفيش إعادة رسم لـ React
+   * مع كل بكسل، لأن الـlistener بيشتغل على العشرات من البكسلات.
+   *
+   * لمسات:
+   *  - الحافة السفلية بتختفي مع الشريط؛ اللي بيفضل لما ينزل هو طبقة
+   *    تعتيم خفيفة بتخبي المحتوى تحت الساعة (بدون خط قاطع).
+   *  - البانر المفتوح شغّال؟ الشريط يفضل ثابت. نفس الحكاية لو الزائر
+   *    في الحقل — إخفاء الهيدر في النص مش لطيف.
+   *  - نافذة منبثقة (سلة/بحث) شغّالة؟ يعتمد على `mobileOpen` هنا؛
+   *    السلة والبحث عندهم طبقة خاصة بيهم فمش بيتأثر.
+   *  - `prefers-reduced-motion`: يفضل ظاهر من غير حركة.
+   */
+  const headerRef = useRef<HTMLElement>(null);
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const decide = () => {
+      ticking = false;
+      const y = window.scrollY;
+      const dy = y - lastY;
+      // أقل من ٦px = اهتزاز/إيماءة صغيرة، مش قرار اتجاه.
+      if (Math.abs(dy) < 6) return;
+      lastY = y;
+
+      // لو فيه بانر أو menu مفتوح، أو الحقل مركز، خلّي الشريط مكانه.
+      const menuOpen = document.getElementById("mobile-nav-panel") !== null;
+      const fieldFocused =
+        document.activeElement instanceof HTMLElement &&
+        /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+
+      if (dy > 0 && y > 56 && !menuOpen && !fieldFocused) setHidden(true);
+      else if (dy < 0) setHidden(false);
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(decide);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // القائمة مفتوحة؟ الشريط يفضل ظاهر — القائمة متثبتة على حافته.
+  useEffect(() => {
+    if (mobileOpen) setHidden(false);
+  }, [mobileOpen]);
+
   /**
    * Language swap keeps the visitor on the same page (and the same scroll
    * position): /shop → /en/shop, /bundles/family-table → /en/bundles/…
@@ -218,7 +277,11 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border-hairline bg-canvas/95 backdrop-blur-md">
+      <header
+        ref={headerRef}
+        data-hidden={hidden ? "true" : "false"}
+        className="hf-header sticky top-0 z-40 border-b border-border-hairline bg-canvas/85 backdrop-blur-xl"
+      >
       <div
         ref={barRef}
         className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-2 px-4 sm:px-6"

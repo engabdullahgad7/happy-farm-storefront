@@ -357,3 +357,35 @@ select:-webkit-autofill {
 .pb-cartbar {
   padding-bottom: calc(var(--cart-bar-h, 0px) + env(safe-area-inset-bottom, 0px));
 }
+
+/* ── الشريط العلوي: يختفي مع النزول ويرجع مع الطلوع ──
+   الحركة كلها على transform واحد (مفيش layout). الظهور بياخد ٢٦٠ms
+   والإخفاء ٢٠٠ms — الإخفاء أسرع لأنه بيرد على إيماءة الزائر، والظهور
+   لازم يبان إنه وصل. الحافة السفلية بتتشال مع الشريط، وبيفضل صبغة
+   تعتيم خفيفة على حافة الساعة تخبي المحتوى اللي بيركب تحتها. */
+.hf-header {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+  will-change: transform;
+}
+.hf-header[data-hidden="true"] {
+  transform: translateY(-100%);
+  transition-duration: 200ms, 200ms, 200ms, 200ms;
+  border-bottom-color: transparent;
+}
+/* المحتوى اللي بيمرّ تحت الشريط بيبان من ورا الخلفية الشفافة؛ الظل
+   الخفيف ده بيخلي الحد مقروء حتى في الوضع الفاتح. */
+.hf-header[data-hidden="false"] {
+  box-shadow: 0 10px 30px -26px rgba(51, 41, 31, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-header,
+  .hf-header[data-hidden="true"] {
+    transition: none;
+    transform: none;
+  }
+}
