@@ -33,31 +33,25 @@ type Props = {
 
 const T = {
   ar: {
-    // العنوان بكلام صاحب المتجر نفسه، ومعاه بس علامات الترقيم والهمزة
-    // اللي كانت ناقصة. مفيش أي إعادة صياغة.
-    title: "ساهم معنا في إن المتجر يبقى أحسن، ونخلّي زيارتك الجاية أذكى",
-    body:
-      "موافقتك بتخلّينا نفتكر زيارتك ونعرف إيه اللي بيعجبك، فكل مرة تبقى أسرع وأقرب لذوقك. " +
-      "بنحفظ رقم عشوائي في متصفحك بس — مفيش بيانات شخصية، ومفيش أي حاجة بتتسجّل قبل موافقتك.",
-    accept: "ساهم معنا",
+    // نص صاحب المتجر زي ما هو، بس: جملة واحدة + رابط السياسة + زرارين.
+    // التفاصيل كلها في صفحة السياسة — البانر مش مكانها.
+    title: "ساهم معنا في إن المتجر يبقى أحسن، ونخلّي زيارتك الجاية أسهل وأذكى.",
+    body: "",
+    accept: "موافق",
     reject: "مش موافق",
     policy: "اقرا سياسة الخصوصية",
     settings: "إعدادات الخصوصية",
-    other: "كمّل من غير أي تتبّع",
     privacyShort: "الخصوصية",
     withdraw: "أسحب موافقتي",
     saved: "تم تسجيل قرارك.",
   },
   en: {
-    title: "Help us make the store better, and your next visit smarter",
-    body:
-      "Your consent lets us remember your visit and learn what you like, so every visit is faster and closer to your taste. " +
-      "We only save a random number in your browser - no personal data, and nothing is recorded before you agree.",
-    accept: "Count me in",
+    title: "Help us make the store better, and your next visit easier and smarter.",
+    body: "",
+    accept: "Agree",
     reject: "No thanks",
     policy: "Read the privacy policy",
     settings: "Privacy settings",
-    other: "Continue without tracking",
     privacyShort: "Privacy",
     withdraw: "Withdraw consent",
     saved: "Your choice was saved.",
@@ -141,26 +135,15 @@ export function ConsentBanner({ locale = "ar" }: Props) {
             <p id="hf-consent-title" className="pe-8 text-[15px] font-bold leading-6 text-ink">
               {t.title}
             </p>
-            <p className="mt-1 pe-8 text-[12.5px] leading-6 text-muted">{t.body}</p>
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {/* سطر واحد + رابط السياسة. كل التفاصيل في صفحة السياسة،
+                مش في البانر — الطول نفسه كان بيصعّب القراءة. */}
+            <div className="mt-1.5">
               <Link
                 href={locale === "ar" ? "/privacy" : "/en/privacy"}
                 className="text-[12.5px] font-semibold text-accent underline underline-offset-4"
               >
                 {t.policy}
               </Link>
-              {!decided ? (
-                // نفس نتيجة «مش موافق»، بصيغة هادية: الزائر اللي مش عايز
-                // يقرر دلوقتي بيكمّل عادي ومفيش تتبّع.
-                <button
-                  type="button"
-                  onClick={() => decide(false)}
-                  className="text-[12.5px] font-semibold text-muted underline underline-offset-4 hover:text-ink"
-                >
-                  {t.other}
-                </button>
-              ) : null}
             </div>
 
             <div className="mt-3 flex items-center gap-2">
@@ -177,14 +160,14 @@ export function ConsentBanner({ locale = "ar" }: Props) {
                   <button
                     type="button"
                     onClick={() => decide(true)}
-                    className="rounded-lg bg-accent px-6 py-2 text-sm font-bold text-white hover:opacity-90"
+                    className="rounded-lg bg-accent px-8 py-2 text-sm font-bold text-white hover:opacity-90"
                   >
                     {t.accept}
                   </button>
                   <button
                     type="button"
                     onClick={() => decide(false)}
-                    className="rounded-lg border border-line px-4 py-2 text-sm font-bold text-muted hover:text-ink"
+                    className="rounded-lg border border-line px-6 py-2 text-sm font-bold text-muted hover:text-ink"
                   >
                     {t.reject}
                   </button>
