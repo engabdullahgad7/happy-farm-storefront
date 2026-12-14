@@ -3,6 +3,7 @@ import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Suspense } from "react";
 import { Tracker } from "@/components/analytics/Tracker";
+import { ConsentBanner } from "@/components/analytics/ConsentBanner";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { SITE_CONFIG } from "@/data/site";
 import "@/app/globals.css";
@@ -158,6 +159,7 @@ export default function RootLayout({
           </Suspense>
           {children}
         </ThemeProvider>
+        <ConsentBanner />
         <MetaPixel />
       </body>
     </html>

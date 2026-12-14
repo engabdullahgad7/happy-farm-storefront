@@ -633,4 +633,59 @@ export const MIGRATIONS: Migration[] = [
       ALTER TABLE visitor_event_log ADD COLUMN IF NOT EXISTS viewport_h integer;
     `,
   },
+  {
+    version: 8,
+    name: "pdpl_decisions_28",
+    sql: `
+      /*
+       * قرارات المراجعة على ٢٨ بند — البنود اللي اتشالت.
+       *
+       * ٠٢ البصمة الرقمية: الجدول بيتقفل. مفيش كتابة جديدة،
+       *    والصفوف القديمة بتتشال لأنها بيانات مشتقة من غير موافقة.
+       * ٠٧ سجل الحروف: الأعمدة اللي كانت بتحمل محتوى المستخدم بتتشال
+       *    الأسطر اللي فيها. الجدول نفسه بيفضل عشان أعمدة الإحصاء.
+       * ١٢ الموقع الجغرافي: الجدول بيتقفل.
+       * ٠٦ الفورم: العمود اللي كان بيحمل قيمة الحقل بيتفرّغ.
+       *
+       * الإيقاف بيسبق المسح: لو المسح فشل، الجدول مقفول على الأقل.
+       */
+      ALTER TABLE keystroke_log ADD COLUMN IF NOT EXISTS backspaces smallint;
+
+      /* وقف الكتابة على الأعمدة الحاملة للمحتوى */
+      UPDATE keystroke_log
+         SET key_char = NULL, key_code = NULL, value_after = NULL
+       WHERE key_char IS NOT NULL OR key_code IS NOT NULL OR value_after IS NOT NULL;
+
+      /* قيد يمنع أي كتابة محتوى جديد من أي كود قديم */
+      ALTER TABLE keystroke_log DROP CONSTRAINT IF EXISTS keystroke_no_content;
+      ALTER TABLE keystroke_log
+        ADD CONSTRAINT keystroke_no_content
+        CHECK (key_char IS NULL AND key_code IS NULL AND value_after IS NULL);
+
+      /* ٠٦ الفورم: قيمة الحقل بتتفرّغ وبتتقفل — الطول والتعديلات بس */
+      UPDATE form_events SET value = NULL WHERE value IS NOT NULL;
+      ALTER TABLE form_events DROP CONSTRAINT IF EXISTS form_no_raw_value;
+      ALTER TABLE form_events
+        ADD CONSTRAINT form_no_raw_value CHECK (value IS NULL);
+
+      /* البصمة والموقع: صفوف بتتشال، والجداول بتفضل للتاريخ */
+      DELETE FROM visitor_fingerprints;
+      DELETE FROM visitor_location;
+
+      COMMENT ON TABLE visitor_fingerprints IS
+        'ملغاة بقرار المراجعة (بند ٠٢). مفيش كتابة جديدة — الكود بيستخدم كوكي معرّف عشوائي بعد الموافقة.';
+      COMMENT ON TABLE visitor_location IS
+        'ملغاة بقرار المراجعة (بند ١٢). مفيش كتابة جديدة.';
+
+      /* ١٦ العميل: محتاج مسار فعلي للحذف والتصحيح (حقوق صاحب البيانات) */
+      ALTER TABLE customers
+        ADD COLUMN IF NOT EXISTS deletion_requested_at timestamptz,
+        ADD COLUMN IF NOT EXISTS deletion_done_at      timestamptz,
+        ADD COLUMN IF NOT EXISTS deletion_note         text;
+
+      CREATE INDEX IF NOT EXISTS customers_deletion_queue_idx
+        ON customers (deletion_requested_at)
+        WHERE deletion_requested_at IS NOT NULL AND deletion_done_at IS NULL;
+    `,
+  },
 ];

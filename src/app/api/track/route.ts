@@ -95,26 +95,25 @@ interface TrackBody {
   };
   events?: TrackEvent[];
   searches?: { query: string; results: number; clickedRef?: string; path?: string }[];
+  /** حقول النماذج: الطول والتعديلات بس — مفيش قيمة (قرار البند ٠٦). */
   formFields?: {
     formId: string;
     fieldName: string;
-    value: string | null;
+    valueLen?: number | null;
     edits?: number;
     path?: string;
   }[];
   formAbandoned?: string[];
-  fingerprint?: Record<string, unknown>;
+  /** اتشال (بند ٠٢) — العميل مبيبعتهوش، والسيرفر بيقبله ويتجاهله */
+  fingerprint?: Record<string, unknown> | null;
+  visitor?: { visitorId: string | null; source: string } | null;
+  /** دليل الموافقة: القرار + وقته + إصدار السياسة (بند ٢٣) */
+  consent?: { granted: boolean; at: string; policyVersion: string } | null;
   performance?: Record<string, unknown>;
-  keystrokes?: {
-    keyChar: string | null;
-    keyCode: string | null;
-    eventType: string;
-    fieldName?: string | null;
-    formId?: string | null;
-    deltaMs?: number | null;
-    atMs?: number | null;
-    valueAfter?: string | null;
-    path?: string | null;
+  /** إيقاع الكتابة بس: فجوة + مسحات. مفيش حروف ولا قيم (قرار البند ٠٧). */
+  typingRhythm?: {
+    gapMs?: number | null;
+    backspaces?: number | null;
   }[];
   mouseChunks?: { path: string; points: { x: number; y: number; t: number }[] }[];
   interactions?: { kind: string; target?: string | null; detail?: unknown; path?: string | null }[];
@@ -198,7 +197,8 @@ export async function POST(request: NextRequest) {
         sessionKey,
         formId: field.formId.slice(0, 120),
         fieldName: field.fieldName.slice(0, 120),
-        value: field.value ?? null,
+        // الطول بس — القيمة نفسها مخرجتش من المتصفح أصلًا.
+        valueLen: num(field.valueLen) ?? null,
         edits: Number(field.edits) || 0,
         path: field.path ?? null,
       });
@@ -257,25 +257,22 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // سقف أعلى للضغطات: ٣٠٠ في الدفعة الواحدة. من غير السقف ده،
-    // لصق نص طويل أو ضغط مستمر بيولّد آلاف السطور في طلب واحد.
-    for (const k of (body.keystrokes ?? []).slice(0, MAX_KEYSTROKES)) {
-      if (!k?.eventType) continue;
-      // كلمة السر مبتخرجش من الصفحة أصلًا، بس لو وصلت هنا بالغلط
-      // بتتحول لعلامة — دفاع في العمق.
-      const field = k.fieldName ?? null;
-      const sensitive = !!field && /passcode|password|secret|token/i.test(field);
+    // إيقاع الكتابة: بنخزّن الفجوة وعدد المسحات على مستوى الجلسة.
+    // مفيش حرف واحد بيوصل هنا — حتى لو عميل قديم حاول يبعته، الحقل
+    // نفسه مش موجود في العقد فبيتجاهل.
+    for (const k of (body.typingRhythm ?? []).slice(0, MAX_KEYSTROKES)) {
       await recordKeystroke({
         sessionKey,
-        path: k.path ?? null,
-        formId: k.formId ?? null,
-        fieldName: field,
-        keyChar: sensitive ? null : (k.keyChar ?? null),
-        keyCode: sensitive ? null : (k.keyCode ?? null),
-        eventType: k.eventType,
-        deltaMs: k.deltaMs ?? null,
-        atMs: k.atMs ?? null,
-        valueAfter: sensitive ? "[redacted]" : (k.valueAfter ?? null),
+        path: null,
+        formId: null,
+        fieldName: null,
+        keyChar: null,
+        keyCode: null,
+        eventType: "rhythm",
+        deltaMs: num(k.gapMs) ?? null,
+        atMs: null,
+        valueAfter: null,
+        backspaces: num(k.backspaces) ?? null,
       });
     }
 

@@ -131,11 +131,15 @@ export async function recordSearch(input: SearchInput): Promise<void> {
   );
 }
 
+/**
+ * حقل نموذج (قرار البند ٠٦): الطول وعدد التعديلات بس.
+ * `value` اتشال من النوع ومن الاستعلام — القيمة مبتخرجش من المتصفح.
+ */
 export interface FormFieldInput {
   sessionKey: string | null;
   formId: string;
   fieldName: string;
-  value: string | null;
+  valueLen?: number | null;
   edits?: number;
   path?: string | null;
 }
@@ -148,7 +152,6 @@ export interface FormFieldInput {
  * القيمة النهائية وعدد التعديلات.
  */
 export async function recordFormField(input: FormFieldInput): Promise<void> {
-  const value = input.value?.slice(0, MAX_TEXT) ?? null;
   await query(
     `
     INSERT INTO form_events (session_key, form_id, field_name, value, value_len, edits, path)
@@ -163,8 +166,8 @@ export async function recordFormField(input: FormFieldInput): Promise<void> {
       input.sessionKey,
       input.formId,
       input.fieldName,
-      value,
-      value?.length ?? 0,
+      null,                        // القيمة دايمًا null — قيد في الداتابيز
+      input.valueLen ?? 0,
       input.edits ?? 0,
       input.path ?? null,
     ]
@@ -240,37 +243,16 @@ export interface FingerprintInput {
   languages?: string[] | null;
 }
 
-export async function saveFingerprint(input: FingerprintInput): Promise<void> {
-  await query(
-    `
-    INSERT INTO visitor_fingerprints (
-      session_key, canvas_hash, webgl_vendor, webgl_renderer, audio_hash,
-      fonts, plugins, hardware_concurrency, device_memory_gb, max_touch_points,
-      color_depth, pixel_ratio, do_not_track, ad_blocker, cookies_enabled,
-      storage_quota_mb, connection_type, connection_downlink, connection_rtt,
-      gpu_arch, user_agent_full, languages
-    ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22::jsonb)
-    ON CONFLICT (session_key) DO UPDATE SET
-      canvas_hash  = coalesce(EXCLUDED.canvas_hash, visitor_fingerprints.canvas_hash),
-      audio_hash   = coalesce(EXCLUDED.audio_hash, visitor_fingerprints.audio_hash),
-      fonts        = coalesce(EXCLUDED.fonts, visitor_fingerprints.fonts),
-      ad_blocker   = coalesce(EXCLUDED.ad_blocker, visitor_fingerprints.ad_blocker)
-    `,
-    [
-      input.sessionKey, input.canvasHash ?? null, input.webglVendor ?? null,
-      input.webglRenderer ?? null, input.audioHash ?? null,
-      input.fonts ? JSON.stringify(input.fonts) : null,
-      input.plugins ? JSON.stringify(input.plugins) : null,
-      input.hardwareConcurrency ?? null, input.deviceMemoryGb ?? null,
-      input.maxTouchPoints ?? null, input.colorDepth ?? null,
-      input.pixelRatio ?? null, input.doNotTrack ?? null,
-      input.adBlocker ?? null, input.cookiesEnabled ?? null,
-      input.storageQuotaMb ?? null, input.connectionType ?? null,
-      input.connectionDownlink ?? null, input.connectionRtt ?? null,
-      input.gpuArch ?? null, input.userAgentFull ?? null,
-      input.languages ? JSON.stringify(input.languages) : null,
-    ]
-  );
+/**
+ * ملغاة — قرار البند ٠٢ (البصمة الرقمية تتشال).
+ *
+ * الدالة بتفضل موجودة كـ no-op عشان أي استدعاء قديم ميكسرش البناء،
+ * ومبتكتبش أي حاجة في الداتابيز. البديل: `collectVisitor()` في
+ * `collectors.ts` — كوكي أول-طرف بمعرّف عشوائي بعد الموافقة.
+ */
+export async function saveFingerprint(_input: FingerprintInput | null): Promise<void> {
+  void _input;
+  return;
 }
 
 export interface PerformanceInput {
@@ -308,17 +290,26 @@ export async function savePerformance(input: PerformanceInput): Promise<void> {
   );
 }
 
+/**
+ * إيقاع الكتابة بدل سجل الحروف (قرار البند ٠٧).
+ *
+ * كل الحقول اللي كانت بتحمل محتوى المستخدم اتشالت من النوع نفسه:
+ * مفيش keyChar ولا keyCode ولا valueAfter ولا fieldName. اللي فضل
+ * رقمين: الفجوة بالمللي وعدد المسحات.
+ */
 export interface KeystrokeInput {
   sessionKey: string;
-  path?: string | null;
-  formId?: string | null;
-  fieldName?: string | null;
-  keyChar: string | null;
-  keyCode: string | null;
   eventType: string;
   deltaMs?: number | null;
-  atMs?: number | null;
-  valueAfter?: string | null;
+  backspaces?: number | null;
+  /** بيتحط وقت الهجرة بس — ممنوع يتبعت من الويب */
+  path?: null;
+  formId?: null;
+  fieldName?: null;
+  keyChar?: null;
+  keyCode?: null;
+  atMs?: null;
+  valueAfter?: null;
 }
 
 /** سطر لكل ضغطة مفتاح. ده أغلى جدول في القاعدة حجمًا — بحسابه. */
@@ -327,14 +318,15 @@ export async function recordKeystroke(input: KeystrokeInput): Promise<void> {
     `
     INSERT INTO keystroke_log (
       session_key, path, form_id, field_name, key_char, key_code,
-      event_type, delta_ms, at_ms, value_after
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+      event_type, delta_ms, at_ms, value_after, backspaces
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
     `,
     [
-      input.sessionKey, input.path ?? null, input.formId ?? null,
-      input.fieldName ?? null, input.keyChar, input.keyCode,
-      input.eventType, input.deltaMs ?? null, input.atMs ?? null,
-      input.valueAfter?.slice(0, 2000) ?? null,
+      // الأعمدة القديمة بتتبعت null دايمًا — الجدول لسه فيه الأعمدة
+      // للقراءة التاريخية، بس مفيش كود بيكتب فيها.
+      input.sessionKey, null, null, null, null, null,
+      input.eventType, input.deltaMs ?? null, null, null,
+      input.backspaces ?? null,
     ]
   );
 }
