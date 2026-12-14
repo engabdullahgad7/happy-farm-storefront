@@ -33,9 +33,11 @@ type Props = {
 
 const T = {
   ar: {
-    title: "لما نعرفك، نساعدك أسرع",
+    // العنوان بكلام صاحب المتجر نفسه، ومعاه بس علامات الترقيم والهمزة
+    // اللي كانت ناقصة. مفيش أي إعادة صياغة.
+    title: "ساهم معنا في إن المتجر يبقى أحسن، ونخلّي زيارتك الجاية أذكى",
     body:
-      "وافق إننا نفتكر زيارتك، وكل مرة هتلاقي المتجر أقرب للي بتحبه. " +
+      "موافقتك بتخلّينا نفتكر زيارتك ونعرف إيه اللي بيعجبك، فكل مرة تبقى أسرع وأقرب لذوقك. " +
       "بنحفظ رقم عشوائي في متصفحك بس — مفيش بيانات شخصية، ومفيش أي حاجة بتتسجّل قبل موافقتك.",
     accept: "ساهم معنا",
     reject: "مش موافق",
@@ -47,9 +49,9 @@ const T = {
     saved: "تم تسجيل قرارك.",
   },
   en: {
-    title: "Know you, serve you better",
+    title: "Help us make the store better, and your next visit smarter",
     body:
-      "Let us remember your visit and the store gets closer to what you like, every time. " +
+      "Your consent lets us remember your visit and learn what you like, so every visit is faster and closer to your taste. " +
       "We only save a random number in your browser - no personal data, and nothing is recorded before you agree.",
     accept: "Count me in",
     reject: "No thanks",
