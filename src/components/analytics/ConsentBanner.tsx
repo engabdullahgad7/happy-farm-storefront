@@ -13,11 +13,18 @@
  *
  * البانر مش بيمنع التصفح ومش بيغطي المحتوى — بيقعد تحت، ومفيش أي
  * مطالبة زائفة أو زرار مخفي.
+ *
+ * جولة نص البانر (b2): الجملة الأولى بقت «نحب نعرفك قبل ما نسجّل أي
+ * حاجة عن زيارتك» بدل صيغة الجمع اللي كانت بتقرا زي إعلان. السبب مش
+ * الدوق بس: سياسة الخصوصية بتقول «البانر بيسألك»، فالنص لازم يكون سؤال.
+ * والزرارين بقوا بأسماء صريحة (أوافق / مش موافق) عشان القرار يتقرا
+ * من اسم الزرار لوحده من غير الجملة اللي فوقه.
  */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getConsent, hasDecided, saveConsent, withdrawConsent } from "./consent";
+import { CONSENT_EVENT } from "./Tracker";
 
 type Props = {
   /** اللغة عشان نكتب بالعربي أو الإنجليزي */
@@ -26,26 +33,30 @@ type Props = {
 
 const T = {
   ar: {
-    title: "إحنا بناخد موافقتك قبل أي تتبّع",
+    title: "لما نعرفك، نساعدك أسرع",
     body:
-      "بنستخدم معرّف زائر عشوائي عشان نعرف الزيارة الراجعة، وبنحسّن المتجر من الأرقام. " +
-      "مفيش تتبّع قبل ما توافق، ومفيش بصمة جهاز.",
-    accept: "موافق",
-    reject: "رفض",
-    policy: "سياسة الخصوصية",
+      "وافق إننا نفتكر زيارتك، وكل مرة هتلاقي المتجر أقرب للي بتحبه. " +
+      "بنحفظ رقم عشوائي في متصفحك بس — مفيش بيانات شخصية، ومفيش أي حاجة بتتسجّل قبل موافقتك.",
+    accept: "ساهم معنا",
+    reject: "مش موافق",
+    policy: "اقرا سياسة الخصوصية",
     settings: "إعدادات الخصوصية",
+    other: "كمّل من غير أي تتبّع",
+    privacyShort: "الخصوصية",
     withdraw: "أسحب موافقتي",
     saved: "تم تسجيل قرارك.",
   },
   en: {
-    title: "We ask before we track",
+    title: "Know you, serve you better",
     body:
-      "We use a random visitor ID to recognise returning visits and to improve the store. " +
-      "Nothing is tracked before you agree, and there is no device fingerprinting.",
-    accept: "Accept",
-    reject: "Reject",
-    policy: "Privacy policy",
+      "Let us remember your visit and the store gets closer to what you like, every time. " +
+      "We only save a random number in your browser - no personal data, and nothing is recorded before you agree.",
+    accept: "Count me in",
+    reject: "No thanks",
+    policy: "Read the privacy policy",
     settings: "Privacy settings",
+    other: "Continue without tracking",
+    privacyShort: "Privacy",
     withdraw: "Withdraw consent",
     saved: "Your choice was saved.",
   },
@@ -70,11 +81,15 @@ export function ConsentBanner({ locale = "ar" }: Props) {
   const decide = (granted: boolean) => {
     saveConsent(granted);
     setDecided(true);
-    setOpen(false);
     setFlash(t.saved);
-    // إعادة تحميل خفيفة عشان Tracker يقرأ القرار الجديد من غير ما
-    // نحتاج نربط الحالتين بـ context عالمي. مرة واحدة بس.
-    window.setTimeout(() => window.location.reload(), 350);
+    // مفيش إعادة تحميل: البانر بيقفل، والزرار العائم «إعدادات الخصوصية»
+    // بيظهر مكانه. إعادة التحميل كانت بتقطع الزائر من مكانه في الصفحة
+    // عشان مكسب صفر.
+    setOpen(false);
+    if (granted) {
+      // بنبلّغ Tracker يرجّع مستمعيه ويبدأ من نفس الصفحة.
+      window.dispatchEvent(new Event(CONSENT_EVENT));
+    }
   };
 
   const withdraw = () => {
@@ -82,18 +97,21 @@ export function ConsentBanner({ locale = "ar" }: Props) {
     setDecided(false);
     setFlash(t.withdraw);
     setOpen(true);
+    // البوابة جوه flush بتقرا القرار من جديد، فالطلبات بتقف من اللحظة دي.
+    window.dispatchEvent(new Event(CONSENT_EVENT));
   };
 
   return (
     <>
-      {/* زرار ثابت صغير — يرجع البانر لو الزائر عايز يغيّر قراره */}
-      {decided && !open ? (
+      {/* زرار عائم صغير بعد ما البانر يقفل — يقدر يرجع يغيّر قراره أو
+          يسجّله لو كان قفل البانر من غير ما يقرر. */}
+      {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="fixed bottom-3 left-3 z-[60] rounded-full border border-line bg-surface/95 px-3 py-2 text-xs font-semibold text-ink shadow-sm backdrop-blur hover:bg-surface"
         >
-          {t.settings}
+          {decided ? t.settings : t.privacyShort}
         </button>
       ) : null}
 
@@ -104,20 +122,46 @@ export function ConsentBanner({ locale = "ar" }: Props) {
           aria-labelledby="hf-consent-title"
           className="fixed inset-x-0 bottom-0 z-[70] border-t border-line bg-surface/98 px-4 pb-4 pt-3 shadow-[0_-8px_30px_-18px_rgba(0,0,0,.35)] backdrop-blur"
         >
-          <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-              <p id="hf-consent-title" className="text-sm font-bold text-ink">
-                {t.title}
-              </p>
-              <p className="mt-1 text-xs leading-6 text-muted">{t.body}</p>
+          {/* عمود واحد بعرض مقروء: السؤال، سطرين شرح، روابط، وبعدين
+              الأزرار على نفس جهة بداية السطر (يمين في RTL). الأزرار
+              في سطر لوحدها عشان تبقى واضحة على الموبايل من غير ما
+              تتزحم مع النص. */}
+          <div className="relative mx-auto max-w-[30rem] sm:max-w-[34rem]">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={locale === "ar" ? "إغلاق" : "Close"}
+              className="absolute -top-1 left-0 rounded-lg px-2 py-1 text-lg leading-none text-muted hover:text-ink"
+            >
+              ×
+            </button>
+
+            <p id="hf-consent-title" className="pe-8 text-[15px] font-bold leading-6 text-ink">
+              {t.title}
+            </p>
+            <p className="mt-1 pe-8 text-[12.5px] leading-6 text-muted">{t.body}</p>
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
               <Link
                 href={locale === "ar" ? "/privacy" : "/en/privacy"}
-                className="mt-1 inline-block text-xs font-semibold text-accent underline underline-offset-4"
+                className="text-[12.5px] font-semibold text-accent underline underline-offset-4"
               >
                 {t.policy}
               </Link>
+              {!decided ? (
+                // نفس نتيجة «مش موافق»، بصيغة هادية: الزائر اللي مش عايز
+                // يقرر دلوقتي بيكمّل عادي ومفيش تتبّع.
+                <button
+                  type="button"
+                  onClick={() => decide(false)}
+                  className="text-[12.5px] font-semibold text-muted underline underline-offset-4 hover:text-ink"
+                >
+                  {t.other}
+                </button>
+              ) : null}
             </div>
-            <div className="flex shrink-0 gap-2">
+
+            <div className="mt-3 flex items-center gap-2">
               {decided ? (
                 <button
                   type="button"
@@ -130,28 +174,20 @@ export function ConsentBanner({ locale = "ar" }: Props) {
                 <>
                   <button
                     type="button"
+                    onClick={() => decide(true)}
+                    className="rounded-lg bg-accent px-6 py-2 text-sm font-bold text-white hover:opacity-90"
+                  >
+                    {t.accept}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => decide(false)}
                     className="rounded-lg border border-line px-4 py-2 text-sm font-bold text-muted hover:text-ink"
                   >
                     {t.reject}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => decide(true)}
-                    className="rounded-lg bg-accent px-5 py-2 text-sm font-bold text-white hover:opacity-90"
-                  >
-                    {t.accept}
-                  </button>
                 </>
               )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label={locale === "ar" ? "إغلاق" : "Close"}
-                className="rounded-lg border border-transparent px-2 text-lg text-muted hover:text-ink"
-              >
-                ×
-              </button>
             </div>
           </div>
           <p aria-live="polite" className="sr-only">

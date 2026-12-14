@@ -27,7 +27,10 @@ export type ConsentRecord = {
   bannerVersion: string;
 };
 
-export const BANNER_VERSION = "b1";
+/* b2: نص البانر اتغيّر (سؤال مباشر + أزرار بأسمائها + «كمّل من غير أي تتبّع»).
+ * الإصدار بيتسجّل مع كل قرار جديد، فالقديم (b1) بيفضل دليل على اللي
+ * الزائر شافه فعلًا وقت ما قرر. */
+export const BANNER_VERSION = "b2";
 
 function isValid(value: unknown): value is ConsentRecord {
   if (!value || typeof value !== "object") return false;

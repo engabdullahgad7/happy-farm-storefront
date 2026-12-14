@@ -34,6 +34,16 @@ import { getConsent } from "./consent";
  */
 
 const ENDPOINT = "/api/track";
+
+/**
+ * حدث المتصفح اللي البانر بيطلقه بعد قرار الموافقة.
+ *
+ * ليه: `Tracker` بيقفل مستمعيه لما الموافقة تظهر بعد التركيب، بيقفل
+ * البوابة — يعني الزائر اللي وافق وهو في الصفحة كان لازم يعمل reload
+ * عشان التتبّع يبدأ. الـreload ده كان بيقطعه من مكانه في الصفحة. الحدث
+ * ده بيرجّع المستمعين في نفس الصفحة من غير أي إعادة تحميل.
+ */
+export const CONSENT_EVENT = "hf:consent";
 const SESSION_STORAGE_KEY = "hf_sid";
 const FLUSH_INTERVAL_MS = 2000;
 const MAX_QUEUE = 25;
@@ -588,6 +598,18 @@ export function Tracker() {
     } else {
       visitor.current = collectVisitor(null);
     }
+
+    /* موافقة جات بعد التركيب: بنكتب معرّف الزائر ونبعت دفعة أولى
+     * (الجلسة + صفحة البداية) فورًا، من غير ما نستنى التايمر. */
+    function onConsentGranted() {
+      const now = getConsent();
+      if (!now?.granted) return;
+      sessionKey.current = sessionKey.current ?? getSessionKey();
+      visitor.current = collectVisitor(now);
+      queue.current.push({ event: "page_view", path: currentPath.current });
+      flush.current(false);
+    }
+    window.addEventListener(CONSENT_EVENT, onConsentGranted);
     window.setTimeout(() => {
       perfSnapshot.current = collectPerformance();
     }, 1500);
@@ -635,6 +657,7 @@ export function Tracker() {
       inpObserver?.disconnect();
       window.clearInterval(timer);
       flush.current(true);
+      window.removeEventListener(CONSENT_EVENT, onConsentGranted);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
