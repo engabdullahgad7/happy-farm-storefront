@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Suspense } from "react";
 import { Tracker } from "@/components/analytics/Tracker";
@@ -7,23 +6,6 @@ import { ConsentBanner } from "@/components/analytics/ConsentBanner";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { SITE_CONFIG } from "@/data/site";
 import "@/app/globals.css";
-
-const ibmPlexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  // 600/700 were only ever used at font-bold; the browser synthesises the rest,
-  // which halves the Arabic font payload without a visible difference.
-  weight: ["400", "600", "700"],
-  variable: "--font-sans-ar",
-  display: "swap",
-});
-
-const amiri = Amiri({
-  // Display face: only the bold weight is ever used for headings.
-  subsets: ["arabic", "latin"],
-  weight: ["700"],
-  variable: "--font-serif-ar",
-  display: "swap",
-});
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://happy-farm-storefront.vercel.app";
@@ -143,7 +125,6 @@ export default function RootLayout({
       dir="rtl"
       suppressHydrationWarning
       data-shell="ar"
-      className={`${ibmPlexArabic.variable} ${amiri.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
