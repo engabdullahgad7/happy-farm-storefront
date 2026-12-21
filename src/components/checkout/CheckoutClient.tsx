@@ -49,6 +49,7 @@ export function CheckoutClient() {
   const isEn = useIsEnglish();
   const base = isEn ? "/en" : "";
   const [mounted, setMounted] = useState(false);
+  const [formStartedAt, setFormStartedAt] = useState<number | null>(null);
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
 
@@ -74,6 +75,7 @@ export function CheckoutClient() {
   );
 
   useEffect(() => {
+    setFormStartedAt(Date.now());
     setMounted(true);
   }, []);
 
@@ -105,9 +107,10 @@ export function CheckoutClient() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
+    const honeypotValue = String(new FormData(e.currentTarget).get("website") ?? "");
 
     const cleanName = customerName.trim();
     const cleanPhone = normalizeEgyptPhone(phone);
@@ -203,7 +206,12 @@ export function CheckoutClient() {
             "Content-Type": "application/json",
             ...(sessionKey ? { "x-hf-session": sessionKey } : {}),
           },
-          body: JSON.stringify({ order: record, invoiceDataUrl }),
+          body: JSON.stringify({
+            order: record,
+            invoiceDataUrl,
+            website: honeypotValue,
+            formStartedAt,
+          }),
         });
         const notify = (await res.json()) as { ok?: boolean };
         if (res.ok && notify.ok) {
@@ -380,6 +388,14 @@ export function CheckoutClient() {
         onSubmit={handleSubmit}
         className="grid gap-5 sm:gap-8 lg:grid-cols-12 lg:items-start"
       >
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="absolute -left-[10000px] h-px w-px opacity-0"
+        />
         {/* Main Form Column */}
         <div className="order-2 space-y-4 sm:space-y-6 lg:order-1 lg:col-span-7">
           {/* Customer Info */}

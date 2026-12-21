@@ -2,6 +2,8 @@ import { checkRateLimit, getClientIp, isPayloadTooLarge } from './rateLimit';
 
 export interface OrderGuardInput {
   headers: Headers;
+  /** Serialized order size, excluding the optional invoice image sent by notify. */
+  payloadSizeBytes?: number;
   phone?: string | null;
   honeypot?: string | null;
   formStartedAt?: number | string | null;
@@ -77,14 +79,19 @@ async function verifyTurnstile(token: string | null | undefined, ip: string): Pr
 }
 
 /**
- * Security & anti-bot guard for POST /api/orders.
+ * Security & anti-bot guard for POST /api/orders/notify.
  * Runs unconditionally without requiring marketing/analytics consent (security legitimate interest).
  */
 export async function guardOrderSubmission(input: OrderGuardInput): Promise<OrderGuardResult> {
   const { headers, phone, honeypot, formStartedAt, turnstileToken } = input;
 
-  // 1. Payload size cap
-  if (isPayloadTooLarge(headers, MAX_ORDER_BYTES)) {
+  // 1. Payload size cap. The notify endpoint sends a separate invoice image,
+  // so it passes the serialized order size; other callers use Content-Length.
+  const payloadTooLarge =
+    input.payloadSizeBytes === undefined
+      ? isPayloadTooLarge(headers, MAX_ORDER_BYTES)
+      : input.payloadSizeBytes > MAX_ORDER_BYTES;
+  if (payloadTooLarge) {
     return {
       ok: false,
       status: 413,

@@ -8,7 +8,8 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:db": "tsx scripts/test-wire-postgres.ts && tsx scripts/test-order-path.ts && tsx scripts/test-schema-guards.ts && tsx scripts/test-data-layer.ts && tsx scripts/test-notify-resilience.ts"
+    "test:db": "tsx scripts/test-wire-postgres.ts && tsx scripts/test-order-path.ts && tsx scripts/test-schema-guards.ts && tsx scripts/test-data-layer.ts && tsx scripts/test-notify-resilience.ts",
+    "test:security": "tsx scripts/test-order-guard.ts && tsx scripts/test-order-notify-guard.ts"
   },
   "dependencies": {
     "@types/pg": "^8.23.1",
@@ -30,9 +31,12 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.5.29",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.15",
     "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }
