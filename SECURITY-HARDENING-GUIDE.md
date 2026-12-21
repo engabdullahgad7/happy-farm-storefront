@@ -1,83 +1,70 @@
-# دليل تفعيل التأمين الإضافي (90 يوم + حماية ضد البوتات)
+# دليل التأمين الإضافي والاحتفاظ بالبيانات
 
-هذه الحزمة تعمل **بدون اشتراط موافقة العميل على لافتة الكوكيز/الخصوصية** لأنها إجراءات أمنية وتشغيلية لحماية المتجر وتقليل البيانات المؤقتة (بينما يبقى تتبّع التسويق والتحليلات في `api/track` و`MetaPixel` و`meta-capi` خلف موافقة `ConsentBanner` / `hf:consent` كما هو).
+تعمل ضوابط الأمان ومكافحة الروبوتات بدون اشتراط موافقة العميل على لافتة الخصوصية، لأنها لحماية الطلبات وتقليل البيانات المؤقتة. يظل تتبع التسويق والتحليلات في `api/track` و`MetaPixel` و`meta-capi` خلف موافقة `ConsentBanner` / `hf:consent` كما هو.
 
-## 1. الملفات المضافة
-- `src/server/rateLimit.ts`: محدد معدل طلبات (Rate Limiter) بدون أي مكتبات خارجية، يعتمد على SHA-256 لتشفير الـ IP ورقم الهاتف في الذاكرة + فحص `Content-Length`.
-- `src/server/orderGuard.ts`: حارس مسار الطلبات `/api/orders` (فحص Honeypot، الحد الأدنى لزمن ملء النموذج 3 ثوانٍ، التحقق من رقم الموبايل المصري `010/011/012/015` مع تحويل الأرقام العربية، حدين منفصلين للـ IP والرقم، وربط اختياري مع Cloudflare Turnstile).
-- `scripts/cleanup-retention.ts`: سكريبت تنظيف البيانات المؤقتة الأقدم من **90 يوماً** (`visitor_events` و`activity_log` فقط). **لا يمس أبداً** جداول `orders` أو `order_lines` أو `customers` أو `order_events`.
+## 1. ما الذي يطبقه المشروع
 
-## 2. الربط داخل `src/app/api/orders/route.ts` (سطرين)
-```ts
-import { guardOrderSubmission } from '@/server/orderGuard';
+- `src/server/rateLimit.ts`: محدد معدل طلبات بلا مكتبات خارجية. يستخدم SHA-256 مع `RATE_LIMIT_SALT` لتجزئة IP ورقم الهاتف في الذاكرة، ولا يحتفظ بالقيم الخام في مفاتيح المحدد.
+- `src/server/orderGuard.ts`: حارس الطلبات، ويعمل على `POST /api/orders/notify`. يتحقق من حجم بيانات الطلب، وحقل honeypot، ووقت ملء النموذج، وصحة رقم الموبايل المصري وتنسيقه، وحدود الطلبات حسب IP ورقم الهاتف. لا يفرض SMS OTP.
+- `src/components/checkout/CheckoutClient.tsx`: يرسل حقل honeypot ووقت بدء النموذج مع الطلب.
+- `scripts/cleanup-retention.ts`: تنظيف السجلات المؤقتة الأقدم من **90 يومًا** من `visitor_events` و`activity_log` فقط. لا يحذف أبدًا من `orders` أو `order_lines` أو `customers` أو `order_events`.
 
-// داخل دالة POST بعد قراءة الـ body:
-const guard = await guardOrderSubmission({
-  headers: req.headers,
-  phone: body.phone,
-  honeypot: body.website,           // حقل مخفي في الفورم (اختياري)
-  formStartedAt: body.formStartedAt, // Timestamp فتح الفورم (اختياري)
-  turnstileToken: body.turnstileToken,
-});
-if (!guard.ok) {
-  return NextResponse.json(
-    { error: guard.message, code: guard.code },
-    {
-      status: guard.status,
-      headers: guard.retryAfterSec
-        ? { 'Retry-After': String(guard.retryAfterSec) }
-        : undefined,
-    }
-  );
-}
-// استخدم guard.normalizedPhone بدلاً من body.phone
+في مسار الإشعارات، الحد الأقصى لجسم الطلب كاملًا **2 MiB** حتى لا تُرفض صورة الفاتورة المرسلة إلى واتساب. ويُطبّق حد **16 KiB** على بيانات الطلب نفسها.
+
+## 2. حالة ربط الحماية
+
+تم ربط `guardOrderSubmission` بمسار `POST /api/orders/notify` الفعلي. بعد نجاح الفحص، يُستخدم رقم الهاتف المصري بصيغته الموحدة قبل حفظ الطلب. تعمل هذه الضوابط بصرف النظر عن موافقة التحليلات أو التسويق.
+
+> ملاحظة: `src/app/api/orders/route.ts` هو مسار قراءة الطلبات للوحة الإدارة؛ مسار استقبال وإشعار الطلبات هو `/api/orders/notify`.
+
+## 3. إعدادات البيئة — لا تضع القيم السرية في GitHub
+
+تُحفظ القيم السرية في **Vercel Environment Variables**، أو محليًا في `.env.local` غير المتتبع. ملف `.env.example` يشرح أسماء الإعدادات فقط؛ لا تضع فيه قيمة حقيقية.
+
+### `RATE_LIMIT_SALT` — مطلوب للإنتاج
+
+أنشئ قيمة عشوائية سرية بطول 32 بايت على الأقل، مثلًا باستخدام `openssl rand -hex 32` على جهازك، ثم أضف الناتج إلى Vercel باسم `RATE_LIMIT_SALT`. لا تلصق الناتج في الدليل أو `.env.example` أو محادثة، ولا تحفظه في GitHub. يمكن ضبط قيم مستقلة لـ Production وPreview.
+
+إذا لم يُضبط المتغير، يستخدم الكود قيمة احتياطية ثابتة؛ سيظل المحدد يعمل، لكن التجزئة أضعف لأن القيمة الثابتة معروفة من المصدر. لذلك لا تعتمد على القيمة الاحتياطية في Production. تغيير المتغير في Vercel يحتاج إعادة نشر كي تستخدمه عملية النشر الجديدة.
+
+**حالة آخر مراجعة لـ Vercel — القيم نفسها لا تُسجل هنا:** المتغير غير ظاهر في بيئتي نشر Production وPreview وقت المراجعة.
+- [ ] `RATE_LIMIT_SALT` مضبوط في Production.
+- [ ] `RATE_LIMIT_SALT` مضبوط في Preview (إذا كان مطلوبًا للاختبار).
+
+تُحدّث مربعات الحالة يدويًا بعد التحقق؛ GitHub لا يعكس إعدادات Vercel تلقائيًا.
+
+### متغيرات أخرى
+
+- `TURNSTILE_SECRET_KEY`: اختياري. لا تضبطه إلا بعد إعداد Turnstile في واجهة الدفع وتوفير `NEXT_PUBLIC_TURNSTILE_SITE_KEY`؛ وإلا قد تُرفض الطلبات لعدم إرسال رمز التحقق.
+- `DATABASE_URL`: مطلوب لتشغيل سكريبت الاحتفاظ. راجع وجود عمود `created_at` ونوعه في الجدولين قبل التنفيذ.
+- `DATABASE_URL_POOLED`: اتصال قاعدة البيانات المجمّع الذي يستخدمه التطبيق عند ضبطه.
+
+## 4. تنظيف الاحتفاظ لمدة 90 يومًا
+
+ابدأ دائمًا بتشغيل تجريبي لا يحذف شيئًا، وراجع عدد الصفوف المؤهلة:
+
+```bash
+npx tsx scripts/cleanup-retention.ts
 ```
 
-## 3. متغيرات البيئة (في Vercel / `.env` فقط — لا تُوضع في Git)
-- `RATE_LIMIT_SALT`: نص عشوائي سري لتعزيز تشفير الـ SHA-256 داخل Rate Limiter.
-- `TURNSTILE_SECRET_KEY`: (اختياري) لتفعيل Cloudflare Turnstile تلقائياً. عند عدم ضبطه يستمر استقبال الطلبات بشكل طبيعي (fail-open).
-- `DATABASE_URL`: مطلوب فقط عند تشغيل سكريبت التنظيف `scripts/cleanup-retention.ts`.
+بعد مراجعة النتيجة والتأكد من أنها متوقعة فقط، يمكن تنفيذ التنظيف الفعلي:
 
-## 4. تشغيل تنظيف الـ 90 يوماً
 ```bash
-# تجربة آمنة بدون حذف أي صف (Dry-run)
-npx tsx scripts/cleanup-retention.ts
-
-# تنفيذ الحذف الفعلي للسجلات المؤقتة الأقدم من 90 يوماً
 npx tsx scripts/cleanup-retention.ts --execute
 ```
 
-## 5. ملف فحص الأمان في GitHub Actions (`.github/workflows/security.yml`)
-لأن تعديل مجلد `.github/workflows/` يتطلب صلاحية `workflow` في OAuth، يمكنك إضافته يدوياً من واجهة GitHub بالمسار `.github/workflows/security.yml`:
+السكريبت يستهدف فقط `visitor_events` و`activity_log` بشرط `created_at < cutoff`، ولا يمس سجلات الأعمال المحمية المذكورة أعلاه. لم يُشغّل التنظيف الفعلي ضمن هذا التغيير.
 
-```yaml
-name: Security Checks
+## 5. فحوصات GitHub Actions
 
-on:
-  pull_request:
-  push:
-    branches: [main]
+ملف `.github/workflows/security.yml` موجود في المستودع ويعمل عند فتح Pull Request أو الدفع إلى `main`. يفحص الأسرار باستخدام Gitleaks ويشغّل:
 
-permissions:
-  contents: read
+```bash
+npm audit --omit=dev --audit-level=high
+```
 
-jobs:
-  secret-scan:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+كما تتوفر اختبارات الحماية محليًا عبر:
 
-  dependency-audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm audit --omit=dev --audit-level=high
+```bash
+npm run test:security
 ```
