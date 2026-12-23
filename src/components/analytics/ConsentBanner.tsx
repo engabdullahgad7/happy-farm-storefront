@@ -23,7 +23,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getConsent, hasDecided, saveConsent, withdrawConsent } from "./consent";
+import { CONSENT_SERVER_EVENT, POLICY_VERSION, getConsent, hasDecided, saveConsent, setServerConsentActive, withdrawConsent } from "./consent";
 import { CONSENT_EVENT } from "./Tracker";
 
 type Props = {
@@ -65,36 +65,84 @@ export function ConsentBanner({ locale = "ar" }: Props) {
   const [flash, setFlash] = useState<string | null>(null);
   const t = T[locale];
 
+  const syncServerConsent = async (granted: boolean, policyVersion: string) => {
+    try {
+      const response = await fetch("/api/privacy/consent", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ granted, policyVersion }),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const announceServerConsent = (granted: boolean) => {
+    setServerConsentActive(granted);
+    window.dispatchEvent(new CustomEvent(CONSENT_SERVER_EVENT, { detail: { granted } }));
+  };
+
   useEffect(() => {
     setMounted(true);
     setDecided(hasDecided());
-    // افتح البانر تلقائيًا لو مفيش قرار لسه (أول زيارة)
-    if (!hasDecided()) setOpen(true);
+    const existing = getConsent();
+    if (existing?.granted) {
+      // Reuse a valid signed receipt; otherwise renew it from the saved explicit choice.
+      void fetch("/api/privacy/consent", { cache: "no-store", credentials: "same-origin" })
+        .then((response) => response.ok ? response.json() as Promise<{ granted?: boolean }> : { granted: false })
+        .then(async (data) => {
+          const active = data.granted === true || await syncServerConsent(true, existing.policyVersion);
+          announceServerConsent(active);
+        })
+        .catch(async () => announceServerConsent(await syncServerConsent(true, existing.policyVersion)));
+    } else {
+      if (!existing) setOpen(true);
+      // Clear any stale server receipt when there is no explicit local grant.
+      void syncServerConsent(false, existing?.policyVersion ?? POLICY_VERSION)
+        .then(() => announceServerConsent(false));
+    }
   }, []);
 
   if (!mounted) return null;
 
   const decide = (granted: boolean) => {
-    saveConsent(granted);
+    const record = saveConsent(granted);
     setDecided(true);
     setFlash(t.saved);
-    // مفيش إعادة تحميل: البانر بيقفل، والزرار العائم «إعدادات الخصوصية»
-    // بيظهر مكانه. إعادة التحميل كانت بتقطع الزائر من مكانه في الصفحة
-    // عشان مكسب صفر.
     setOpen(false);
-    if (granted) {
-      // بنبلّغ Tracker يرجّع مستمعيه ويبدأ من نفس الصفحة.
+    if (!granted) {
+      // Local collection stops immediately; server receipt is revoked too.
       window.dispatchEvent(new Event(CONSENT_EVENT));
+      announceServerConsent(false);
+      if (typeof window.fbq === "function") {
+        (window.fbq as unknown as (...args: unknown[]) => void)("consent", "revoke");
+      }
+      void syncServerConsent(false, record.policyVersion).then(() => announceServerConsent(false));
+      return;
     }
+    // Start trackers only after the server has issued a signed consent receipt.
+    void syncServerConsent(true, record.policyVersion).then((ok) => {
+      announceServerConsent(ok);
+      if (ok) window.dispatchEvent(new Event(CONSENT_EVENT));
+      else setFlash(locale === "ar" ? "تم حفظ اختيارك، لكن تعذر تفعيل التتبّع." : "Your choice was saved, but tracking could not be enabled.");
+    });
   };
 
   const withdraw = () => {
+    const priorConsent = getConsent();
     withdrawConsent();
     setDecided(false);
     setFlash(t.withdraw);
     setOpen(true);
-    // البوابة جوه flush بتقرا القرار من جديد، فالطلبات بتقف من اللحظة دي.
     window.dispatchEvent(new Event(CONSENT_EVENT));
+    announceServerConsent(false);
+    if (typeof window.fbq === "function") {
+      (window.fbq as unknown as (...args: unknown[]) => void)("consent", "revoke");
+    }
+    void syncServerConsent(false, priorConsent?.policyVersion ?? POLICY_VERSION).then(() => announceServerConsent(false));
   };
 
   return (

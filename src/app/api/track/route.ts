@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { POLICY_VERSION } from "@/components/analytics/consent";
+import { hasValidAnalyticsConsent, isSameOriginRequest } from "@/server/consentToken";
+import { checkRateLimitShared, getClientIp } from "@/server/rateLimit";
 import {
   markFormAbandoned,
   recordEvent,
@@ -29,8 +32,39 @@ export const dynamic = "force-dynamic";
  * `ok:false` — المستخدم مش مسؤول عن مشاكل السجلات.
  */
 
-const NO_STORE = { "Cache-Control": "no-store" };
+const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
 const MAX_BATCH = 40;
+const MAX_REQUEST_BYTES = 128 * 1024;
+
+async function readLimitedText(request: Request): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_REQUEST_BYTES) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 /** سقف الضغطات في الطلب الواحد — لصق نص طويل مايولّدش آلاف السطور. */
 const MAX_KEYSTROKES = 300;
 
@@ -129,9 +163,32 @@ function clientIp(request: NextRequest): string | null {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "forbidden_origin" }, { status: 403, headers: NO_STORE });
+  }
+  if (!hasValidAnalyticsConsent(request, POLICY_VERSION)) {
+    return NextResponse.json({ ok: false, error: "consent_required" }, { status: 403, headers: NO_STORE });
+  }
+
+  const limit = await checkRateLimitShared(getClientIp(request.headers), {
+    limit: 300,
+    windowMs: 10 * 60 * 1000,
+    namespace: "analytics-ip",
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "too_many_requests" },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(limit.retryAfterSec) } }
+    );
+  }
+
   let body: TrackBody;
   try {
-    body = (await request.json()) as TrackBody;
+    const raw = await readLimitedText(request);
+    if (raw === null) {
+      return NextResponse.json({ ok: false, error: "payload_too_large" }, { status: 413, headers: NO_STORE });
+    }
+    body = JSON.parse(raw) as TrackBody;
   } catch {
     return NextResponse.json({ ok: false, error: "invalid_body" }, { status: 400, headers: NO_STORE });
   }

@@ -11,6 +11,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import assert from "node:assert/strict";
+import { MIGRATIONS } from "../src/lib/schema";
 
 let passed = 0;
 let failed = 0;
@@ -46,7 +47,7 @@ async function main() {
 
   await ok("كل الترحيلات اتسجلت", async () => {
     const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM schema_migrations`);
-    assert.equal(rows[0].n, "8");
+    assert.equal(rows[0].n, String(MIGRATIONS.length));
   });
 
   await ok("إعادة التشغيل مش بتكرر الترحيلات", async () => {

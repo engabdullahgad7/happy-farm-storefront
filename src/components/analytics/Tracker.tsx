@@ -8,7 +8,7 @@ import {
   type CollectedPerformance,
   type CollectedVisitor,
 } from "./collectors";
-import { getConsent } from "./consent";
+import { CONSENT_SERVER_EVENT, getConsent } from "./consent";
 
 /**
  * جامع التتبّع الكامل في المتصفح.
@@ -132,6 +132,7 @@ export function Tracker() {
   const abandoned = useRef<string[]>([]);
   const sessionKey = useRef<string | null>(null);
   const sessionSent = useRef(false);
+  const serverConsentActive = useRef(false);
   const pageEnteredAt = useRef<number>(Date.now());
   const maxScroll = useRef<number>(0);
   const scrollSent = useRef<Set<number>>(new Set());
@@ -174,7 +175,7 @@ export function Tracker() {
      * (تايمر، sendBeacon عند الخروج، طابور اتملى) يعدّي من هنا.
      */
     const consentNow = getConsent();
-    if (!consentNow?.granted) {
+    if (!consentNow?.granted || !serverConsentActive.current) {
       // بنفضّي الطوابير بدل ما نكدّس بيانات في الذاكرة من غير إذن.
       queue.current.length = 0;
       searches.current.length = 0;
@@ -248,15 +249,19 @@ export function Tracker() {
   /* --------------------------------------------------------- المستمعين --- */
 
   useEffect(() => {
-    sessionKey.current = getSessionKey();
+    const flushOnUnmount = flush.current;
+    const trackingAllowed = () => getConsent()?.granted === true && serverConsentActive.current;
 
     const push = (event: QueuedEvent) => {
+      if (!trackingAllowed()) return;
+      if (!sessionKey.current) sessionKey.current = getSessionKey();
       queue.current.push(event);
       if (queue.current.length >= MAX_QUEUE) flush.current(false);
     };
 
     /* ── ضغطات ── */
     const onClick = (nativeEvent: MouseEvent) => {
+      if (!trackingAllowed()) return;
       const target = nativeEvent.target as Element | null;
       const label = describeTarget(target);
       const now = Date.now();
@@ -285,10 +290,11 @@ export function Tracker() {
     /* ── تمرير ── */
     let rafPending = false;
     const onScroll = () => {
-      if (rafPending) return;
+      if (!trackingAllowed() || rafPending) return;
       rafPending = true;
       requestAnimationFrame(() => {
         rafPending = false;
+        if (!trackingAllowed()) return;
         const doc = document.documentElement;
         const total = doc.scrollHeight - window.innerHeight;
         const pct = total > 0 ? Math.round((window.scrollY / total) * 100) : 0;
@@ -309,6 +315,7 @@ export function Tracker() {
 
     /* ── نماذج ── */
     const onInput = (nativeEvent: Event) => {
+      if (!trackingAllowed()) return;
       const el = nativeEvent.target as HTMLInputElement | null;
       if (!el || !el.name) return;
       const form = el.closest("form");
@@ -329,6 +336,7 @@ export function Tracker() {
     };
 
     const onFormSubmit = (nativeEvent: Event) => {
+      if (!trackingAllowed()) return;
       const form = nativeEvent.target as HTMLFormElement | null;
       const formId = form?.getAttribute("data-track-form") || form?.id;
       if (!formId) return;
@@ -344,6 +352,7 @@ export function Tracker() {
 
     /* ── بحث ── */
     const onSearch = (nativeEvent: Event) => {
+      if (!trackingAllowed()) return;
       const detail = (nativeEvent as CustomEvent).detail as
         | { query?: string; results?: number }
         | undefined;
@@ -370,6 +379,7 @@ export function Tracker() {
 
     /* ── إغلاق الصفحة ── */
     const onVisibility = () => {
+      if (!trackingAllowed()) return;
       if (document.visibilityState === "hidden") {
         push({
           event: "page_leave",
@@ -397,6 +407,7 @@ export function Tracker() {
     // ومفيش key_char ولا key_code ولا value_after — ولا حرف واحد بيخرج
     // من المتصفح.
     const onKeyDown = (nativeEvent: KeyboardEvent) => {
+      if (!trackingAllowed()) return;
       const el = nativeEvent.target as HTMLInputElement | null;
       const isField =
         el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
@@ -419,6 +430,7 @@ export function Tracker() {
     // معلومة إضافية عن المسار.
     let lastMouseAt = 0;
     const onMouseMove = (nativeEvent: MouseEvent) => {
+      if (!trackingAllowed()) return;
       const now = Date.now();
       if (now - lastMouseAt < 60) return;
       lastMouseAt = now;
@@ -433,6 +445,7 @@ export function Tracker() {
     /* ── نسخ ولصق وتحديد ── */
     // قرار البند ٠٩: النص المنسوخ نفسه مبيتسجّلش — الطول بس.
     const onCopy = () => {
+      if (!trackingAllowed()) return;
       const sel = window.getSelection()?.toString() ?? "";
       interactions.current.push({
         kind: "copy",
@@ -441,6 +454,7 @@ export function Tracker() {
       });
     };
     const onPaste = (nativeEvent: Event) => {
+      if (!trackingAllowed()) return;
       const text = (nativeEvent as ClipboardEvent).clipboardData?.getData("text") ?? "";
       // المحتوى الملصوق مبيتسجّلش — الطول فقط.
       interactions.current.push({
@@ -451,9 +465,11 @@ export function Tracker() {
       });
     };
     const onCut = () => {
+      if (!trackingAllowed()) return;
       interactions.current.push({ kind: "cut", path: currentPath.current });
     };
     const onSelect = () => {
+      if (!trackingAllowed()) return;
       const sel = window.getSelection()?.toString() ?? "";
       if (sel.length < 3) return;
       interactions.current.push({
@@ -465,6 +481,7 @@ export function Tracker() {
 
     /* ── تركيز الحقول ── */
     const onFocus = (nativeEvent: FocusEvent) => {
+      if (!trackingAllowed()) return;
       const el = nativeEvent.target as HTMLInputElement | null;
       if (!el?.name) return;
       interactions.current.push({
@@ -474,6 +491,7 @@ export function Tracker() {
       });
     };
     const onBlur = (nativeEvent: FocusEvent) => {
+      if (!trackingAllowed()) return;
       const el = nativeEvent.target as HTMLInputElement | null;
       if (!el?.name) return;
       interactions.current.push({
@@ -486,6 +504,7 @@ export function Tracker() {
 
     /* ── تغيير المقاس والاتجاه ── */
     const onResize = () => {
+      if (!trackingAllowed()) return;
       interactions.current.push({
         kind: "resize",
         path: currentPath.current,
@@ -493,6 +512,7 @@ export function Tracker() {
       });
     };
     const onOrientation = () => {
+      if (!trackingAllowed()) return;
       interactions.current.push({
         kind: "orientation",
         path: currentPath.current,
@@ -504,7 +524,9 @@ export function Tracker() {
     let idleTimer: number | undefined;
     const resetIdle = () => {
       window.clearTimeout(idleTimer);
+      if (!trackingAllowed()) return;
       idleTimer = window.setTimeout(() => {
+        if (!trackingAllowed()) return;
         interactions.current.push({
           kind: "idle",
           path: currentPath.current,
@@ -522,6 +544,7 @@ export function Tracker() {
     try {
       visibilityObserver = new IntersectionObserver(
         (entries) => {
+          if (!trackingAllowed()) return;
           for (const entry of entries) {
             const el = entry.target as HTMLElement;
             const selector =
@@ -562,6 +585,7 @@ export function Tracker() {
     let inpObserver: PerformanceObserver | null = null;
     try {
       lcpObserver = new PerformanceObserver((list) => {
+        if (!trackingAllowed()) return;
         const entries = list.getEntries();
         const last = entries[entries.length - 1];
         if (last) lcp.current = Math.round(last.startTime);
@@ -570,6 +594,7 @@ export function Tracker() {
     } catch { /* غير مدعوم */ }
     try {
       clsObserver = new PerformanceObserver((list) => {
+        if (!trackingAllowed()) return;
         for (const entry of list.getEntries()) {
           const e = entry as PerformanceEntry & { value?: number; hadRecentInput?: boolean };
           if (!e.hadRecentInput) cls.current += e.value ?? 0;
@@ -579,6 +604,7 @@ export function Tracker() {
     } catch { /* غير مدعوم */ }
     try {
       inpObserver = new PerformanceObserver((list) => {
+        if (!trackingAllowed()) return;
         for (const entry of list.getEntries()) {
           inp.current = Math.round(entry.duration);
         }
@@ -592,26 +618,53 @@ export function Tracker() {
      * تتبّع خالص — لا ضغطة ولا صفحة ولا جلسة.
      */
     const consent = getConsent();
-    if (consent?.granted) {
-      visitor.current = collectVisitor(consent);
-      flush.current(false);
-    } else {
-      visitor.current = collectVisitor(null);
+    if (!consent?.granted) {
+      // Remove identifiers left by older versions that created them before consent.
+      try { window.localStorage.removeItem(SESSION_STORAGE_KEY); } catch { /* storage may be blocked */ }
     }
 
-    /* موافقة جات بعد التركيب: بنكتب معرّف الزائر ونبعت دفعة أولى
-     * (الجلسة + صفحة البداية) فورًا، من غير ما نستنى التايمر. */
-    function onConsentGranted() {
-      const now = getConsent();
-      if (!now?.granted) return;
-      sessionKey.current = sessionKey.current ?? getSessionKey();
-      visitor.current = collectVisitor(now);
+    /* Wait for the signed server receipt before creating an identifier or collecting events. */
+    function onConsentServerStatus(nativeEvent: Event) {
+      const granted = (nativeEvent as CustomEvent<{ granted?: boolean }>).detail?.granted === true;
+      if (!granted || getConsent()?.granted !== true) {
+        serverConsentActive.current = false;
+        sessionKey.current = null;
+        sessionSent.current = false;
+        visitor.current = null;
+        queue.current.length = 0;
+        searches.current.length = 0;
+        formFields.current.length = 0;
+        abandoned.current.length = 0;
+        rhythm.current.length = 0;
+        mousePoints.current.length = 0;
+        interactions.current.length = 0;
+        visibility.current.length = 0;
+        try { window.localStorage.removeItem(SESSION_STORAGE_KEY); } catch { /* storage may be blocked */ }
+        return;
+      }
+      serverConsentActive.current = true;
+      sessionKey.current = getSessionKey();
+      visitor.current = collectVisitor(getConsent());
+      sessionSent.current = false;
       queue.current.push({ event: "page_view", path: currentPath.current });
       flush.current(false);
     }
-    window.addEventListener(CONSENT_EVENT, onConsentGranted);
+    function onLocalConsentChange() {
+      if (getConsent()?.granted === true) return;
+      serverConsentActive.current = false;
+      queue.current.length = 0;
+      searches.current.length = 0;
+      formFields.current.length = 0;
+      abandoned.current.length = 0;
+      rhythm.current.length = 0;
+      mousePoints.current.length = 0;
+      interactions.current.length = 0;
+      visibility.current.length = 0;
+    }
+    window.addEventListener(CONSENT_SERVER_EVENT, onConsentServerStatus);
+    window.addEventListener(CONSENT_EVENT, onLocalConsentChange);
     window.setTimeout(() => {
-      perfSnapshot.current = collectPerformance();
+      if (trackingAllowed()) perfSnapshot.current = collectPerformance();
     }, 1500);
 
     window.addEventListener("keydown", onKeyDown, true);
@@ -656,8 +709,9 @@ export function Tracker() {
       clsObserver?.disconnect();
       inpObserver?.disconnect();
       window.clearInterval(timer);
-      flush.current(true);
-      window.removeEventListener(CONSENT_EVENT, onConsentGranted);
+      flushOnUnmount(true);
+      window.removeEventListener(CONSENT_SERVER_EVENT, onConsentServerStatus);
+      window.removeEventListener(CONSENT_EVENT, onLocalConsentChange);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -667,10 +721,9 @@ export function Tracker() {
   useEffect(() => {
     const path = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : "");
     const previous = currentPath.current;
+    const allowed = getConsent()?.granted === true && serverConsentActive.current;
 
-    // وقت البقاء في الصفحة السابقة — ده اللي بيقول إيه اللي الناس
-    // بتقراه فعلًا وإيه اللي بتسيبه بسرعة.
-    if (previous) {
+    if (allowed && previous) {
       queue.current.push({
         event: "page_leave",
         path: previous,
@@ -684,18 +737,17 @@ export function Tracker() {
     maxScroll.current = 0;
     scrollSent.current = new Set();
 
-    queue.current.push({
-      event: "page_view",
-      path,
-    });
-
-    // النموذج اللي فيه حقول اتكتبت واتساب من غير إرسال = تخلّي.
-    const touchedForms = new Set(formFields.current.map((f) => f.formId));
-    for (const formId of touchedForms) {
-      abandoned.current.push(formId);
+    if (allowed) {
+      queue.current.push({ event: "page_view", path });
+      const touchedForms = new Set(formFields.current.map((f) => f.formId));
+      for (const formId of touchedForms) abandoned.current.push(formId);
+    } else {
+      queue.current.length = 0;
+      searches.current.length = 0;
+      formFields.current.length = 0;
+      abandoned.current.length = 0;
     }
     formFields.current = [];
-
     flush.current(false);
   }, [pathname, searchParams]);
 

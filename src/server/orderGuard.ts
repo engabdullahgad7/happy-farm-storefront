@@ -1,4 +1,4 @@
-import { checkRateLimit, getClientIp, isPayloadTooLarge } from './rateLimit';
+import { checkRateLimitShared, getClientIp, isPayloadTooLarge } from './rateLimit';
 
 export interface OrderGuardInput {
   headers: Headers;
@@ -147,7 +147,7 @@ export async function guardOrderSubmission(input: OrderGuardInput): Promise<Orde
 
   // 5. Dual hashed rate limits: per IP & per phone number
   const ip = getClientIp(headers);
-  const ipLimit = checkRateLimit(ip, {
+  const ipLimit = await checkRateLimitShared(ip, {
     limit: 5,
     windowMs: 10 * 60 * 1000, // 5 orders / 10 min / IP
     namespace: 'order-ip',
@@ -162,7 +162,7 @@ export async function guardOrderSubmission(input: OrderGuardInput): Promise<Orde
     };
   }
 
-  const phoneLimit = checkRateLimit(normalizedPhone, {
+  const phoneLimit = await checkRateLimitShared(normalizedPhone, {
     limit: 3,
     windowMs: 15 * 60 * 1000, // 3 orders / 15 min / phone
     namespace: 'order-phone',

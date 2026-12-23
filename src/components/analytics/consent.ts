@@ -12,6 +12,17 @@
  */
 
 export const CONSENT_KEY = "hf_consent_v1";
+export const CONSENT_SERVER_EVENT = "hf:consent-server";
+let serverConsentActive = false;
+
+/** Current-page cache of the server-verified receipt; resets on every page load. */
+export function setServerConsentActive(active: boolean): void {
+  serverConsentActive = active;
+}
+
+export function isServerConsentActive(): boolean {
+  return serverConsentActive;
+}
 
 /** إصدار نص السياسة المعروض. أي تغيير في السياسة = إصدار جديد. */
 export const POLICY_VERSION = "2026-12-pdpl";
@@ -38,7 +49,7 @@ function isValid(value: unknown): value is ConsentRecord {
   return (
     typeof rec.granted === "boolean" &&
     typeof rec.at === "string" &&
-    typeof rec.policyVersion === "string" &&
+    rec.policyVersion === POLICY_VERSION &&
     !Number.isNaN(Date.parse(rec.at))
   );
 }
@@ -74,14 +85,16 @@ export function saveConsent(granted: boolean): ConsentRecord {
 
 /** سحب الموافقة — بيمسح السجل وكوكي معرّف الزائر. */
 export function withdrawConsent(): void {
+  setServerConsentActive(false);
   try {
     window.localStorage.removeItem(CONSENT_KEY);
   } catch {
     /* تجاهل */
   }
   try {
-    // الكوكي بتتشال بجعل مدة صلاحيتها صفر.
+    // الكوكي ومعرّف الجلسة المحلي بيتشالوا عند سحب الموافقة.
     document.cookie = "hf_vid=; Max-Age=0; Path=/; SameSite=Lax";
+    window.localStorage.removeItem("hf_sid");
   } catch {
     /* تجاهل */
   }

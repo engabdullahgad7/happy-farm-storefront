@@ -8,8 +8,8 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:db": "tsx scripts/test-wire-postgres.ts && tsx scripts/test-order-path.ts && tsx scripts/test-schema-guards.ts && tsx scripts/test-data-layer.ts && tsx scripts/test-notify-resilience.ts",
-    "test:security": "tsx scripts/test-order-guard.ts && tsx scripts/test-order-notify-guard.ts"
+    "test:db": "tsx scripts/test-wire-postgres.ts && tsx scripts/test-shared-rate-limit.ts && tsx scripts/test-order-path.ts && tsx scripts/test-schema-guards.ts && tsx scripts/test-data-layer.ts && tsx scripts/test-notify-resilience.ts",
+    "test:security": "tsx scripts/test-order-guard.ts && tsx scripts/test-order-notify-guard.ts && tsx scripts/test-analytics-consent-guard.ts"
   },
   "dependencies": {
     "@types/pg": "^8.23.1",

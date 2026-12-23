@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { ensureSchema, isDatabaseConfigured, query } from '@/lib/db';
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -97,4 +98,65 @@ export function checkRateLimit(
     resetAt: oldest + windowMs,
     retryAfterSec: 0,
   };
+}
+
+let cleanupCounter = 0;
+
+/**
+ * Shared rolling-window limiter for serverless deployments. PostgreSQL serializes
+ * each hashed key's counter update; the memory limiter remains a fail-open
+ * fallback when there is no configured database or the DB is temporarily down.
+ */
+export async function checkRateLimitShared(
+  rawKey: string,
+  options: { limit: number; windowMs: number; namespace?: string }
+): Promise<RateLimitResult> {
+  if (!isDatabaseConfigured()) return checkRateLimit(rawKey, options);
+
+  const { limit, windowMs, namespace = 'rl' } = options;
+  const keyHash = hashIdentifier(rawKey, `shared:${namespace}:${windowMs}`);
+  try {
+    await ensureSchema();
+    const rows = await query<{ hits: number; window_started_at: string }>(
+      `INSERT INTO rate_limit_buckets (key_hash, window_started_at, hits, updated_at)
+       VALUES ($1, now(), 1, now())
+       ON CONFLICT (key_hash) DO UPDATE SET
+         window_started_at = CASE
+           WHEN rate_limit_buckets.window_started_at <= now() - ($2::bigint * interval '1 millisecond')
+             THEN now()
+           ELSE rate_limit_buckets.window_started_at
+         END,
+         hits = CASE
+           WHEN rate_limit_buckets.window_started_at <= now() - ($2::bigint * interval '1 millisecond')
+             THEN 1
+           ELSE LEAST(rate_limit_buckets.hits + 1, $3::integer)
+         END,
+         updated_at = now()
+       RETURNING hits, window_started_at`,
+      [keyHash, windowMs, limit + 1]
+    );
+    const row = rows[0];
+    if (!row) throw new Error('rate_limit_no_result');
+
+    cleanupCounter += 1;
+    if (cleanupCounter >= 250) {
+      cleanupCounter = 0;
+      void query(`DELETE FROM rate_limit_buckets WHERE updated_at < now() - interval '2 days'`).catch(() => {});
+    }
+
+    const hits = Number(row.hits);
+    const resetAt = new Date(row.window_started_at).getTime() + windowMs;
+    const allowed = hits <= limit;
+    return {
+      allowed,
+      remaining: Math.max(0, limit - hits),
+      resetAt,
+      retryAfterSec: allowed ? 0 : Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)),
+    };
+  } catch (error) {
+    // Do not log identifiers or block checkout solely because the shared store is unavailable.
+    console.error('[rate-limit] shared backend unavailable; using per-instance fallback',
+      error instanceof Error ? error.message : 'unknown');
+    return checkRateLimit(rawKey, options);
+  }
 }

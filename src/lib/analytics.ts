@@ -1,3 +1,5 @@
+import { getConsent, isServerConsentActive } from "@/components/analytics/consent";
+
 export type EcommerceEventName =
   | "ViewContent"
   | "AddToCart"
@@ -40,7 +42,7 @@ export function trackEvent(
   eventName: EcommerceEventName,
   payload?: EcommerceEventPayload
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || getConsent()?.granted !== true || !isServerConsentActive()) return;
 
   const eventId = generateEventId(eventName);
   const fullPayload: EcommerceEventPayload = {

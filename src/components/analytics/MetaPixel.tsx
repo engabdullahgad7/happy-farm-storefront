@@ -2,28 +2,35 @@
 
 import Script from "next/script";
 import { useEffect, useState } from "react";
-import { getConsent } from "@/components/analytics/consent";
+import { CONSENT_SERVER_EVENT } from "@/components/analytics/consent";
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
-/**
- * Meta Pixel — بيحمّل بعد الموافقة بس (قرار البند ٢٣).
- *
- * قبل الموافقة: مفيش سكربت بيتحمّل، ولا طلب لـ facebook.net، ولا كوكي
- * من طرف تالت. البيكسل نفسه تتبّع، فبيخضع لنفس البوابة.
- *
- * بعد الموافقة: بيتحمّل مرة واحدة وبيبعت PageView.
- */
+/** Meta Pixel is mounted only after the signed server consent receipt is valid. */
 export function MetaPixel() {
   const [allowed, setAllowed] = useState(false);
 
   useEffect(() => {
     if (!PIXEL_ID) return;
-    const check = () => setAllowed(getConsent()?.granted === true);
+    let active = true;
+    const check = (event?: Event) => {
+      const consentEvent = event as CustomEvent<{ granted?: boolean }> | undefined;
+      if (consentEvent?.detail?.granted === false) {
+        // Revoke locally immediately; do not race a GET against the server-side cookie deletion.
+        setAllowed(false);
+        return;
+      }
+      void fetch("/api/privacy/consent", { cache: "no-store", credentials: "same-origin" })
+        .then((response) => response.ok ? response.json() as Promise<{ granted?: boolean }> : { granted: false })
+        .then((data) => { if (active) setAllowed(data.granted === true); })
+        .catch(() => { if (active) setAllowed(false); });
+    };
     check();
-    // البانر بيعمل reload بعد القرار، وده غطاء إضافي لو اتغيّر الترتيب.
-    const timer = window.setInterval(check, 1500);
-    return () => window.clearInterval(timer);
+    window.addEventListener(CONSENT_SERVER_EVENT, check);
+    return () => {
+      active = false;
+      window.removeEventListener(CONSENT_SERVER_EVENT, check);
+    };
   }, []);
 
   if (!PIXEL_ID || !allowed) return null;
@@ -39,6 +46,7 @@ export function MetaPixel() {
         t.src=v;s=b.getElementsByTagName(e)[0];
         s.parentNode.insertBefore(t,s)}(window, document,'script',
         'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('consent', 'grant');
         fbq('init', '${PIXEL_ID}');
         fbq('track', 'PageView');
       `}

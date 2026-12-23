@@ -61,15 +61,33 @@ export function isPersistentStorage(): boolean {
   return isDatabaseConfigured();
 }
 
+export function getDatabaseSslOptions(
+  url: string,
+  rejectUnauthorizedSetting = process.env.DB_SSL_REJECT_UNAUTHORIZED
+): { rejectUnauthorized: boolean } | undefined {
+  const isLocal = url.includes("localhost") || url.includes("127.0.0.1");
+  if (isLocal) return undefined;
+  return { rejectUnauthorized: rejectUnauthorizedSetting !== "false" };
+}
+
+/** Closes the process pool during orderly shutdown or integration-test teardown. */
+export async function closeDatabasePool(): Promise<void> {
+  if (!cachedPool) return;
+  const activePool = cachedPool;
+  cachedPool = null;
+  schemaReady = null;
+  await activePool.end();
+}
+
 function pool(): Pool {
   const url = connectionString();
   if (!url) throw new Error("database_not_configured");
   if (!cachedPool) {
-    const isLocal = url.includes("localhost") || url.includes("127.0.0.1");
     cachedPool = new Pool({
       connectionString: url,
-      // Managed providers require TLS. Local Postgres usually has none.
-      ssl: isLocal ? undefined : { rejectUnauthorized: false },
+      // Managed providers require TLS. Verify certificates by default; only use
+      // the explicit opt-out temporarily for a provider with a private CA.
+      ssl: getDatabaseSslOptions(url),
       max: 3,                  // free tiers cap pooled connections low
       idleTimeoutMillis: 20_000,
       connectionTimeoutMillis: 10_000,

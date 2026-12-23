@@ -688,4 +688,19 @@ export const MIGRATIONS: Migration[] = [
         WHERE deletion_requested_at IS NOT NULL AND deletion_done_at IS NULL;
     `,
   },
+  /* ---------------------------------------------------------------- 9 --- */
+  {
+    version: 9,
+    name: "distributed_rate_limit_buckets",
+    sql: `
+      CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+        key_hash         text PRIMARY KEY,
+        window_started_at timestamptz NOT NULL,
+        hits             integer NOT NULL CHECK (hits >= 0),
+        updated_at       timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS rate_limit_buckets_updated_idx
+        ON rate_limit_buckets (updated_at);
+    `,
+  },
 ];

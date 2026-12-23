@@ -25,6 +25,7 @@ import {
 } from "@/services/orders";
 import { buildWhatsAppUrl, formatEGP } from "@/lib/format";
 import { trackEvent } from "@/lib/analytics";
+import { getConsent, isServerConsentActive } from "@/components/analytics/consent";
 import { Button } from "@/components/ui/Button";
 import { useIsEnglish } from "@/lib/i18n";
 import { lineItemName } from "@/data/i18n/productNames.en";
@@ -197,7 +198,7 @@ export function CheckoutClient() {
         // الجلسة بتروح مع الطلب عشان السيرفر يربط التتبّع بالعميل.
         // من غير الربط ده، سجل الزيارات بيبقى جزيرة لوحده.
         const sessionKey =
-          typeof window !== "undefined"
+          typeof window !== "undefined" && getConsent()?.granted === true && isServerConsentActive()
             ? window.localStorage.getItem("hf_sid")
             : null;
         const res = await fetch("/api/orders/notify", {
