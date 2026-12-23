@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, Download, MapPin, RefreshCw, X } from "lucide-react";
+import { ClipboardList, Download, FileText, MapPin, Printer, RefreshCw, X } from "lucide-react";
 import type { DemandStatusFilter, DemandLine, OrderDemandReport } from "@/types/inventory";
 import type { OrderRecord, OrderStatus } from "@/types/store";
 import { formatEGP } from "@/lib/format";
@@ -65,6 +65,61 @@ function csvCell(value: string | number): string {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
+function escapeHtml(value: string | number): string {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character] ?? character);
+}
+
+function buildDemandPrintHtml(report: ReportResponse, days: OrderDemandReport["days"]): string {
+  const selectedOrderCount = days.reduce((sum, day) => sum + day.orderCount, 0);
+  const selectedWeightKg = days.reduce((sum, day) => sum + day.totalWeightKg, 0);
+  const selectedUnits = days.reduce((sum, day) => sum + day.totalUnits, 0);
+  const selectedPackages = days.reduce((sum, day) => sum + day.totalPackages, 0);
+  const statusLabel = STATUS_OPTIONS.find((option) => option.value === report.filters.status)?.label ?? report.filters.status;
+  const dateRange = days.length === 1 ? days[0].date : `${report.filters.startDate ?? "البداية"} — ${report.filters.endDate ?? "النهاية"}`;
+  const daySections = days.map((day) => {
+    const groups = groupLines(day.lines);
+    const productRows = groups.flatMap((group) => group.lines.map((line) => `
+      <tr>
+        <td><strong>${escapeHtml(line.productNameAr)}</strong></td>
+        <td>${escapeHtml(line.variantAr || "—")}</td>
+        <td class="num">${line.packages ? escapeHtml(number(line.packages)) : "—"}</td>
+        <td class="num">${line.units ? `${escapeHtml(number(line.units))} ${escapeHtml(line.unitLabelAr)}` : "—"}</td>
+        <td class="num">${line.weightUnknown ? `غير مكتمل · المعروف ${escapeHtml(number(line.weightKg))} كجم` : line.weightKg ? `${escapeHtml(number(line.weightKg))} كجم` : "—"}</td>
+        <td class="num">${escapeHtml(number(line.ordersCount))}</td>
+        <td>${line.fromBundles ? "مباشر + باقات" : "مباشر"}</td>
+      </tr>`)).join("");
+    const unresolved = day.unresolvedBundles.length ? `
+      <div class="warning"><strong>باقات تحتاج مراجعة:</strong> ${day.unresolvedBundles.map((bundle) => `${escapeHtml(bundle.orderNumber)} — ${escapeHtml(bundle.bundleNameAr)} (${escapeHtml(bundle.variantAr)})`).join(" · ")}</div>` : "";
+    return `
+      <section class="day">
+        <div class="day-head">
+          <div><p class="eyebrow">حصر يومي</p><h2>${escapeHtml(formatDate(`${day.date}T12:00:00`))}</h2><p class="muted">${escapeHtml(day.date)}</p></div>
+          <div class="day-totals"><span><b>${escapeHtml(number(day.orderCount))}</b> فاتورة</span><span><b>${escapeHtml(number(day.totalWeightKg))}</b> كجم</span><span><b>${escapeHtml(number(groups.length))}</b> صنف</span></div>
+        </div>
+        <div class="invoice-list"><strong>أرقام الفواتير:</strong> ${day.invoiceNumbers.map((numberValue) => `<span class="invoice">${escapeHtml(numberValue)}</span>`).join(" ") || "—"}</div>
+        ${unresolved}
+        ${productRows ? `<table><thead><tr><th>الصنف</th><th>التقطيع / المقاس</th><th>العبوات</th><th>الوحدات</th><th>الوزن المطلوب</th><th>عدد الفواتير</th><th>المصدر</th></tr></thead><tbody>${productRows}</tbody></table>` : `<p class="empty">لا توجد أصناف مسجلة لهذا اليوم.</p>`}
+      </section>`;
+  }).join("");
+
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حصر التجهيز ${escapeHtml(dateRange)}</title>
+<style>
+@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#1d261f;font-family:Arial,"Noto Naskh Arabic",Tahoma,sans-serif;font-size:11px;line-height:1.65}header{border-bottom:2px solid #7a8a48;padding-bottom:14px;margin-bottom:18px}.brand{color:#718044;font-size:10px;font-weight:700;letter-spacing:.08em}.title{font-size:24px;margin:4px 0 3px}.muted{color:#6d756e;margin:0}.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;color:#4b554d}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.metric{border:1px solid #d9ded8;border-radius:8px;padding:8px}.metric span{display:block;color:#727a73;font-size:9px}.metric strong{display:block;font-size:14px;margin-top:3px}.day{margin-top:16px}.day+.day{break-before:page}.day-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid #d9ded8;padding-bottom:9px}.eyebrow{color:#718044;font-weight:700;font-size:9px;margin:0}.day h2{font-size:17px;margin:2px 0}.day-totals{display:flex;gap:12px;flex-wrap:wrap;color:#5d665f}.day-totals b{color:#1d261f}.invoice-list{margin:10px 0;line-height:2}.invoice{display:inline-block;border:1px solid #d9ded8;border-radius:99px;padding:0 8px;margin:2px;font-family:Arial,sans-serif;font-size:10px;direction:ltr}.warning{background:#fff7e5;border:1px solid #e6c97f;border-radius:6px;color:#694c12;padding:8px;margin:8px 0}table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #d9ded8;padding:6px 7px;text-align:right;vertical-align:top}th{background:#f2f4ef;font-weight:700;color:#4d584e}tr{break-inside:avoid}.num{white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}.empty{padding:20px;text-align:center;color:#687168}.foot{margin-top:24px;padding-top:8px;border-top:1px solid #d9ded8;color:#7a827a;font-size:9px;text-align:center}.disclaimer{color:#667060;font-size:9px;margin-top:12px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.day-head,table thead{break-after:avoid}.foot{position:fixed;bottom:-8mm;left:0;right:0}}
+</style></head><body>
+<header><div class="brand">HAPPY FARM · المزرعة السعيدة</div><h1 class="title">حصر التجهيز اليومي</h1><p class="muted">تقرير الأصناف والفواتير للفترة المحددة</p><div class="meta"><span><strong>الفترة:</strong> ${escapeHtml(dateRange)}</span><span><strong>حالة الطلبات:</strong> ${escapeHtml(statusLabel)}</span><span><strong>تاريخ الاستخراج:</strong> ${escapeHtml(new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }).format(new Date()))}</span></div></header>
+<div class="summary"><div class="metric"><span>عدد الفواتير</span><strong>${escapeHtml(number(selectedOrderCount))}</strong></div><div class="metric"><span>أيام بها طلبات</span><strong>${escapeHtml(number(days.length))}</strong></div><div class="metric"><span>إجمالي الوزن</span><strong>${escapeHtml(number(selectedWeightKg))} كجم</strong></div><div class="metric"><span>الوحدات والعبوات</span><strong>${escapeHtml(number(selectedUnits))} وحدة · ${escapeHtml(number(selectedPackages))} عبوة</strong></div></div>
+${daySections}
+<p class="disclaimer">هذا الحصر أداة تجهيز ومراجعة فقط، ولا يخصم تلقائياً من المخزون. راجع الباقات التي تظهر عليها علامة «تحتاج مراجعة» قبل اعتماد الكميات.</p><footer class="foot">المزرعة السعيدة · نسخة داخلية للتجهيز · جميع الأوقات بتوقيت القاهرة</footer>
+<script>window.addEventListener('load',function(){setTimeout(function(){window.focus();window.print()},350)})</script></body></html>`;
+}
+
 function groupLines(lines: DemandLine[]) {
   const grouped = new Map<string, DemandLine[]>();
   for (const line of lines) {
@@ -91,6 +146,13 @@ export function InventoryDemandPanel() {
   const invoiceRequest = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [printError, setPrintError] = useState<string | null>(null);
+  const reportMatchesFilters = Boolean(
+    report &&
+    report.filters.status === status &&
+    report.filters.startDate === (startDate || null) &&
+    report.filters.endDate === (endDate || null)
+  );
 
   const loadReport = useCallback(async (filters: {
     status: DemandStatusFilter;
@@ -155,6 +217,22 @@ export function InventoryDemandPanel() {
     setInvoiceLoading(false);
   };
 
+  const exportPdf = (days?: OrderDemandReport["days"]) => {
+    if (!report) return;
+    const selectedDays = days ?? report.days;
+    if (selectedDays.length === 0) return;
+    setPrintError(null);
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      setPrintError("اسمح بفتح نافذة جديدة من المتصفح لإعداد ملف PDF.");
+      return;
+    }
+    printWindow.opener = null;
+    printWindow.document.open();
+    printWindow.document.write(buildDemandPrintHtml(report, selectedDays));
+    printWindow.document.close();
+  };
+
   const exportCsv = () => {
     if (!report) return;
     const rows: Array<Array<string | number>> = [
@@ -216,11 +294,19 @@ export function InventoryDemandPanel() {
           </p>
         </div>
         {report && (
-          <button type="button" onClick={exportCsv} disabled={loading || report.days.length === 0} className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-border-hairline px-4 text-xs font-semibold text-ink hover:border-ink/40 disabled:opacity-40">
-            <Download className="h-4 w-4" /> تحميل الحصر اليومي CSV
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => exportPdf()} disabled={loading || !reportMatchesFilters || report.days.length === 0} className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-ink px-4 text-xs font-bold text-canvas transition-colors hover:bg-ink/90 disabled:opacity-40">
+              <Printer className="h-4 w-4" /> طباعة / حفظ PDF
+            </button>
+            <button type="button" onClick={exportCsv} disabled={loading || !reportMatchesFilters || report.days.length === 0} className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-border-hairline px-4 text-xs font-semibold text-ink hover:border-ink/40 disabled:opacity-40">
+              <Download className="h-4 w-4" /> تنزيل CSV
+            </button>
+          </div>
         )}
       </div>
+
+      {report && <p className="mt-2 text-[10px] text-ink-muted">يفتح زر PDF نافذة الطباعة؛ اختر «حفظ كملف PDF» لتنزيله.</p>}
+      {printError && <p role="alert" className="mt-3 rounded-lg border border-oxblood/30 bg-oxblood/5 px-3 py-2 text-xs text-oxblood">{printError}</p>}
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs font-semibold text-ink-secondary">
@@ -245,6 +331,9 @@ export function InventoryDemandPanel() {
         </div>
       </div>
 
+      {report && !reportMatchesFilters && (
+        <p className="mt-4 rounded-xl border border-accent/30 bg-accent/5 px-4 py-3 text-xs text-ink-secondary">غيّرت معايير الحصر؛ اضغط «تحديث الحصر» أولاً حتى تُصدّر نفس النطاق الذي اخترته.</p>
+      )}
       {report && !report.persistent && (
         <p className="mt-4 rounded-xl border border-oxblood/30 bg-oxblood/5 px-4 py-3 text-xs leading-5 text-oxblood">
           تنبيه: قاعدة البيانات الدائمة غير مربوطة؛ الحصر يعتمد على سجل مؤقت وقد لا يشمل كل الطلبات. اربط قاعدة بيانات دائمة قبل الاعتماد عليه للتجهيز.
@@ -273,7 +362,7 @@ export function InventoryDemandPanel() {
           ) : (
             <div className="mt-5 space-y-5">
               {report.days.map((day) => (
-                <DailyDemandCard key={day.date} day={day} onSelectInvoice={(orderNumber) => void openInvoice(orderNumber)} />
+                <DailyDemandCard key={day.date} day={day} pdfEnabled={!loading && reportMatchesFilters} onSelectInvoice={(orderNumber) => void openInvoice(orderNumber)} onExportPdf={(selectedDay) => exportPdf([selectedDay])} />
               ))}
             </div>
           )}
@@ -293,7 +382,7 @@ export function InventoryDemandPanel() {
   );
 }
 
-function DailyDemandCard({ day, onSelectInvoice }: { day: OrderDemandReport["days"][number]; onSelectInvoice: (orderNumber: string) => void }) {
+function DailyDemandCard({ day, pdfEnabled, onSelectInvoice, onExportPdf }: { day: OrderDemandReport["days"][number]; pdfEnabled: boolean; onSelectInvoice: (orderNumber: string) => void; onExportPdf: (day: OrderDemandReport["days"][number]) => void }) {
   const groups = groupLines(day.lines);
   return (
     <section className="overflow-hidden rounded-2xl border border-border-hairline">
@@ -308,6 +397,9 @@ function DailyDemandCard({ day, onSelectInvoice }: { day: OrderDemandReport["day
             {day.totalPackages > 0 && <span>{number(day.totalPackages)} عبوة</span>}
           </div>
         </div>
+        <button type="button" onClick={() => onExportPdf(day)} disabled={!pdfEnabled} className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-border-hairline bg-surface px-3.5 text-[11px] font-semibold text-ink transition-colors hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40 sm:self-auto">
+          <FileText className="h-4 w-4 text-accent" /> PDF هذا اليوم
+        </button>
       </header>
 
       <div className="border-b border-border-hairline p-4 sm:p-5">
