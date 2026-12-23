@@ -236,6 +236,73 @@ export async function listOrders(limit = 200): Promise<OrderRecord[]> {
   return rows.map(rowToOrder);
 }
 
+/** Paginated order feed for the authenticated admin dashboard. */
+export async function listOrdersForDemand(filters: {
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+}): Promise<OrderRecord[]> {
+  await ensureSchema();
+  const conditions: string[] = [];
+  const values: unknown[] = [];
+  if (filters.status === "open") {
+    conditions.push("status <> 'delivered'");
+  } else if (filters.status !== "all") {
+    values.push(filters.status);
+    conditions.push(`status = $${values.length}`);
+  }
+  if (filters.startDate) {
+    values.push(filters.startDate);
+    conditions.push(`(created_at AT TIME ZONE 'Africa/Cairo')::date >= $${values.length}::date`);
+  }
+  if (filters.endDate) {
+    values.push(filters.endDate);
+    conditions.push(`(created_at AT TIME ZONE 'Africa/Cairo')::date <= $${values.length}::date`);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const rows = await query<{
+    data: unknown;
+    order_number: string;
+    created_at: Date | string;
+    status: OrderStatus;
+  }>(
+    `SELECT data, order_number, created_at, status
+       FROM orders ${where}
+      ORDER BY created_at DESC, order_number DESC`,
+    values
+  );
+  return rows.map((row) => ({
+    ...(row.data as OrderRecord),
+    orderNumber: row.order_number,
+    createdAt: new Date(row.created_at).toISOString(),
+    status: row.status,
+  }));
+}
+
+export async function listOrderPage(
+  limit = 50,
+  offset = 0
+): Promise<{ orders: OrderRecord[]; total: number; totalRevenueEgp: number }> {
+  await ensureSchema();
+  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+  const safeOffset = Math.max(0, Math.floor(offset));
+  const rows = await query<{ data: unknown }>(
+    `SELECT data FROM orders
+      ORDER BY created_at DESC, order_number DESC
+      LIMIT $1 OFFSET $2`,
+    [safeLimit, safeOffset]
+  );
+  const totals = await query<{ total: string | number; total_revenue_egp: string | number }>(
+    `SELECT count(*) AS total, coalesce(sum(total_egp), 0) AS total_revenue_egp
+       FROM orders`
+  );
+  return {
+    orders: rows.map(rowToOrder),
+    total: Number(totals[0]?.total ?? 0),
+    totalRevenueEgp: Number(totals[0]?.total_revenue_egp ?? 0),
+  };
+}
+
 export async function deleteOrder(orderNumber: string): Promise<boolean> {
   await ensureSchema();
   const rows = await query<{ order_number: string }>(

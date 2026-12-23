@@ -6,6 +6,7 @@ import {
   deleteOrder,
   isDatabaseConfigured,
   listOrders,
+  listOrderPage as listDatabaseOrderPage,
   saveOrder,
   updateOrderStatus,
 } from "@/lib/db";
@@ -70,6 +71,29 @@ export async function listOrderRecords(): Promise<OrderRecord[]> {
     (order, index, all) =>
       all.findIndex((o) => o.orderNumber === order.orderNumber) === index
   );
+}
+
+export async function listOrderPageRecords(
+  page = 1,
+  pageSize = 50
+): Promise<{ orders: OrderRecord[]; total: number; totalRevenueEgp: number }> {
+  const safePage = Math.max(1, Math.floor(page));
+  const safePageSize = Math.max(1, Math.min(100, Math.floor(pageSize)));
+  const offset = (safePage - 1) * safePageSize;
+  if (isDatabaseConfigured()) {
+    return listDatabaseOrderPage(safePageSize, offset);
+  }
+
+  const all = await listOrderRecords();
+  all.sort((a, b) => {
+    const byDate = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    return byDate || b.orderNumber.localeCompare(a.orderNumber);
+  });
+  return {
+    orders: all.slice(offset, offset + safePageSize),
+    total: all.length,
+    totalRevenueEgp: all.reduce((sum, order) => sum + Number(order.totalEgp || 0), 0),
+  };
 }
 
 /** Permanently removes one order (dashboard cleanup). Returns true when found. */

@@ -703,4 +703,75 @@ export const MIGRATIONS: Migration[] = [
         ON rate_limit_buckets (updated_at);
     `,
   },
+  {
+    version: 10,
+    name: "customer_directory_backfill",
+    sql: `
+      -- البحث عن العملاء بالهاتف يجب أن يظل سريعاً مع نمو سجل الطلبات.
+      CREATE INDEX IF NOT EXISTS orders_phone_created_at_idx
+        ON orders (phone, created_at DESC);
+
+      -- إعادة بناء ملفات العملاء من سجل الفواتير الموجود دون حذف أو تعديل
+      -- الطلبات نفسها. يفيد قواعد البيانات التي كان بها طلبات قبل إنشاء
+      -- جدول customers أو قبل تفعيل مشغّل مزامنة العملاء.
+      WITH totals AS (
+        SELECT phone,
+               count(*)::integer AS orders_count,
+               coalesce(sum(total_egp), 0) AS lifetime_egp,
+               min(created_at) AS first_seen_at,
+               max(created_at) AS last_seen_at
+          FROM orders
+         WHERE phone IS NOT NULL
+           AND length(btrim(phone)) > 0
+           AND phone <> 'REDACTED'
+         GROUP BY phone
+      ), latest AS (
+        SELECT DISTINCT ON (phone) phone, customer_name
+          FROM orders
+         WHERE phone IS NOT NULL
+           AND length(btrim(phone)) > 0
+           AND phone <> 'REDACTED'
+         ORDER BY phone, created_at DESC, order_number DESC
+      )
+      INSERT INTO customers (phone, name, first_seen_at, last_seen_at, orders_count, lifetime_egp)
+      SELECT t.phone,
+             coalesce(nullif(btrim(l.customer_name), ''), t.phone),
+             t.first_seen_at,
+             t.last_seen_at,
+             t.orders_count,
+             t.lifetime_egp
+        FROM totals t
+        JOIN latest l USING (phone)
+      ON CONFLICT (phone) DO UPDATE SET
+        name          = EXCLUDED.name,
+        first_seen_at = least(customers.first_seen_at, EXCLUDED.first_seen_at),
+        last_seen_at  = greatest(customers.last_seen_at, EXCLUDED.last_seen_at),
+        orders_count  = EXCLUDED.orders_count,
+        lifetime_egp  = EXCLUDED.lifetime_egp;
+
+      -- تفكيك سطور الفواتير القديمة التي لم يمر عليها trigger سابقاً.
+      INSERT INTO order_lines (order_number, ref_id, kind, name_ar, quantity, line_total_egp)
+      SELECT o.order_number,
+             coalesce(line ->> 'refId', line ->> 'productId', 'unknown'),
+             coalesce(line ->> 'kind', 'product'),
+             coalesce(line ->> 'nameAr', line ->> 'variantSummaryAr'),
+             greatest(coalesce(nullif(line ->> 'quantity', '')::numeric, 1), 0.001),
+             CASE
+               WHEN line ->> 'lineTotalEgp' IS NOT NULL
+                 THEN (line ->> 'lineTotalEgp')::numeric
+               WHEN line ->> 'unitPriceEgp' IS NOT NULL
+                 THEN (line ->> 'unitPriceEgp')::numeric
+                      * coalesce(nullif(line ->> 'quantity', '')::numeric, 1)
+               ELSE NULL
+             END
+        FROM orders o
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(o.data -> 'items') = 'array'
+               THEN o.data -> 'items' ELSE '[]'::jsonb END
+        ) AS expanded(line)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM order_lines existing WHERE existing.order_number = o.order_number
+       );
+    `,
+  },
 ];

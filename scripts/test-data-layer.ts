@@ -43,7 +43,40 @@ async function main() {
   const q = async <T,>(sql: string, params?: unknown[]): Promise<T[]> =>
     (await db.query<T>(sql, params as never[])).rows;
 
+  // Simulate a production database that already had invoices before the
+  // customer-directory migration was added.
+  await q(`CREATE TABLE orders (
+    order_number text PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    status text NOT NULL DEFAULT 'pending_confirmation',
+    customer_name text NOT NULL,
+    phone text NOT NULL,
+    zone_name text,
+    total_egp numeric,
+    data jsonb NOT NULL
+  )`);
+  await q(`INSERT INTO orders (order_number, customer_name, phone, total_egp, data)
+           VALUES ('LEGACY-1', 'عميل قديم', '01000000000', 250, $1::jsonb)`,
+    [JSON.stringify({ items: [{ refId: "old-product", nameAr: "صنف قديم", quantity: 1, unitPriceEgp: 250 }] })]);
+
   await ensureSchema();
+
+  await ok("الترحيل يضيف العملاء والفواتير القديمة دون حذفها", async () => {
+    const customers = await q<{ name: string; orders_count: number; lifetime_egp: string }>(
+      `SELECT name, orders_count, lifetime_egp FROM customers WHERE phone = '01000000000'`
+    );
+    const lines = await q<{ ref_id: string; order_number: string }>(
+      `SELECT ref_id, order_number FROM order_lines WHERE order_number = 'LEGACY-1'`
+    );
+    const orders = await q<{ order_number: string }>(`SELECT order_number FROM orders WHERE order_number = 'LEGACY-1'`);
+    assert.equal(customers.length, 1);
+    assert.equal(customers[0].name, "عميل قديم");
+    assert.equal(customers[0].orders_count, 1);
+    assert.equal(Number(customers[0].lifetime_egp), 250);
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].ref_id, "old-product");
+    assert.equal(orders.length, 1);
+  });
 
   await ok("كل الترحيلات اتسجلت", async () => {
     const rows = await q<{ n: string }>(`SELECT count(*)::text AS n FROM schema_migrations`);
@@ -66,7 +99,7 @@ async function main() {
         { kind: "bundle", refId: "b-1", nameAr: "باقة", quantity: 1, lineTotalEgp: 80 },
       ] })]);
     const rows = await q<{ phone: string; orders_count: number; lifetime_egp: string }>(
-      `SELECT phone, orders_count, lifetime_egp FROM customers`
+      `SELECT phone, orders_count, lifetime_egp FROM customers WHERE phone = '01153079081'`
     );
     assert.equal(rows.length, 1);
     assert.equal(rows[0].phone, "01153079081");
@@ -76,7 +109,7 @@ async function main() {
 
   await ok("السطور اتفكّت من الـJSON بحساب صحيح", async () => {
     const rows = await q<{ ref_id: string; quantity: string; line_total_egp: string }>(
-      `SELECT ref_id, quantity, line_total_egp FROM order_lines ORDER BY id`
+      `SELECT ref_id, quantity, line_total_egp FROM order_lines WHERE order_number = 'T-1' ORDER BY id`
     );
     assert.equal(rows.length, 2);
     assert.equal(rows[0].ref_id, "p-a");
@@ -96,10 +129,12 @@ async function main() {
     assert.equal(rows[0].actor, "order_created");
   });
 
-  await ok("تغيير الحالة بيضيف حدث ومش بيعدّل القديم", async () => {
-    await q(`UPDATE orders SET status = 'confirmed' WHERE order_number = 'T-1'`);
+  await ok("تغيير الحالة عبر خدمة الخادم بيضيف حدث ومش بيعدّل القديم", async () => {
+    const { setOrderStatus } = await import("../src/server/orderStore");
+    const changed = await setOrderStatus("T-1", "confirmed");
+    assert.equal(changed, true);
     const rows = await q<{ from_status: string; to_status: string }>(
-      `SELECT from_status, to_status FROM order_events ORDER BY id`
+      `SELECT from_status, to_status FROM order_events WHERE order_number = 'T-1' ORDER BY id`
     );
     assert.equal(rows.length, 2);
     assert.equal(rows[1].from_status, "pending_confirmation");
@@ -111,11 +146,48 @@ async function main() {
              VALUES ('T-2', 'أحمد', '01153079081', 500, 'pending_confirmation', '{"items":[]}'::jsonb)`);
     const rows = await q<{ n: string; orders_count: number; lifetime_egp: string }>(
       `SELECT count(*)::text AS n, max(orders_count) AS orders_count, max(lifetime_egp) AS lifetime_egp
-         FROM customers`
+         FROM customers WHERE phone = '01153079081'`
     );
     assert.equal(rows[0].n, "1", "عميل واحد مش اتنين");
     assert.equal(rows[0].orders_count, 2);
     assert.equal(Number(rows[0].lifetime_egp), 1500);
+  });
+
+  await ok("دليل العملاء يعرض الملف وكل فواتيره", async () => {
+    const { listCustomers, getCustomerProfile } = await import("../src/server/customerDirectory");
+    const directory = await listCustomers({ search: "01153079081", limit: 50 });
+    assert.equal(directory.total, 1);
+    assert.equal(directory.customers[0].phone, "01153079081");
+    assert.equal(directory.customers[0].ordersCount, 2);
+    assert.equal(directory.customers[0].lifetimeEgp, 1500);
+    const profile = await getCustomerProfile("01153079081");
+    assert.equal(profile?.orders.length, 2);
+    assert.equal(profile?.activity.consentedSessions, 0);
+  });
+
+  await ok("لوحة الطلبات ترقّم الصفحات وتحسب الإجمالي الكلي", async () => {
+    const { listOrderPageRecords } = await import("../src/server/orderStore");
+    const result = await listOrderPageRecords(1, 1);
+    assert.equal(result.orders.length, 1);
+    assert.equal(result.total, 3);
+    assert.equal(result.totalRevenueEgp, 1750);
+  });
+
+  await ok("حصر التجهيز يجمع الوزن المباشر ومكونات الباقات", async () => {
+    await q(`INSERT INTO orders (order_number, customer_name, phone, total_egp, status, data)
+             VALUES ('DEMAND-1', 'عميل التجهيز', '01000000001', 2000, 'confirmed', $1::jsonb)`,
+      [JSON.stringify({ orderNumber: "DEMAND-1", createdAt: new Date().toISOString(), status: "confirmed", items: [
+        { kind: "product", refId: "prod-moza", nameAr: "لحم موزة بلدي", variantSummaryAr: "1 كجم • مكعبات وسط", quantity: 2, weightKg: 1, unitPriceEgp: 400, isMarketRate: false },
+        { kind: "bundle", refId: "bundle-family-table", nameAr: "بوكس الأسرة المتكامل", variantSummaryAr: "مقاس 5 كجم (5 كجم)", quantity: 1, unitPriceEgp: 1810, isMarketRate: false },
+      ] })]);
+    const { buildOrderDemand } = await import("../src/server/orderDemand");
+    const report = await buildOrderDemand({ status: "confirmed", startDate: "2000-01-01", endDate: "2099-12-31" });
+    assert.equal(report.orderCount, 2, `يشمل كل الطلبات المؤكدة في قاعدة الاختبار: ${report.orderCount}`);
+    assert.equal(report.unresolvedBundles.length, 1, `الباقة التجريبية القديمة يجب أن تظهر للمراجعة: ${JSON.stringify(report.unresolvedBundles)}`);
+    assert.equal(report.unresolvedBundles[0].orderNumber, "T-1");
+    const moza = report.lines.filter((line) => line.productId === "prod-moza");
+    assert.equal(moza.length, 2, `تفاصيل الموزة: ${JSON.stringify(moza)}`);
+    assert.equal(moza.reduce((sum, line) => sum + line.weightKg, 0), 3, `إجمالي الموزة: ${JSON.stringify(moza)}`);
   });
 
   await ok("تعديل طلب بيمسح سطوره القديمة", async () => {

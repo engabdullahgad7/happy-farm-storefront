@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  ClipboardList,
   Database,
   ExternalLink,
   Lock,
@@ -16,6 +17,7 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
+  Users,
 } from "lucide-react";
 import type { CategoryMeta } from "@/data/products";
 import type { OrderRecord, OrderStatus, Product } from "@/types/store";
@@ -32,6 +34,8 @@ import {
 } from "@/services/orders";
 import { buildWhatsAppUrl, formatEGP } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
+import { CustomerDirectory } from "@/components/admin/CustomerDirectory";
+import { InventoryDemandPanel } from "@/components/admin/InventoryDemandPanel";
 
 interface AdminDashboardClientProps {
   categories: CategoryMeta[];
@@ -44,7 +48,7 @@ interface AdminDashboardClientProps {
   dbEnabled: boolean;
 }
 
-type AdminTab = "poultry" | "orders" | "catalog" | "privacy";
+type AdminTab = "poultry" | "orders" | "customers" | "demand" | "catalog" | "privacy";
 
 const ORDER_STATUS_META: Record<
   OrderStatus,
@@ -90,6 +94,9 @@ export function AdminDashboardClient({
   const [activeTab, setActiveTab] = useState<AdminTab>("poultry");
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersTotal, setOrdersTotal] = useState(0);
+  const [ordersTotalRevenueEgp, setOrdersTotalRevenueEgp] = useState(0);
   const [catalogQuery, setCatalogQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -106,14 +113,27 @@ export function AdminDashboardClient({
   const [pendingDelete, setPendingDelete] = useState<string | "all" | null>(null);
   const [deletingOrder, setDeletingOrder] = useState(false);
 
+  const loadOrders = useCallback(async (page: number) => {
+    const result = await getOrders(page);
+    setOrders(result.orders);
+    setOrdersTotal(result.total);
+    setOrdersTotalRevenueEgp(result.totalRevenueEgp);
+    setOrdersPage(result.page);
+  }, []);
+
   const handleDeleteOrder = async (orderNumber: string) => {
     if (pendingDelete !== orderNumber) {
       setPendingDelete(orderNumber);
       return;
     }
     setDeletingOrder(true);
+    const removedOrder = orders.find((order) => order.orderNumber === orderNumber);
     const result = await deleteOrder(orderNumber);
     setOrders((current) => current.filter((o) => o.orderNumber !== orderNumber));
+    if (result.local || result.server) {
+      setOrdersTotal((current) => Math.max(0, current - 1));
+      if (removedOrder) setOrdersTotalRevenueEgp((current) => Math.max(0, current - removedOrder.totalEgp));
+    }
     setPendingDelete(null);
     setDeletingOrder(false);
     showToast(
@@ -131,6 +151,8 @@ export function AdminDashboardClient({
     setDeletingOrder(true);
     const result = await deleteAllOrders();
     setOrders([]);
+    setOrdersTotal(0);
+    setOrdersTotalRevenueEgp(0);
     setPendingDelete(null);
     setDeletingOrder(false);
     showToast(
@@ -180,8 +202,8 @@ export function AdminDashboardClient({
     setPoultryDrafts(pDrafts);
     setCatalogPriceDrafts(cDrafts);
 
-    getOrders().then(setOrders);
-  }, [mounted, authenticated, initialProducts]);
+    void loadOrders(1);
+  }, [mounted, authenticated, initialProducts, loadOrders]);
 
   const poultryProducts = useMemo(
     () =>
@@ -204,11 +226,6 @@ export function AdminDashboardClient({
   const categoryTitleMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c.titleAr])),
     [categories]
-  );
-
-  const totalRevenueEgp = useMemo(
-    () => orders.reduce((sum, o) => sum + o.totalEgp, 0),
-    [orders]
   );
 
   const inStockCount = useMemo(
@@ -326,11 +343,15 @@ export function AdminDashboardClient({
   };
 
   const handleStatusChange = async (orderNumber: string, status: OrderStatus) => {
-    await updateOrderStatus(orderNumber, status);
-    setOrders((prev) =>
-      prev.map((o) => (o.orderNumber === orderNumber ? { ...o, status } : o))
-    );
-    showToast(`تم تحديث حالة الطلب ${orderNumber}`);
+    try {
+      await updateOrderStatus(orderNumber, status);
+      setOrders((prev) =>
+        prev.map((o) => (o.orderNumber === orderNumber ? { ...o, status } : o))
+      );
+      showToast(`تم حفظ حالة الطلب ${orderNumber} في السجل المركزي.`);
+    } catch {
+      showToast("تعذر حفظ الحالة مركزياً. لم يتم اعتماد التغيير.");
+    }
   };
 
   if (!mounted) {
@@ -521,13 +542,13 @@ export function AdminDashboardClient({
         <div className="rounded-card border border-border-hairline bg-surface p-5">
           <p className="text-xs text-ink-muted">الطلبات المسجّلة</p>
           <p className="tabular-price mt-1 font-serif text-3xl font-bold text-ink">
-            {orders.length}
+            {ordersTotal}
           </p>
         </div>
         <div className="rounded-card border border-border-hairline bg-surface p-5">
           <p className="text-xs text-ink-muted">إجمالي قيمة الطلبات</p>
           <p className="tabular-price mt-1 font-serif text-3xl font-bold text-ink">
-            {formatEGP(totalRevenueEgp)}
+            {formatEGP(ordersTotalRevenueEgp)}
           </p>
         </div>
         <div className="rounded-card border border-border-hairline bg-surface p-5">
@@ -571,7 +592,37 @@ export function AdminDashboardClient({
           }`}
         >
           <ShoppingBag className="h-4 w-4" />
-          <span>الطلبات الواردة ({orders.length})</span>
+          <span>الطلبات الواردة ({ordersTotal.toLocaleString("ar-EG")})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "customers"}
+          onClick={() => setActiveTab("customers")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
+            activeTab === "customers"
+              ? "border-accent bg-accent text-accent-foreground"
+              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+          }`}
+        >
+          <Users className="h-4 w-4" />
+          <span>العملاء وملفاتهم</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "demand"}
+          onClick={() => setActiveTab("demand")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
+            activeTab === "demand"
+              ? "border-accent bg-accent text-accent-foreground"
+              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
+          }`}
+        >
+          <ClipboardList className="h-4 w-4" />
+          <span>حصر وتجهيز الأصناف</span>
         </button>
 
         <button
@@ -604,6 +655,12 @@ export function AdminDashboardClient({
           <span>حقوق البيانات (حذف / تصدير)</span>
         </button>
       </div>
+
+      {/* Customer directory and invoice history */}
+      {activeTab === "customers" && <CustomerDirectory />}
+
+      {/* Fulfillment demand aggregated from open or selected invoices */}
+      {activeTab === "demand" && <InventoryDemandPanel />}
 
       {/* TAB 4: حقوق صاحب البيانات — البند ١٦ */}
       {activeTab === "privacy" && <CustomerPrivacyPanel />}
@@ -725,18 +782,18 @@ export function AdminDashboardClient({
         <section className="mt-8 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-2xl font-bold text-ink">
-              الطلبات الواردة ({orders.length})
+              الطلبات الواردة ({ordersTotal.toLocaleString("ar-EG")})
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => getOrders().then(setOrders)}
+                onClick={() => void loadOrders(ordersPage)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 py-2 text-xs font-semibold text-ink hover:border-ink/40"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>تحديث</span>
               </button>
-              {orders.length > 0 && (
+              {ordersTotal > 0 && (
                 <button
                   type="button"
                   onClick={handleDeleteAllOrders}
@@ -908,6 +965,29 @@ export function AdminDashboardClient({
               </article>
             );
           })}
+
+          {ordersTotal > 50 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-hairline bg-surface px-4 py-3">
+              <p className="text-xs text-ink-muted">
+                عرض {((ordersPage - 1) * 50 + 1).toLocaleString("ar-EG")}–{Math.min(ordersPage * 50, ordersTotal).toLocaleString("ar-EG")} من {ordersTotal.toLocaleString("ar-EG")} طلباً
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={ordersPage <= 1}
+                  onClick={() => void loadOrders(ordersPage - 1)}
+                  className="rounded-full border border-border-hairline px-3 py-2 text-xs font-semibold text-ink disabled:opacity-40"
+                >السابق</button>
+                <span className="text-xs text-ink-muted">{ordersPage.toLocaleString("ar-EG")} / {Math.ceil(ordersTotal / 50).toLocaleString("ar-EG")}</span>
+                <button
+                  type="button"
+                  disabled={ordersPage >= Math.ceil(ordersTotal / 50)}
+                  onClick={() => void loadOrders(ordersPage + 1)}
+                  className="rounded-full border border-border-hairline px-3 py-2 text-xs font-semibold text-ink disabled:opacity-40"
+                >التالي</button>
+              </div>
+            </div>
+          )}
         </section>
       )}
 

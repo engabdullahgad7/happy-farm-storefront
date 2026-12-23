@@ -139,23 +139,56 @@ export async function deleteAllOrders(): Promise<{ local: number; server: boolea
   return { local: current.length, server: true };
 }
 
-export async function getOrders(): Promise<OrderRecord[]> {
+export interface OrderPage {
+  orders: OrderRecord[];
+  total: number;
+  totalRevenueEgp: number;
+  page: number;
+  pageSize: number;
+}
+
+export async function getOrders(page = 1): Promise<OrderPage> {
+  const pageSize = 50;
   try {
-    const response = await fetch("/api/orders", { cache: "no-store" });
+    const response = await fetch(`/api/orders?page=${page}`, { cache: "no-store" });
     if (response.ok) {
-      const data = (await response.json()) as { orders?: OrderRecord[] };
-      if (Array.isArray(data.orders)) return data.orders;
+      const data = await response.json() as Partial<OrderPage>;
+      if (Array.isArray(data.orders)) {
+        return {
+          orders: data.orders,
+          total: Number(data.total ?? data.orders.length),
+          totalRevenueEgp: Number(data.totalRevenueEgp ?? 0),
+          page: Number(data.page ?? page),
+          pageSize: Number(data.pageSize ?? pageSize),
+        };
+      }
     }
   } catch {
     // Fall back to this browser's local copy.
   }
-  return readLocalOrders();
+  const local = readLocalOrders().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return {
+    orders: local.slice((page - 1) * pageSize, page * pageSize),
+    total: local.length,
+    totalRevenueEgp: local.reduce((sum, order) => sum + Number(order.totalEgp || 0), 0),
+    page,
+    pageSize,
+  };
 }
 
 export async function updateOrderStatus(
   orderNumber: string,
   status: OrderStatus
 ): Promise<void> {
+  const response = await fetch(`/api/admin/orders/${encodeURIComponent(orderNumber)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  if (!response.ok) {
+    throw new Error(`order_status_update_failed_${response.status}`);
+  }
+
   const orders = readLocalOrders();
   const updated = orders.map((o) =>
     o.orderNumber === orderNumber ? { ...o, status } : o
