@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Check,
   ClipboardList,
+  Home,
   Database,
   ExternalLink,
   Lock,
@@ -48,7 +49,34 @@ interface AdminDashboardClientProps {
   dbEnabled: boolean;
 }
 
-type AdminTab = "poultry" | "orders" | "customers" | "demand" | "catalog" | "privacy";
+type AdminTab = "overview" | "poultry" | "orders" | "customers" | "demand" | "catalog" | "privacy";
+
+const ADMIN_NAV_GROUPS: { label: string; tabs: { id: AdminTab; label: string; description: string; icon: typeof Home }[] }[] = [
+  {
+    label: "مركز العمل",
+    tabs: [
+      { id: "overview", label: "الرئيسية", description: "ملخص سريع وروابط أقسامك", icon: Home },
+      { id: "orders", label: "الطلبات", description: "متابعة الطلبات الواردة", icon: ShoppingBag },
+      { id: "demand", label: "حصر التجهيز", description: "تجميع احتياج كل يوم", icon: ClipboardList },
+    ],
+  },
+  {
+    label: "إدارة المتجر",
+    tabs: [
+      { id: "poultry", label: "أسعار اليوم", description: "تحديث بورصة الدواجن", icon: Sparkles },
+      { id: "catalog", label: "الأصناف والأسعار", description: "إدارة المنيو والتوفر", icon: Package },
+    ],
+  },
+  {
+    label: "العملاء والبيانات",
+    tabs: [
+      { id: "customers", label: "العملاء", description: "الملفات وسجل الطلبات", icon: Users },
+      { id: "privacy", label: "الخصوصية", description: "طلبات البيانات والحقوق", icon: ShieldCheck },
+    ],
+  },
+];
+
+const ADMIN_TAB_IDS = new Set<AdminTab>(["overview", "poultry", "orders", "customers", "demand", "catalog", "privacy"]);
 
 const ORDER_STATUS_META: Record<
   OrderStatus,
@@ -91,7 +119,7 @@ export function AdminDashboardClient({
     whatsapp?: string;
   } | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("poultry");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [ordersPage, setOrdersPage] = useState(1);
@@ -168,6 +196,14 @@ export function AdminDashboardClient({
   };
 
   useEffect(() => {
+    try {
+      const rememberedTab = window.localStorage.getItem("happy-farm-admin:last-tab");
+      if (rememberedTab && ADMIN_TAB_IDS.has(rememberedTab as AdminTab)) {
+        setActiveTab(rememberedTab as AdminTab);
+      }
+    } catch {
+      // Continue with the overview if browser storage is unavailable.
+    }
     setMounted(true);
 
     const checkSession = async () => {
@@ -179,6 +215,16 @@ export function AdminDashboardClient({
     };
     checkSession();
   }, []);
+
+  // Keep the manager's place between visits to the dashboard.
+  useEffect(() => {
+    if (!mounted || !authenticated) return;
+    try {
+      window.localStorage.setItem("happy-farm-admin:last-tab", activeTab);
+    } catch {
+      // Navigation still works when browser storage is unavailable.
+    }
+  }, [activeTab, authenticated, mounted]);
 
   // Load merged products + orders once authenticated
   useEffect(() => {
@@ -559,102 +605,126 @@ export function AdminDashboardClient({
         </div>
       </div>
 
-      {/* Executive Navigation Tabs */}
-      <div
-        role="tablist"
-        aria-label="أقسام لوحة الإدارة"
-        className="mt-8 flex flex-wrap gap-2"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "poultry"}
-          onClick={() => setActiveTab("poultry")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
-            activeTab === "poultry"
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
-          }`}
+      {/* Workspace: simple grouped navigation that adapts to desktop and mobile */}
+      <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+        <nav
+          role="tablist"
+          aria-label="أقسام لوحة الإدارة"
+          className="sticky top-0 z-30 -mx-4 flex gap-2 overflow-x-auto border-y border-border-hairline bg-canvas/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:block lg:space-y-5 lg:overflow-visible lg:rounded-2xl lg:border lg:bg-surface lg:p-3 lg:shadow-sm"
         >
-          <Sparkles className="h-4 w-4" />
-          <span>بورصة الدواجن اليومية (5 أصناف)</span>
-        </button>
+          {ADMIN_NAV_GROUPS.map((group) => (
+            <div key={group.label} className="contents lg:block">
+              <p className="hidden px-3 pb-1 text-[10px] font-bold tracking-wide text-ink-muted lg:block">{group.label}</p>
+              <div className="flex shrink-0 gap-2 lg:flex-col">
+                {group.tabs.map(({ id, label, description, icon: Icon }) => {
+                  const count = id === "orders" ? ordersTotal : id === "catalog" ? products.length : null;
+                  return (
+                    <button
+                      key={id}
+                      id={`tab-${id}`}
+                      type="button"
+                      role="tab"
+                      aria-controls={`panel-${id}`}
+                      aria-selected={activeTab === id}
+                      aria-label={description}
+                      onClick={() => setActiveTab(id)}
+                      className={`group inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:min-h-[54px] lg:w-full lg:justify-start lg:rounded-xl lg:px-3 ${
+                        activeTab === id
+                          ? "border-accent bg-accent text-accent-foreground shadow-sm lg:shadow-none"
+                          : "border-border-hairline bg-surface text-ink-secondary hover:border-accent/60 hover:bg-subtle hover:text-ink lg:border-transparent lg:bg-transparent"
+                      }`}
+                    >
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full lg:h-9 lg:w-9 ${activeTab === id ? "bg-canvas/20" : "bg-subtle text-accent group-hover:bg-accent/10"}`}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="whitespace-nowrap text-right lg:min-w-0 lg:flex-1 lg:whitespace-normal">
+                        <span className="block">{label}</span>
+                        <span className={`hidden pt-0.5 text-[10px] font-normal lg:block ${activeTab === id ? "text-accent-foreground/75" : "text-ink-muted"}`}>{description}</span>
+                      </span>
+                      {count !== null && <span className={`hidden rounded-full px-2 py-0.5 text-[10px] tabular-price lg:inline-flex ${activeTab === id ? "bg-canvas/20" : "bg-subtle text-ink-muted"}`}>{count.toLocaleString("ar-EG")}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "orders"}
-          onClick={() => setActiveTab("orders")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
-            activeTab === "orders"
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
-          }`}
+        <main
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+          tabIndex={0}
+          className="min-w-0 space-y-5 focus-visible:outline-none"
         >
-          <ShoppingBag className="h-4 w-4" />
-          <span>الطلبات الواردة ({ordersTotal.toLocaleString("ar-EG")})</span>
-        </button>
+          {activeTab === "overview" && (
+            <section className="space-y-5">
+              <div className="relative overflow-hidden rounded-2xl border border-border-hairline bg-gradient-to-br from-ink to-ink/90 p-5 text-canvas shadow-sm sm:p-7">
+                <div className="pointer-events-none absolute -left-8 -top-12 h-44 w-44 rounded-full border border-canvas/10" />
+                <div className="pointer-events-none absolute -left-2 -top-6 h-32 w-32 rounded-full border border-canvas/10" />
+                <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                  <div>
+                    <p className="text-xs font-semibold text-accent">مركز إدارة المزرعة</p>
+                    <h2 className="mt-1 font-serif text-2xl font-bold sm:text-3xl">أهلاً بك، يومك مرتب من هنا</h2>
+                    <p className="mt-2 text-xs text-canvas/70">
+                      {new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date())}
+                      <span className="mx-2">·</span>
+                      اختَر مهمة وابدأ مباشرة.
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setActiveTab("orders")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-ink transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canvas">
+                    <ShoppingBag className="h-4 w-4" />
+                    مراجعة الطلبات
+                    <span className="rounded-full bg-ink/10 px-2 py-0.5 tabular-price">{ordersTotal.toLocaleString("ar-EG")}</span>
+                  </button>
+                </div>
+              </div>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "customers"}
-          onClick={() => setActiveTab("customers")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
-            activeTab === "customers"
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
-          }`}
-        >
-          <Users className="h-4 w-4" />
-          <span>العملاء وملفاتهم</span>
-        </button>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[
+                  { id: "orders" as const, icon: ShoppingBag, title: "الطلبات الواردة", hint: "راجع الحالات وتواصل مع العملاء", value: `${ordersTotal.toLocaleString("ar-EG")} طلب` },
+                  { id: "poultry" as const, icon: Sparkles, title: "أسعار اليوم", hint: "حدّث أسعار الدواجن وتوفرها", value: "تحديث سريع" },
+                  { id: "demand" as const, icon: ClipboardList, title: "حصر التجهيز", hint: "اعرف الأصناف المطلوبة لكل يوم", value: "الفواتير والتجميع" },
+                  { id: "catalog" as const, icon: Package, title: "الأصناف والأسعار", hint: "ابحث وعدّل السعر أو التوفر", value: `${products.length.toLocaleString("ar-EG")} صنف` },
+                  { id: "customers" as const, icon: Users, title: "دليل العملاء", hint: "ملفات العملاء وسجل فواتيرهم", value: "بحث سريع" },
+                  { id: "privacy" as const, icon: ShieldCheck, title: "الخصوصية والبيانات", hint: "تابع طلبات التصدير والحذف", value: "مركز الخصوصية" },
+                ].map(({ id, icon: Icon, title, hint, value }) => (
+                  <button key={id} type="button" onClick={() => setActiveTab(id)} className="group flex min-h-[128px] flex-col justify-between rounded-2xl border border-border-hairline bg-surface p-4 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:p-5">
+                    <span className="flex w-full items-start justify-between gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-ink"><Icon className="h-5 w-5" /></span>
+                      <span className="text-[10px] font-semibold text-ink-muted">{value}</span>
+                    </span>
+                    <span className="mt-4 block">
+                      <span className="block text-sm font-bold text-ink">{title}</span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-ink-secondary">{hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "demand"}
-          onClick={() => setActiveTab("demand")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
-            activeTab === "demand"
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
-          }`}
-        >
-          <ClipboardList className="h-4 w-4" />
-          <span>حصر وتجهيز الأصناف</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "catalog"}
-          onClick={() => setActiveTab("catalog")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
-            activeTab === "catalog"
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
-          }`}
-        >
-          <Package className="h-4 w-4" />
-          <span>إدارة المنيو والأسعار ({products.length})</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "privacy"}
-          onClick={() => setActiveTab("privacy")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-semibold transition-all sm:text-sm ${
-            activeTab === "privacy"
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-border-hairline bg-surface text-ink-secondary hover:border-ink/40 hover:text-ink"
-          }`}
-        >
-          <ShieldCheck className="h-4 w-4" />
-          <span>حقوق البيانات (حذف / تصدير)</span>
-        </button>
-      </div>
+              <div className="rounded-2xl border border-border-hairline bg-surface p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-serif text-lg font-bold text-ink">آخر الطلبات</h3>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">نظرة سريعة قبل الدخول إلى القائمة الكاملة</p>
+                  </div>
+                  <button type="button" onClick={() => setActiveTab("orders")} className="text-xs font-bold text-accent underline underline-offset-4">كل الطلبات ←</button>
+                </div>
+                {orders.slice(0, 4).length ? (
+                  <div className="mt-3 divide-y divide-border-hairline">
+                    {orders.slice(0, 4).map((order) => (
+                      <button key={order.orderNumber} type="button" onClick={() => setActiveTab("orders")} className="flex w-full flex-wrap items-center justify-between gap-2 py-3 text-right transition-colors hover:bg-subtle/60">
+                        <span className="min-w-0"><span className="block truncate text-xs font-bold text-ink">{order.customerName} <span className="font-mono text-accent">· {order.orderNumber}</span></span><span className="mt-1 block text-[10px] text-ink-muted">{ORDER_STATUS_META[order.status].labelAr}</span></span>
+                        <span className="tabular-price text-xs font-bold text-ink">{formatEGP(order.totalEgp)}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-xl bg-subtle px-4 py-5 text-center text-xs text-ink-muted">لا توجد طلبات مسجلة حتى الآن. ستظهر هنا فور وصول أول طلب.</p>
+                )}
+              </div>
+            </section>
+          )}
 
       {/* Customer directory and invoice history */}
       {activeTab === "customers" && <CustomerDirectory />}
@@ -667,7 +737,7 @@ export function AdminDashboardClient({
 
       {/* TAB 1: 10-Second Daily Poultry Board */}
       {activeTab === "poultry" && (
-        <section className="mt-8 rounded-card border border-border-hairline bg-surface p-6 sm:p-8">
+        <section className="rounded-card border border-border-hairline bg-surface p-5 sm:p-7">
           <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-5 sm:flex-row sm:items-center">
             <div>
               <p className="text-xs font-semibold text-accent">
@@ -779,7 +849,7 @@ export function AdminDashboardClient({
 
       {/* TAB 2: Orders Management */}
       {activeTab === "orders" && (
-        <section className="mt-8 space-y-4">
+        <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-2xl font-bold text-ink">
               الطلبات الواردة ({ordersTotal.toLocaleString("ar-EG")})
@@ -993,7 +1063,7 @@ export function AdminDashboardClient({
 
       {/* TAB 3: Full 38-Item Catalog Price & Stock Manager */}
       {activeTab === "catalog" && (
-        <section className="mt-8 rounded-card border border-border-hairline bg-surface p-6">
+        <section className="rounded-card border border-border-hairline bg-surface p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 border-b border-border-hairline pb-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl font-bold text-ink">
@@ -1078,6 +1148,8 @@ export function AdminDashboardClient({
           </div>
         </section>
       )}
+        </main>
+      </div>
     </div>
   );
 }
