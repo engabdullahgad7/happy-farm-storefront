@@ -237,6 +237,37 @@ export async function listOrders(limit = 200): Promise<OrderRecord[]> {
 }
 
 /** Paginated order feed for the authenticated admin dashboard. */
+export async function getOrderByNumber(orderNumber: string): Promise<OrderRecord | null> {
+  await ensureSchema();
+  const rows = await query<{
+    data: unknown;
+    order_number: string;
+    created_at: Date | string;
+    status: OrderStatus;
+    customer_name: string;
+    phone: string;
+    total_egp: string | number | null;
+  }>(
+    `SELECT data, order_number, created_at, status, customer_name, phone, total_egp
+       FROM orders
+      WHERE order_number = $1
+      LIMIT 1`,
+    [orderNumber]
+  );
+  if (!rows.length) return null;
+  const row = rows[0];
+  const data = row.data as OrderRecord;
+  return {
+    ...data,
+    customerName: data.customerName || row.customer_name,
+    phone: data.phone || row.phone,
+    totalEgp: typeof data.totalEgp === "number" ? data.totalEgp : Number(row.total_egp ?? 0),
+    orderNumber: row.order_number,
+    createdAt: new Date(row.created_at).toISOString(),
+    status: row.status,
+  };
+}
+
 export async function listOrdersForDemand(filters: {
   status: string;
   startDate: string | null;

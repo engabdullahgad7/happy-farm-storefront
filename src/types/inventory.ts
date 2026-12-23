@@ -23,6 +23,17 @@ export interface UnresolvedBundleDemand {
   quantity: number;
 }
 
+export interface DailyDemand {
+  date: string;
+  orderCount: number;
+  invoiceNumbers: string[];
+  lines: DemandLine[];
+  totalWeightKg: number;
+  totalUnits: number;
+  totalPackages: number;
+  unresolvedBundles: UnresolvedBundleDemand[];
+}
+
 export interface OrderDemandReport {
   orderCount: number;
   lines: DemandLine[];
@@ -30,6 +41,7 @@ export interface OrderDemandReport {
   totalUnits: number;
   totalPackages: number;
   unresolvedBundles: UnresolvedBundleDemand[];
+  days: DailyDemand[];
   filters: {
     status: DemandStatusFilter;
     startDate: string | null;

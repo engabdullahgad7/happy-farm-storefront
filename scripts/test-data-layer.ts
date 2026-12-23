@@ -183,6 +183,13 @@ async function main() {
     const { buildOrderDemand } = await import("../src/server/orderDemand");
     const report = await buildOrderDemand({ status: "confirmed", startDate: "2000-01-01", endDate: "2099-12-31" });
     assert.equal(report.orderCount, 2, `يشمل كل الطلبات المؤكدة في قاعدة الاختبار: ${report.orderCount}`);
+    const demandDay = report.days.find((day) => day.invoiceNumbers.includes("DEMAND-1"));
+    assert.ok(demandDay, "الفاتورة تظهر ضمن حصر يومها");
+    assert.equal(demandDay.orderCount, demandDay.invoiceNumbers.length, `الفواتير لليوم ${JSON.stringify(demandDay)}`);
+    const { getOrderRecord } = await import("../src/server/orderStore");
+    const invoiceDetails = await getOrderRecord("DEMAND-1");
+    assert.equal(invoiceDetails?.customerName, "عميل التجهيز", `تفاصيل الفاتورة ${JSON.stringify(invoiceDetails)}`);
+    assert.equal(invoiceDetails?.items.length, 2, `بنود الفاتورة ${JSON.stringify(invoiceDetails?.items)}`);
     assert.equal(report.unresolvedBundles.length, 1, `الباقة التجريبية القديمة يجب أن تظهر للمراجعة: ${JSON.stringify(report.unresolvedBundles)}`);
     assert.equal(report.unresolvedBundles[0].orderNumber, "T-1");
     const moza = report.lines.filter((line) => line.productId === "prod-moza");

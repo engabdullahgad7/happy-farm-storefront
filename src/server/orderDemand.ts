@@ -3,7 +3,7 @@ import { PRODUCTS } from "@/data/products";
 import { sizeLabelEn } from "@/data/i18n/bundles.en";
 import { isDatabaseConfigured, listOrdersForDemand } from "@/lib/db";
 import { listOrderRecords } from "@/server/orderStore";
-import type { DemandLine, DemandStatusFilter, OrderDemandReport, UnresolvedBundleDemand } from "@/types/inventory";
+import type { DemandLine, DemandStatusFilter, DailyDemand, OrderDemandReport, UnresolvedBundleDemand } from "@/types/inventory";
 import type { OrderRecord } from "@/types/store";
 
 interface DemandFilters {
@@ -42,11 +42,10 @@ function filterFallbackOrders(orders: OrderRecord[], filters: DemandFilters): Or
   });
 }
 
-export async function buildOrderDemand(filters: DemandFilters): Promise<OrderDemandReport> {
-  const orders = isDatabaseConfigured()
-    ? await listOrdersForDemand(filters)
-    : filterFallbackOrders(await listOrderRecords(), filters);
-  const products = new Map(PRODUCTS.map((product) => [product.id, product]));
+function summarizeOrders(
+  orders: OrderRecord[],
+  products: Map<string, (typeof PRODUCTS)[number]>
+): { lines: DemandLine[]; unresolvedBundles: UnresolvedBundleDemand[] } {
   const lines = new Map<string, MutableDemandLine>();
   const unresolvedBundles: UnresolvedBundleDemand[] = [];
 
@@ -105,15 +104,15 @@ export async function buildOrderDemand(filters: DemandFilters): Promise<OrderDem
 
       if (item.kind === "bundle") {
         const bundle = BUNDLES.find((candidate) => candidate.id === item.refId);
+        const variant = String(item.variantSummaryAr ?? "");
         const size = bundle?.sizes.find((candidate) =>
-          String(item.variantSummaryAr ?? "").includes(candidate.sizeLabelAr) ||
-          String(item.variantSummaryAr ?? "").includes(sizeLabelEn(candidate.sizeLabelAr))
+          variant.includes(candidate.sizeLabelAr) || variant.includes(sizeLabelEn(candidate.sizeLabelAr))
         );
         if (!bundle || !size) {
           unresolvedBundles.push({
             orderNumber: order.orderNumber,
             bundleNameAr: item.nameAr || item.refId,
-            variantAr: item.variantSummaryAr,
+            variantAr: variant,
             quantity,
           });
           continue;
@@ -157,13 +156,56 @@ export async function buildOrderDemand(filters: DemandFilters): Promise<OrderDem
     .map(({ orderNumbers, ...line }) => ({ ...line, ordersCount: orderNumbers.size }))
     .sort((a, b) => a.productNameAr.localeCompare(b.productNameAr, "ar") || a.variantAr.localeCompare(b.variantAr, "ar"));
 
+  return { lines: reportLines, unresolvedBundles };
+}
+
+function totals(lines: DemandLine[]) {
+  return {
+    totalWeightKg: lines.reduce((sum, line) => sum + line.weightKg, 0),
+    totalUnits: lines.reduce((sum, line) => sum + line.units, 0),
+    totalPackages: lines.reduce((sum, line) => sum + line.packages, 0),
+  };
+}
+
+function makeDailyReport(date: string, invoices: OrderRecord[], products: Map<string, (typeof PRODUCTS)[number]>): DailyDemand {
+  const summary = summarizeOrders(invoices, products);
+  return {
+    date,
+    orderCount: invoices.length,
+    invoiceNumbers: invoices.map((order) => order.orderNumber),
+    lines: summary.lines,
+    ...totals(summary.lines),
+    unresolvedBundles: summary.unresolvedBundles,
+  };
+}
+
+export async function buildOrderDemand(filters: DemandFilters): Promise<OrderDemandReport> {
+  const orders = isDatabaseConfigured()
+    ? await listOrdersForDemand(filters)
+    : filterFallbackOrders(await listOrderRecords(), filters);
+  const products = new Map(PRODUCTS.map((product) => [product.id, product]));
+  const summary = summarizeOrders(orders, products);
+  const ordersByDay = new Map<string, OrderRecord[]>();
+  for (const order of orders) {
+    const date = cairoDay(order.createdAt);
+    ordersByDay.set(date, [...(ordersByDay.get(date) ?? []), order]);
+  }
+  const days = [...ordersByDay.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, dailyOrders]) =>
+      makeDailyReport(
+        date,
+        dailyOrders.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.orderNumber.localeCompare(a.orderNumber)),
+        products
+      )
+    );
+
   return {
     orderCount: orders.length,
-    lines: reportLines,
-    totalWeightKg: reportLines.reduce((sum, line) => sum + line.weightKg, 0),
-    totalUnits: reportLines.reduce((sum, line) => sum + line.units, 0),
-    totalPackages: reportLines.reduce((sum, line) => sum + line.packages, 0),
-    unresolvedBundles,
+    lines: summary.lines,
+    ...totals(summary.lines),
+    unresolvedBundles: summary.unresolvedBundles,
+    days,
     filters,
   };
 }

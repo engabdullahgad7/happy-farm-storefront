@@ -4,6 +4,7 @@ import type { OrderRecord, OrderStatus } from "@/types/store";
 import {
   clearOrders,
   deleteOrder,
+  getOrderByNumber,
   isDatabaseConfigured,
   listOrders,
   listOrderPage as listDatabaseOrderPage,
@@ -71,6 +72,13 @@ export async function listOrderRecords(): Promise<OrderRecord[]> {
     (order, index, all) =>
       all.findIndex((o) => o.orderNumber === order.orderNumber) === index
   );
+}
+
+export async function getOrderRecord(orderNumber: string): Promise<OrderRecord | null> {
+  if (isDatabaseConfigured()) {
+    return getOrderByNumber(orderNumber);
+  }
+  return (await listOrderRecords()).find((order) => order.orderNumber === orderNumber) ?? null;
 }
 
 export async function listOrderPageRecords(

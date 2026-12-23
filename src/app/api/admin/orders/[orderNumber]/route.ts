@@ -2,12 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import type { OrderStatus } from "@/types/store";
 import { isAdmin, sameOrigin } from "@/server/adminSession";
 import { isPersistentStorage } from "@/lib/db";
-import { setOrderStatus } from "@/server/orderStore";
+import { getOrderRecord, setOrderStatus } from "@/server/orderStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ orderNumber: string }> }
+) {
+  if (!isAdmin(request)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
+  }
+  const { orderNumber } = await context.params;
+  try {
+    const order = await getOrderRecord(orderNumber);
+    if (!order) {
+      return NextResponse.json({ error: "order_not_found" }, { status: 404, headers: NO_STORE });
+    }
+    return NextResponse.json({ order }, { headers: NO_STORE });
+  } catch (error) {
+    console.error("[api/admin/orders/detail] read failed", error);
+    return NextResponse.json({ error: "order_unavailable" }, { status: 503, headers: NO_STORE });
+  }
+}
+
 const VALID_STATUSES: OrderStatus[] = [
   "pending_confirmation",
   "confirmed",
