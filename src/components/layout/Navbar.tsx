@@ -3,35 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { Check, Menu, ShoppingBag, X } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
 import { computeCartSummary, useCartStore } from "@/store/cart";
 import { SearchButton } from "@/components/search/SearchButton";
-import { useSearch } from "@/components/search/SearchProvider";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useIsEnglish } from "@/lib/i18n";
 import { D } from "@/lib/dictionary";
-
-/** Mobile-panel search field: opens the same site-wide search overlay. */
-function MobileSearchRow({ onNavigate }: { onNavigate: () => void }) {
-  const { open } = useSearch();
-  const isEn = useIsEnglish();
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        onNavigate();
-        open();
-      }}
-      className="flex w-full items-center gap-2 rounded-xl border border-border-hairline bg-surface px-3 py-3 text-start text-sm font-medium text-ink-secondary transition-colors hover:border-accent/60 hover:text-ink"
-    >
-      <Search className="h-4 w-4 text-accent" />
-      <span>{isEn ? "Search the whole site" : "ابحث في الموقع كله"}</span>
-    </button>
-  );
-}
 
 export function Navbar() {
   const pathname = usePathname();
@@ -490,15 +470,9 @@ export function Navbar() {
               );
             })}
           </nav>
-          {/* Menu drawer: theme + language restored, and the site search kept
-              as the very last item of the list (owner's layout choice). */}
+          {/* Keep only store navigation and category shortcuts in this menu.
+              Theme, language, and search stay available in the top bar. */}
           <div className="mt-4 flex flex-col gap-2 border-t border-border-hairline pt-4">
-            <div className="flex items-center justify-between rounded-xl border border-border-hairline bg-surface px-3 py-2.5">
-              <span className="text-sm font-medium text-ink-secondary">
-                {isEn ? "Theme" : "المظهر"}
-              </span>
-              <ThemeToggle />
-            </div>
             <Button href={link("/bundles")} className="w-full" onClick={() => setMobileOpen(false)}>
               {isEn ? "Browse curated boxes" : "تصفّح البوكسات المنسّقة"}
             </Button>
@@ -510,8 +484,6 @@ export function Navbar() {
             >
               {isEn ? "Main menu (38 cuts)" : "المنيو الرئيسي (38 صنفاً)"}
             </Button>
-            <LanguageSwitch full />
-            <MobileSearchRow onNavigate={() => setMobileOpen(false)} />
           </div>
             </div>
           </div>
