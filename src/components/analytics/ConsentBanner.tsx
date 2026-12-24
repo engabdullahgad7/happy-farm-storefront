@@ -23,7 +23,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { CONSENT_SERVER_EVENT, POLICY_VERSION, getConsent, hasDecided, saveConsent, setServerConsentActive, withdrawConsent } from "./consent";
 import { CONSENT_EVENT } from "./Tracker";
 
@@ -41,8 +40,6 @@ const T = {
     accept: "موافق",
     reject: "مش موافق",
     policy: "اقرا سياسة الخصوصية",
-    settings: "إعدادات الخصوصية",
-    privacyShort: "الخصوصية",
     withdraw: "أسحب موافقتي",
     saved: "تم تسجيل قرارك.",
   },
@@ -52,16 +49,12 @@ const T = {
     accept: "Agree",
     reject: "No thanks",
     policy: "Read the privacy policy",
-    settings: "Privacy settings",
-    privacyShort: "Privacy",
     withdraw: "Withdraw consent",
     saved: "Your choice was saved.",
   },
 } as const;
 
 export function ConsentBanner({ locale = "ar" }: Props) {
-  const pathname = usePathname();
-  const isPrivacyPage = pathname === "/privacy";
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [decided, setDecided] = useState(false);
@@ -150,18 +143,6 @@ export function ConsentBanner({ locale = "ar" }: Props) {
 
   return (
     <>
-      {/* إدارة الموافقة متاحة من صفحة الخصوصية فقط، وبموضع عادي داخل الصفحة
-          حتى لا تغطي زر السلة أو أي إجراء ثابت أسفل الشاشة. */}
-      {!open && isPrivacyPage ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="mt-6 inline-flex rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-subtle"
-        >
-          {decided ? t.settings : t.privacyShort}
-        </button>
-      ) : null}
-
       {open ? (
         <div
           role="dialog"
