@@ -395,7 +395,7 @@ export function CheckoutClient() {
           tabIndex={-1}
           autoComplete="off"
           aria-hidden="true"
-          className="absolute -left-[10000px] h-px w-px opacity-0"
+          className="sr-only pointer-events-none"
         />
         {/* Main Form Column */}
         <div className="order-2 space-y-4 sm:space-y-6 lg:order-1 lg:col-span-7">
