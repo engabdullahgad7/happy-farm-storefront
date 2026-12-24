@@ -23,6 +23,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CONSENT_SERVER_EVENT, POLICY_VERSION, getConsent, hasDecided, saveConsent, setServerConsentActive, withdrawConsent } from "./consent";
 import { CONSENT_EVENT } from "./Tracker";
 
@@ -59,6 +60,8 @@ const T = {
 } as const;
 
 export function ConsentBanner({ locale = "ar" }: Props) {
+  const pathname = usePathname();
+  const isCheckoutPage = /(?:^|\/)checkout\/?$/.test(pathname);
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [decided, setDecided] = useState(false);
@@ -149,7 +152,7 @@ export function ConsentBanner({ locale = "ar" }: Props) {
     <>
       {/* زرار عائم صغير بعد ما البانر يقفل — يقدر يرجع يغيّر قراره أو
           يسجّله لو كان قفل البانر من غير ما يقرر. */}
-      {!open ? (
+      {!open && !isCheckoutPage ? (
         <button
           type="button"
           onClick={() => setOpen(true)}

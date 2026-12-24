@@ -626,12 +626,11 @@ export function CheckoutClient() {
 
           </section>
 
-          {/* Confirm action: placed at the end of the flow, after the map and the
-              payment choice, so nothing has to be scrolled back up. On phones it
-              stays docked above the bottom edge (the header sits on top of it). */}
+          {/* Keep order confirmation in the normal page flow, directly below
+              payment options, so it never covers checkout controls or content. */}
           <section
             id="checkout-confirm"
-            className="fixed inset-x-0 bottom-0 z-20 border-t border-border-hairline bg-canvas px-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-12px_32px_rgba(0,0,0,0.18)] backdrop-blur-md sm:static sm:z-auto sm:rounded-card sm:border sm:bg-surface sm:p-5 sm:shadow-none sm:backdrop-blur-none"
+            className="rounded-card border border-border-hairline bg-surface p-4 sm:p-5"
           >
             {errorMsg && (
               <p
