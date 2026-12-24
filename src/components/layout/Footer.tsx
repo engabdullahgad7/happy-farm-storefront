@@ -23,6 +23,9 @@ function readableIntl(display: string) {
   return `+20 ${body.slice(0, 3)} ${body.slice(3, 6)} ${body.slice(6)}`;
 }
 
+const DEVELOPER_PHONE = phoneToIntl("01098558809");
+const DEVELOPER_WHATSAPP = DEVELOPER_PHONE.replace(/\D/g, "");
+
 const PAYMENT_METHODS = [
   {
     label: "الدفع عند الاستلام",
@@ -314,30 +317,31 @@ export function Footer() {
 
         <div className="mt-5 border-t border-border-hairline/60 pt-4 text-center">
           <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10.5px] font-medium leading-relaxed tracking-[0.12em] text-ink-muted/85">
-            {isEn ? (
-              <>
-                Website designed &amp; developed by{" "}
-                <span className="font-semibold text-ink-secondary">
-                  Eng. Abdallah Gad
-                </span>
-                <span className="mx-2 text-accent/70">·</span>
-                {/* Designer credit line — plain text, not a call action. */}
-                <span dir="ltr" className="font-semibold text-ink-secondary tabular-nums">
-                  01098558809
-                </span>
-              </>
-            ) : (
-              <>
-                تصميم وتطوير الموقع{" "}
-                <span className="font-semibold text-ink-secondary">
-                  المهندس عبدالله جاد
-                </span>
-                <span className="mx-2 text-accent/70">·</span>
-                <span dir="ltr" className="font-semibold text-ink-secondary tabular-nums">
-                  01098558809
-                </span>
-              </>
-            )}
+            <span>{isEn ? "Website designed & developed by" : "تصميم وتطوير الموقع"}</span>
+            <a
+              href={`https://wa.me/${DEVELOPER_WHATSAPP}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={
+                isEn
+                  ? "Message Eng. Abdallah Gad on WhatsApp"
+                  : "راسل المهندس عبدالله جاد على واتساب"
+              }
+              dir={isEn ? "ltr" : "rtl"}
+              className="inline-flex items-center gap-1.5 font-semibold text-ink-secondary transition-colors hover:text-[#25D366] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span>{isEn ? "Eng. Abdallah Gad" : "المهندس عبدالله جاد"}</span>
+              <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 text-[#25D366]" />
+            </a>
+            <span className="mx-2 text-accent/70">·</span>
+            <a
+              href={`tel:${DEVELOPER_PHONE}`}
+              dir="ltr"
+              className="font-semibold text-ink-secondary tabular-nums transition-colors hover:text-accent"
+              aria-label={isEn ? `Call ${DEVELOPER_PHONE}` : `اتصل بمطور الموقع ${DEVELOPER_PHONE}`}
+            >
+              {DEVELOPER_PHONE}
+            </a>
           </p>
         </div>
 
