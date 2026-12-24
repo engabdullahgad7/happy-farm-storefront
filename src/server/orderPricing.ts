@@ -5,15 +5,10 @@ import type { CartItem } from "@/types/store";
 
 /**
  * Server-side price authority.
- *
  * The browser sends the order; the server recomputes every line from the
- * catalog and refuses anything that does not match. A tampered total can no
- * longer reach the farm's WhatsApp or the order log.
+ * catalog and refuses anything that does not match.
  */
-
-const PRODUCT_BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
-
-/** Per-kg products may legitimately differ by a few grams on the butcher scale. */
+const PRODUCT_BY_ID = new Map(PRODUCTS.map((product) => [product.id, product]));
 const PER_KG_TOLERANCE_PCT = 0.12;
 
 export interface PricedOrder {
@@ -26,12 +21,15 @@ export function priceOrderLines(items: CartItem[]): PricedOrder {
   let subtotal = 0;
 
   for (const item of items) {
+    if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+      throw new Error("invalid_item_quantity");
+    }
+
     if (item.kind === "product") {
       const product = PRODUCT_BY_ID.get(item.refId);
-      if (!product) {
-        throw new Error(`unknown_product:${item.refId}`);
-      }
+      if (!product) throw new Error(`unknown_product:${item.refId}`);
       if (product.priceEgp === null) continue; // daily market rate — quoted by the farm
+
       const weight =
         typeof item.weightKg === "number" && item.weightKg > 0 ? item.weightKg : 1;
       const unit =
@@ -42,20 +40,32 @@ export function priceOrderLines(items: CartItem[]): PricedOrder {
       continue;
     }
 
-    // Bundle: the size price must exist for the bundle the shopper picked.
-    const bundle = BUNDLES.find((b) => b.id === item.refId);
-    if (!bundle) {
-      throw new Error(`unknown_bundle:${item.refId}`);
-    }
-    const weightFromUid = Number(item.uid.split(":").pop());
+    if (item.kind !== "bundle") throw new Error("invalid_item_kind");
+    const bundle = BUNDLES.find((candidate) => candidate.id === item.refId);
+    if (!bundle) throw new Error(`unknown_bundle:${item.refId}`);
+
+    // Current cart IDs use the selected size's Arabic label. Older persisted
+    // carts used a numeric weight as the final UID segment, so keep supporting
+    // those IDs while refusing to silently price an unknown size as size one.
+    const uidPrefix = `bundle:${bundle.id}:`;
+    const selection = item.uid.startsWith(uidPrefix)
+      ? item.uid.slice(uidPrefix.length)
+      : "";
+    const sizeByLabel = bundle.sizes.find(
+      (candidate) => candidate.sizeLabelAr === selection
+    );
+    const legacyWeight = Number(selection);
     const size =
-      bundle.sizes.find((s) => s.totalWeightKg === weightFromUid) ?? bundle.sizes[0];
+      sizeByLabel ??
+      (Number.isFinite(legacyWeight)
+        ? bundle.sizes.find((candidate) => candidate.totalWeightKg === legacyWeight)
+        : undefined);
+    if (!size) throw new Error(`unknown_bundle_size:${bundle.id}:${selection}`);
     subtotal += size.priceEgp * item.quantity;
   }
 
-  const freeShipping = subtotal >= SITE_CONFIG.freeShippingThresholdEgp;
-  const deliveryFee = freeShipping ? 0 : SITE_CONFIG.deliveryFeeEgp;
-
+  const deliveryFee =
+    subtotal >= SITE_CONFIG.freeShippingThresholdEgp ? 0 : SITE_CONFIG.deliveryFeeEgp;
   return {
     subtotalEgp: subtotal,
     deliveryFeeEgp: deliveryFee,
@@ -73,6 +83,14 @@ export function verifyOrderTotals(
   hasMarketRateItems: boolean
 ): string | null {
   if (hasMarketRateItems) return null;
+  if (
+    !Number.isFinite(claimed.subtotalEgp) ||
+    !Number.isFinite(claimed.totalEgp) ||
+    claimed.subtotalEgp < 0 ||
+    claimed.totalEgp < 0
+  ) {
+    return "invalid_totals";
+  }
 
   const priced = priceOrderLines(items);
   const tolerance = priced.subtotalEgp * PER_KG_TOLERANCE_PCT;

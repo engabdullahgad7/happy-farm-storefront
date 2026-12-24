@@ -3,6 +3,28 @@ import assert from "node:assert/strict";
 
 async function main() {
   const fakeToken = "invalid-token-for-test";
+  const originalFetch = globalThis.fetch;
+  const mockedGraphRequests: string[] = [];
+  // These resilience tests must never contact Meta with test payloads, even if
+  // the developer machine has WhatsApp credentials configured in .env.local.
+  globalThis.fetch = async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!url.startsWith("https://graph.facebook.com/")) {
+      throw new Error(`Unexpected outbound request blocked by test: ${url}`);
+    }
+    mockedGraphRequests.push(url);
+    if (url.includes("/v999.0/")) {
+      return new Response("<html>unknown Graph version</html>", {
+        status: 404,
+        headers: { "Content-Type": "text/html" },
+      });
+    }
+    return new Response(
+      JSON.stringify({ error: { message: "synthetic unauthorized" } }),
+      { status: 401, headers: { "Content-Type": "application/json" } }
+    );
+  };
+
   process.env.DATABASE_URL_POOLED = process.env.TEST_DB!;
   process.env.WHATSAPP_TOKEN = fakeToken;
   process.env.WHATSAPP_PHONE_NUMBER_ID = "1543714428824531";
@@ -79,6 +101,13 @@ async function main() {
   assert.equal(threw4, false);
   ok("طلب ناقص variantSummaryAr لا يُسقط الطلب");
 
+  assert.ok(mockedGraphRequests.length >= 5, "expected mocked Graph calls");
+  assert.ok(
+    mockedGraphRequests.every((url) => url.startsWith("https://graph.facebook.com/")),
+    "all network calls must remain inside the Graph API stub"
+  );
+  globalThis.fetch = originalFetch;
+  console.log(`  ✓ ${mockedGraphRequests.length} طلب Graph مُحاكًى؛ لم يُرسل أي طلب خارجي`);
   console.log(`\n${pass}/5 PASS — الإشعار الفاشل لا يُسقط الطلب`);
 }
 
