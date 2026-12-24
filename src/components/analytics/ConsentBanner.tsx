@@ -61,7 +61,7 @@ const T = {
 
 export function ConsentBanner({ locale = "ar" }: Props) {
   const pathname = usePathname();
-  const isCheckoutPage = /(?:^|\/)checkout\/?$/.test(pathname);
+  const isPrivacyPage = pathname === "/privacy";
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [decided, setDecided] = useState(false);
@@ -150,13 +150,13 @@ export function ConsentBanner({ locale = "ar" }: Props) {
 
   return (
     <>
-      {/* زرار عائم صغير بعد ما البانر يقفل — يقدر يرجع يغيّر قراره أو
-          يسجّله لو كان قفل البانر من غير ما يقرر. */}
-      {!open && !isCheckoutPage ? (
+      {/* إدارة الموافقة متاحة من صفحة الخصوصية فقط، وبموضع عادي داخل الصفحة
+          حتى لا تغطي زر السلة أو أي إجراء ثابت أسفل الشاشة. */}
+      {!open && isPrivacyPage ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-3 left-3 z-[60] rounded-full border border-line bg-surface/95 px-3 py-2 text-xs font-semibold text-ink shadow-sm backdrop-blur hover:bg-surface"
+          className="mt-6 inline-flex rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-subtle"
         >
           {decided ? t.settings : t.privacyShort}
         </button>
