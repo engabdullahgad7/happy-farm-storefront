@@ -5,7 +5,7 @@ import { CustomBoxCard } from "@/components/home/CustomBoxCard";
 export const metadata: Metadata = {
   title: "المصانع والشركات",
   description:
-    "توريدات المصانع والشركات والفنادق والمطاعم من المزرعة السعيدة، مع تفصيل بوكس خاص حسب احتياج منزلك أو عزومتك.",
+    "توريدات للمصانع والشركات والفنادق والمطاعم من المزرعة السعيدة، مع إمكانية تجهيز باقة خاصة تناسب احتياجات المنزل أو العزومات.",
   alternates: {
     canonical: "/wholesale",
     languages: { ar: "/wholesale", en: "/en/wholesale" },

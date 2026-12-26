@@ -57,9 +57,9 @@ const STATIC_PAGES: SearchDoc[] = [
     id: "page-bundles",
     kind: "page",
     href: "/bundles",
-    title: { ar: "البوكسات والمنسّقات", en: "Boxes & bundles" },
-    subtitle: { ar: "بوكسات جاهزة بتوفير حقيقي", en: "Curated boxes with real savings" },
-    keywords: { ar: "بوكس باقة عرض توفير", en: "box bundle offer saving" },
+    title: { ar: "باقات التوفير المنسّقة", en: "Boxes & bundles" },
+    subtitle: { ar: "باقات جاهزة بتوفير حقيقي", en: "Curated boxes with real savings" },
+    keywords: { ar: "باقة باقات بوكس بوكسات عرض توفير", en: "box bundle offer saving" },
   },
   {
     id: "page-wholesale",
@@ -167,7 +167,7 @@ export function buildSearchIndex(products: Product[], bundles: Bundle[]): Search
         en: () => en.shortAr || en.summaryAr,
       },
       keywords: {
-        ar: `${bundle.summaryAr} ${bundle.shortAr ?? ""} بوكس باقة`,
+        ar: `${bundle.summaryAr} ${bundle.shortAr ?? ""} باقة بوكس`,
         en: `${en.summaryAr} ${en.shortAr ?? ""} box bundle`,
       },
       priceEgp: from,

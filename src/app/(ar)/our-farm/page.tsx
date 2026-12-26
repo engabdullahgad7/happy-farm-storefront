@@ -44,7 +44,7 @@ export default function OurFarmPage() {
           جاهز لطلبك الأول من المزرعة السعيدة؟
         </h2>
         <p className="mt-3 text-xs text-ink-secondary sm:text-base">
-          اختر البوكس المناسب لأسرتك أو تواصل معنا مباشرة لتفصيل تقطيعك — الدفع
+          اختر الباقة المناسبة لأسرتك أو تواصل معنا مباشرة لتفصيل تقطيعك — الدفع
           عند الاستلام أو عبر InstaPay.{" "}
           <Link
             href="/shop"
@@ -55,7 +55,7 @@ export default function OurFarmPage() {
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/bundles" size="lg">
-            استكشف البوكسات
+            استكشف الباقات
           </Button>
         </div>
       </section>

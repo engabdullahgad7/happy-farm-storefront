@@ -163,7 +163,7 @@ export function CartDrawer() {
               <p className="mt-2 max-w-xs text-xs leading-relaxed text-ink-secondary">
                 {isEn
                   ? "Start with a curated family box, or build your own order cut by cut from our 38-item menu."
-                  : "ابدأ بأحد البوكسات المنسّقة للأسرة، أو كوّن طلبك من المنيو الرئيسي (38 صنفاً طازجاً)."}
+                  : "ابدأ بإحدى الباقات المنسّقة المناسبة للأسرة، أو كوّن طلبك من المنيو الرئيسي (38 صنفاً طازجاً)."}
               </p>
               <div className="mt-5 w-full max-w-xs">
                 <ReorderLastOrderCard />
@@ -171,7 +171,7 @@ export function CartDrawer() {
 
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <Button href={isEn ? "/en/bundles" : "/bundles"} size="sm" onClick={closeDrawer}>
-                  {isEn ? "Browse the boxes" : "تصفّح البوكسات الموفّرة"}
+                  {isEn ? "Browse the boxes" : "تصفّح الباقات الموفّرة"}
                 </Button>
                 <Button
                   href={isEn ? "/en/shop" : "/shop"}
@@ -281,7 +281,7 @@ export function CartDrawer() {
                         <span className="tabular-price min-w-[46px] px-1 text-center text-[12.5px] font-bold text-ink">
                           {typeof item.weightKg === "number"
                             ? formatWeightKg(item.weightKg, locale)
-                            : `${item.quantity} ${isEn ? "box" : "بوكس"}`}
+                            : `${item.quantity} ${isEn ? "box" : "باقة"}`}
                         </span>
                         <button
                           type="button"

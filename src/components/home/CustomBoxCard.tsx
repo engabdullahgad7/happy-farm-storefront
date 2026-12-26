@@ -40,7 +40,7 @@ export function CustomBoxCard({ isEn }: { isEn: boolean }) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button href={isEn ? "/en/bundles" : "/bundles"} size="lg">
-            {isEn ? "Explore saving boxes" : "استكشف بوكسات التوفير"}
+            {isEn ? "Explore saving boxes" : "استكشف باقات التوفير"}
           </Button>
           <Button href={isEn ? "/en/shop" : "/shop"} variant="outline" size="lg">
             {isEn ? "Explore the main menu" : "استكشف المنيو الرئيسي"}

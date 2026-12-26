@@ -38,7 +38,7 @@ function orderCaption(order: OrderRecord): string {
       const weight =
         typeof item.weightKg === "number"
           ? `${item.weightKg} كجم`
-          : `${item.quantity} ${item.kind === "bundle" ? "بوكس" : "عبوة"}`;
+          : `${item.quantity} ${item.kind === "bundle" ? "باقة" : "عبوة"}`;
       // `variantSummaryAr` is optional on older records; a missing field here
       // used to throw before the message was even built.
       const cutting = (item.variantSummaryAr ?? "").replace(/^[^•]*•\s*/, "").trim();

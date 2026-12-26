@@ -178,7 +178,7 @@ const PAIRING_PLAYBOOK: Record<
   bundle: [
     {
       id: "prod-butter-buffalo",
-      reasonAr: "90% من عملاء البوكسات يضيفون زبدة المزرعة لطلبهم",
+      reasonAr: "90% من عملاء الباقات يضيفون زبدة المزرعة لطلبهم",
       badgeAr: "إضافة الـ VIP",
     },
     {
@@ -188,7 +188,7 @@ const PAIRING_PLAYBOOK: Record<
     },
     {
       id: "prod-hawawshi",
-      reasonAr: "وجبة سريعة جاهزة أول ما يوصلك البوكس",
+      reasonAr: "وجبة سريعة جاهزة أول ما يوصلك الباقة",
       badgeAr: "جاهز فوراً",
     },
     {

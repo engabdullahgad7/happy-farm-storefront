@@ -386,7 +386,7 @@ export function ProductDetailClient({
                 href={`${base}/bundles`}
                 className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
               >
-                بوكسات التوفير
+                باقات التوفير
               </Link>{" "}
               الجاهزة — وكلها من{" "}
               <Link

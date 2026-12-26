@@ -54,8 +54,8 @@ export function Navbar() {
     : {
         shopDetail: "المنيو الرئيسي / تفاصيل الصنف",
         shop: "المنيو الرئيسي",
-        bundleDetail: "البوكسات والباقات / تفاصيل البوكس",
-        bundles: "البوكسات والباقات",
+        bundleDetail: "الباقات / تفاصيل الباقة",
+        bundles: "الباقات",
         checkout: "إتمام الطلب",
         ourFarm: "تابع المزرعة والأسئلة الشائعة",
         admin: "لوحة الإدارة",
@@ -88,7 +88,7 @@ export function Navbar() {
       ]
     : [
         { href: "/", label: "الرئيسية" },
-        { href: "/bundles", label: "البوكسات" },
+        { href: "/bundles", label: "الباقات" },
         { href: "/shop", label: "المنيو الرئيسي" },
         { href: "/wholesale", label: "المصانع والشركات" },
         { href: "/our-farm", label: "تابع المزرعة" },
@@ -474,7 +474,7 @@ export function Navbar() {
               Theme, language, and search stay available in the top bar. */}
           <div className="mt-4 flex flex-col gap-2 border-t border-border-hairline pt-4">
             <Button href={link("/bundles")} className="w-full" onClick={() => setMobileOpen(false)}>
-              {isEn ? "Browse curated boxes" : "تصفّح البوكسات المنسّقة"}
+              {isEn ? "Browse curated boxes" : "تصفّح الباقات المنسّقة"}
             </Button>
             <Button
               href={link("/shop")}

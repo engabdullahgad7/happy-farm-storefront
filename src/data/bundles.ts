@@ -14,7 +14,7 @@ export const BUNDLES: Bundle[] = [
   {
     id: "bundle-family-table",
     slug: "family-table",
-    nameAr: "بوكس الأسرة المتكامل",
+    nameAr: "باقة الأسرة المتكاملة",
     kickerAr: "الأكثر طلباً",
     summaryAr: "أساس البيت اليومي: طواجن وعصاج ومشويات جاهزة للفريزر.",
     shortAr: "أساس البيت اليومي",
@@ -28,7 +28,7 @@ export const BUNDLES: Bundle[] = [
     tier: "standard",
     freeDeliveryIncluded: false,
     imagePath: "/images/bundles/family-table-box.jpg",
-    photoGuideAr: "بوكس المزرعة السعيدة ممتلئ بعبوات باكدج مرتبة مع بطاقة المكونات",
+    photoGuideAr: "باقة المزرعة السعيدة ممتلئة بعبوات مرتبة بعناية، مع بطاقة توضّح المكوّنات",
     sizes: [
       {
         sizeLabelAr: "5 كجم",
@@ -65,8 +65,8 @@ export const BUNDLES: Bundle[] = [
   {
     id: "bundle-grill-master",
     slug: "grill-master",
-    nameAr: "بوكس الشواء والويك إند",
-    kickerAr: "مفضّل تجمعات الأصدقاء",
+    nameAr: "باقة الشواء وعطلة نهاية الأسبوع",
+    kickerAr: "المفضّلة لجمعات الأصدقاء",
     summaryAr: "ريب اي وستيك وكفتة حاتي وسجق وبرجر وحواوشي.",
     shortAr: "شواء الأسرة والأصدقاء",
     whoIsItForAr:
@@ -79,7 +79,7 @@ export const BUNDLES: Bundle[] = [
     tier: "standard",
     freeDeliveryIncluded: false,
     imagePath: "/images/bundles/grill-master-box.jpg",
-    photoGuideAr: "بوكس الشواء مفتوحاً يظهر الريب اي والستيك والكفتة والسجق والبرجر",
+    photoGuideAr: "باقة شواء مفتوحة تُظهر الريب آي والستيك والكفتة والسجق والبرجر",
     sizes: [
       {
         sizeLabelAr: "5 كجم + 5 أرغفة حواوشي",
@@ -129,7 +129,7 @@ export const BUNDLES: Bundle[] = [
     tier: "vip",
     freeDeliveryIncluded: false,
     imagePath: "/images/bundles/monthly-estate-box.jpg",
-    photoGuideAr: "تشكيلة منظّمة لبوكس خزين الشهر الفاخر بجانبه الزبدة الفلاحي والعسل",
+    photoGuideAr: "تشكيلة منظّمة لباقة خزين الشهر الفاخرة، بجانبها الزبدة الفلاحي والعسل",
     sizes: [
       {
         sizeLabelAr: "15 كجم + 2 كجم زبدة وعسل",
@@ -176,7 +176,7 @@ export const BUNDLES: Bundle[] = [
   {
     id: "bundle-grand-luxe",
     slug: "grand-luxe-vip",
-    nameAr: "مجموعة الضيافة الكبرى (VIP)",
+    nameAr: "باقة الضيافة الكبرى (VIP)",
     kickerAr: "للعزومات الكبرى والمناسبات",
     summaryAr: "تجهيز ربع عجل للولائم والعقيقة برعاية مدير طلبات خاص.",
     shortAr: "ضيافة كبرى VIP",
@@ -190,7 +190,7 @@ export const BUNDLES: Bundle[] = [
     tier: "vip",
     freeDeliveryIncluded: false,
     imagePath: "/images/bundles/grand-luxe-vip.jpg",
-    photoGuideAr: "عرض راقٍ لبوكسات الضيافة الكبرى مع عروق الفلتو والتربيانكو المغلفة بإحكام",
+    photoGuideAr: "عرض راقٍ لباقات الضيافة الكبرى مع عروق الفلتو والتربيانكو المغلفة بإحكام",
     sizes: [
       {
         sizeLabelAr: "العزومة الملكية (32 كجم)",

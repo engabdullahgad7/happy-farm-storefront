@@ -22,7 +22,7 @@ export function FeaturedBundles({ bundles }: FeaturedBundlesProps) {
       <div className="mx-auto max-w-2xl text-center">
         <p className="inline-flex items-center justify-center gap-3 text-[11px] font-semibold tracking-[0.14em] text-accent">
           <span className="h-px w-6 bg-accent/60" />
-          <span>{isEn ? en.kicker : "البوكسات المنسّقة — أوفر وأسهل لبيتك"}</span>
+          <span>{isEn ? en.kicker : "الباقات المنسّقة — أوفر وأسهل لبيتك"}</span>
           <span className="h-px w-6 bg-accent/60" />
         </p>
         <h2 className="mt-3 font-serif text-3xl font-bold text-ink sm:text-4xl">
@@ -41,7 +41,7 @@ export function FeaturedBundles({ bundles }: FeaturedBundlesProps) {
 
       <div className="mt-10 text-center">
         <Button href={`${base}/bundles`} variant="outline" size="md">
-          {isEn ? "Browse the boxes" : "تصفّح البوكسات"}
+          {isEn ? "Browse the boxes" : "تصفّح الباقات"}
         </Button>
       </div>
     </section>

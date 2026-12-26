@@ -4,9 +4,9 @@ import { BundleCard } from "@/components/catalog/BundleCard";
 import { Button } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
-  title: "البوكسات والباقات المنسّقة",
+  title: "باقات التوفير المنسّقة",
   description:
-    "أربع بوكسات لحوم بلدي منسّقة ومحدّدة المكونات بالكيلو — من 5 كجم لأسرة كاملة حتى 60 كجم للعزومات والضيافة الكبرى.",
+    "أربع باقات من اللحوم البلدية، بمكوّنات واضحة وأوزان من 5 كجم لأسرة كاملة إلى 60 كجم للعزومات والضيافة الكبرى.",
   alternates: {
     canonical: "/bundles",
     languages: { ar: "/bundles", en: "/en/bundles" },
@@ -21,13 +21,13 @@ export default async function BundlesPage() {
       {/* Page Header */}
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-semibold tracking-wider text-accent">
-          مجموعة البوكسات المنسّقة
+          تشكيلة المزرعة السعيدة
         </p>
         <h1 className="mt-2 font-serif text-3xl font-bold text-ink sm:text-5xl">
-          بوكسات مصممة لبيتك وعزومتك
+          باقات مصممة لبيتك وعزومتك
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-          قارن الأربعة، اختار المقاس، وأضفه للسلة.
+          قارن بين الباقات الأربع، واختر المقاس المناسب، ثم أضف الباقة إلى السلة.
         </p>
       </div>
 

@@ -90,7 +90,7 @@ export default async function HomePage() {
 
             <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-9">
               <Button href="/bundles" size="lg">
-                استكشف بوكسات التوفير
+                استكشف باقات التوفير
               </Button>
               <Link
                 href="/shop"
@@ -161,12 +161,12 @@ export default async function HomePage() {
           جاهز لطلبك الأول من المزرعة السعيدة؟
         </h2>
         <p className="mt-3 text-xs text-ink-secondary sm:text-base">
-          اختر البوكس المناسب لأسرتك أو تواصل معنا مباشرة لتفصيل تقطيعك — الدفع
+          اختر الباقة المناسبة لأسرتك أو تواصل معنا مباشرة لتفصيل تقطيعك — الدفع
           عند الاستلام أو عبر InstaPay.
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
           <Button href="/bundles" size="lg">
-            استكشف البوكسات
+            استكشف الباقات
           </Button>
         </div>
       </section>

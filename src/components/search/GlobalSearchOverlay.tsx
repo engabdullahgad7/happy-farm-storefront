@@ -11,11 +11,11 @@ import { searchSite } from "@/lib/search";
 import { useSearch } from "@/components/search/SearchProvider";
 
 const KIND_LABEL = {
-  ar: { product: "قطعية", bundle: "بوكس", department: "قسم", page: "صفحة" },
+  ar: { product: "قطعية", bundle: "باقة", department: "قسم", page: "صفحة" },
   en: { product: "Cut", bundle: "Box", department: "Department", page: "Page" },
 } as const;
 
-const QUICK_AR = ["ستيك", "كفتة", "بوكس", "زبدة", "عسل", "دجاج"];
+const QUICK_AR = ["ستيك", "كفتة", "باقة", "زبدة", "عسل", "دجاج"];
 const QUICK_EN = ["steak", "kofta", "box", "butter", "honey", "chicken"];
 
 /** Full-site search: opens from the header on every page. */
@@ -113,7 +113,7 @@ export function GlobalSearchOverlay() {
                 new CustomEvent("hf:search", { detail: { query: term, results: results.length } })
               );
             }}
-            placeholder={isEn ? "Search cuts, boxes, butter, honey…" : "ابحث عن قطيعة، بوكس، زبدة، عسل…"}
+            placeholder={isEn ? "Search cuts, boxes, butter, honey…" : "ابحث عن صنف أو باقة أو زبدة أو عسل…"}
             aria-label={isEn ? "Search the site" : "ابحث في الموقع"}
             className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-muted focus:outline-none"
           />
@@ -167,7 +167,7 @@ export function GlobalSearchOverlay() {
             <p className="px-2 py-6 text-center text-[13px] leading-relaxed text-ink-muted">
               {isEn
                 ? "Nothing matched that. Try “steak”, “box”, “butter” or the phone number in the footer."
-                : "مفيش نتيجة مطابقة. جرّب «ستيك» أو «بوكس» أو «زبدة»، أو كلّمنا على الرقم اللي في الفوتر."}
+                : "مفيش نتيجة مطابقة. جرّب «ستيك» أو «باقة» أو «زبدة»، أو تواصل معنا عبر الرقم أسفل الصفحة."}
             </p>
           )}
 

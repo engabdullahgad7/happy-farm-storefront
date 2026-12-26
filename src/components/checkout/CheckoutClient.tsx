@@ -360,11 +360,11 @@ export function CheckoutClient() {
         <p className="mt-2 text-sm text-ink-secondary">
           {isEn
             ? "Add a curated box or individual cuts first to complete a chilled delivery order."
-            : "أضف بوكس منسّق أو قطعيات فردية أولاً لإتمام طلب التوصيل المبرد."}
+            : "أضف باقة منسّقة أو قطعيات فردية أولاً لإتمام طلب التوصيل المبرد."}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Button href={`${base}/bundles`} size="lg">
-            {isEn ? "Browse the boxes" : "تصفّح البوكسات"}
+            {isEn ? "Browse the boxes" : "تصفّح الباقات"}
           </Button>
           <Button href={`${base}/shop`} variant="outline" size="lg">
             {isEn ? "Main menu" : "المنيو الرئيسي"}

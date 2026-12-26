@@ -44,7 +44,7 @@ export const SITE_CONFIG = {
 
 export const NAV_LINKS = [
   { href: "/", labelAr: "الرئيسية" },
-  { href: "/bundles", labelAr: "البوكسات" },
+  { href: "/bundles", labelAr: "الباقات" },
   { href: "/shop", labelAr: "المنيو الرئيسي" },
   { href: "/wholesale", labelAr: "المصانع والشركات" },
   { href: "/our-farm", labelAr: "تابع المزرعة" },

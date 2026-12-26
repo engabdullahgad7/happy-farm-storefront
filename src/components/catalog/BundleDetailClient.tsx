@@ -192,7 +192,7 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
                     <span>
                       {isOpen
                         ? isEn ? "Hide the contents" : "اخفي المحتويات"
-                        : isEn ? "Show the full box contents from here" : "اعرض محتويات البوكس كاملة من هنا"}
+                        : isEn ? "Show the full box contents from here" : "اعرض محتويات الباقة كاملة من هنا"}
                     </span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-accent transition-transform ${isOpen ? "rotate-180" : ""}`} />
                   </button>
@@ -322,7 +322,7 @@ export function BundleDetailClient({ bundle: rawBundle }: BundleDetailClientProp
                 href={`${base}/bundles`}
                 className="font-semibold text-ink underline decoration-border-hairline underline-offset-4 hover:text-accent"
               >
-                كل بوكسات التوفير
+                كل باقات التوفير
               </Link>{" "}
               أو اختر{" "}
               <Link

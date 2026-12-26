@@ -53,7 +53,7 @@ const PAYMENT_METHODS = [
 const QUICK_LINKS = [
   {
     href: "/bundles",
-    label: "البوكسات والباقات المنسّقة",
+    label: "الباقات المنسّقة",
     labelEn: "Curated boxes & bundles",
   },
   {

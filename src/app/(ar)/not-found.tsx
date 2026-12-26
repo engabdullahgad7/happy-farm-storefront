@@ -23,13 +23,13 @@ export default function NotFound() {
       </h1>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-secondary">
         ربما تم تغيير الرابط أو نقله. يمكنك العودة للصفحة السابقة أو تصفّح
-        البوكسات المنسّقة والقطعيات الطازجة مباشرة.
+        الباقات المنسّقة والقطعيات الطازجة مباشرة.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <BackButton fallbackHref="/" labelAr="العودة للصفحة السابقة" />
         <Button href="/bundles" size="md">
-          تصفّح البوكسات
+          تصفّح الباقات
         </Button>
         <Button href="/shop" variant="outline" size="md">
           المنيو الرئيسي (38 صنفاً)
