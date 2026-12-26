@@ -27,7 +27,7 @@ export default async function BundlesPage() {
           باقات مصممة لبيتك وعزومتك
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-          قارن بين الباقات الأربع، واختر المقاس المناسب، ثم أضف الباقة إلى السلة.
+          اختر الباقة، حدّد مقاسها، وأضفها للسلة.
         </p>
       </div>
 
