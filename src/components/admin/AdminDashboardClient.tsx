@@ -22,10 +22,7 @@ import {
 } from "lucide-react";
 import type { CategoryMeta } from "@/data/products";
 import type { OrderRecord, OrderStatus, Product } from "@/types/store";
-import {
-  applyProductOverrides,
-  readLocalProductOverrides,
-} from "@/services/productOverrides";
+import { applyProductOverrides } from "@/services/productOverrides";
 import { saveCatalog, savePoultryBoard } from "@/lib/adminCatalogClient";
 import {
   deleteAllOrders,
@@ -230,8 +227,7 @@ export function AdminDashboardClient({
   useEffect(() => {
     if (!mounted || !authenticated) return;
 
-    const overrides = readLocalProductOverrides();
-    const merged = applyProductOverrides(initialProducts, overrides);
+    const merged = initialProducts;
     setProducts(merged);
 
     const pDrafts: Record<string, { priceText: string; inStock: boolean }> = {};
@@ -327,6 +323,14 @@ export function AdminDashboardClient({
   const handleSavePoultryBoard = async () => {
     setSavingPoultry(true);
     try {
+      const hasInvalidPrice = poultryProducts.some((product) => {
+        const text = poultryDrafts[product.id]?.priceText.trim() ?? "";
+        return text !== "" && (!Number.isFinite(Number(text)) || Number(text) <= 0);
+      });
+      if (hasInvalidPrice) {
+        showToast("راجع أسعار الدواجن؛ لازم تكون أرقام صحيحة وأكبر من صفر.");
+        return;
+      }
       const updates = poultryProducts.map((p) => {
         const draft = poultryDrafts[p.id];
         const parsed =
@@ -345,15 +349,16 @@ export function AdminDashboardClient({
 
       const result = await savePoultryBoard(updates);
       const refreshed = applyProductOverrides(
-        initialProducts,
-        readLocalProductOverrides()
+        products,
+        Object.fromEntries(updates.map((item) => [item.id, { ...item, updatedAt: new Date().toISOString() }]))
       );
       setProducts(refreshed);
-      showToast(
-        result.mode === "postgres"
-          ? `تم تحديث أسعار الـ ${result.count} أصناف دواجن في قاعدة البيانات فوراً`
-          : `تم تحديث بورصة الدواجن (${result.count} أصناف) وتفعيلها فوراً في المتجر`
-      );
+      showToast(`تم حفظ أسعار ${result.count} أصناف دواجن في قاعدة البيانات.`);
+    } catch (error) {
+      console.error("[admin] poultry catalog save failed", error);
+      showToast(error instanceof Error && error.message === "database_not_configured"
+        ? "الحفظ الدائم مش متاح: لازم ربط قاعدة البيانات الأول. ما اتحفظش أي سعر."
+        : "ماقدرناش نحفظ الأسعار. ما اتحفظش التعديل؛ جرّب تاني.");
     } finally {
       setSavingPoultry(false);
     }
@@ -364,10 +369,11 @@ export function AdminDashboardClient({
     try {
       const rawText = catalogPriceDrafts[product.id] ?? "";
       const parsed = rawText.trim() === "" ? null : Number(rawText.trim());
-      const validPrice =
-        parsed !== null && !Number.isNaN(parsed) && parsed > 0
-          ? Math.round(parsed)
-          : null;
+      if (parsed !== null && (!Number.isFinite(parsed) || parsed <= 0)) {
+        showToast("اكتب سعر صحيح أكبر من صفر، أو سيب الخانة فاضية.");
+        return;
+      }
+      const validPrice = parsed !== null ? Math.round(parsed) : null;
       const finalStock =
         typeof nextInStock === "boolean" ? nextInStock : product.inStock;
 
@@ -377,12 +383,16 @@ export function AdminDashboardClient({
         priceEgp: validPrice,
         inStock: finalStock,
       });
-      const refreshed = applyProductOverrides(
-        initialProducts,
-        readLocalProductOverrides()
-      );
+      const refreshed = applyProductOverrides(products, {
+        [product.id]: { priceEgp: validPrice, inStock: finalStock, updatedAt: new Date().toISOString() },
+      });
       setProducts(refreshed);
-      showToast(`تم حفظ تحديث "${product.nameAr}" بنجاح`);
+      showToast(`تم حفظ تحديث "${product.nameAr}" في قاعدة البيانات.`);
+    } catch (error) {
+      console.error("[admin] catalog item save failed", error);
+      showToast(error instanceof Error && error.message === "database_not_configured"
+        ? "الحفظ الدائم مش متاح: لازم ربط قاعدة البيانات الأول. ما اتحفظش السعر."
+        : "ماقدرناش نحفظ السعر. ما اتحفظش التعديل؛ جرّب تاني.");
     } finally {
       setSavingProductId(null);
     }

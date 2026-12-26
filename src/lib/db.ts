@@ -397,3 +397,23 @@ export async function saveProductOverride(
     [productId, JSON.stringify(override)]
   );
 }
+
+export async function saveProductOverrides(
+  updates: Array<{ productId: string; override: ProductOverride }>
+): Promise<void> {
+  await ensureSchema();
+  await withTransaction(async (run) => {
+    for (const { productId, override } of updates) {
+      await run(
+        `
+        INSERT INTO product_overrides (product_id, payload, updated_at)
+        VALUES ($1, $2::jsonb, now())
+        ON CONFLICT (product_id) DO UPDATE SET
+          payload    = EXCLUDED.payload,
+          updated_at = now()
+        `,
+        [productId, JSON.stringify(override)]
+      );
+    }
+  });
+}

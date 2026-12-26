@@ -18,10 +18,7 @@ interface ProductPageProps {
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://happy-farm-storefront.vercel.app";
 
-export async function generateStaticParams() {
-  const products = await getProducts();
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

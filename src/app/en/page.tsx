@@ -12,6 +12,8 @@ import {
   getProducts,
 } from "@/services/catalog";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Happy Farm | Premium Baladi Beef, Cut Fresh to Order",
   description:

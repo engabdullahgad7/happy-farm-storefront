@@ -1,10 +1,6 @@
 import { PRODUCTS } from "@/data/products";
-import type { Product, ProductOverride } from "@/types/store";
-import { isDatabaseConfigured, saveProductOverride } from "@/lib/db";
-import {
-  readLocalProductOverrides,
-  writeLocalProductOverrides,
-} from "@/services/productOverrides";
+import { isDatabaseConfigured, saveProductOverride, saveProductOverrides } from "@/lib/db";
+import type { ProductOverride } from "@/types/store";
 
 export {
   readLocalProductOverrides,
@@ -13,98 +9,55 @@ export {
   type ProductOverrideMap,
 } from "@/services/productOverrides";
 
-function buildProductRow(
-  productId: string,
-  priceEgp: number | null,
-  inStock: boolean,
-  updatedAt: string
-) {
-  const base = PRODUCTS.find((p) => p.id === productId);
-  if (!base) return null;
-  const pricingMode =
-    base.pricingMode === "daily_market_rate" || base.category === "dairy"
-      ? priceEgp !== null
-        ? "per_kg"
-        : "daily_market_rate"
-      : base.pricingMode;
-
-  return {
-    id: base.id,
-    slug: base.slug,
-    name_ar: base.nameAr,
-    name_en: base.nameEn ?? null,
-    category: base.category,
-    pricing_mode: pricingMode,
-    price_egp: priceEgp,
-    unit_label_ar: base.unitLabelAr,
-    short_desc_ar: base.shortDescAr,
-    badge_ar: base.badgeAr ?? null,
-    cut_options: base.cutOptions,
-    allowed_weights_kg: base.allowedWeightsKg ?? [0.5, 1, 2],
-    image_path: base.imagePath,
-    in_stock: inStock,
-    updated_at: updatedAt,
-  };
+function requirePersistentCatalog() {
+  if (!isDatabaseConfigured()) {
+    throw new Error("database_not_configured");
+  }
 }
 
-/**
- * 10-Second Daily Poultry Board Batch Upsert.
- * Uses `.upsert()` so updates succeed reliably even before manual seeding.
- */
+function validateOverride(productId: string, priceEgp: number | null, inStock: boolean) {
+  if (!PRODUCTS.some((product) => product.id === productId)) {
+    throw new Error("unknown_product");
+  }
+  if (priceEgp !== null && (!Number.isFinite(priceEgp) || priceEgp < 0)) {
+    throw new Error("invalid_price");
+  }
+  if (typeof inStock !== "boolean") {
+    throw new Error("invalid_stock");
+  }
+}
+
+/** Saves the daily poultry board to persistent storage only. */
 export async function updateDailyPoultryBoard(
   updates: Array<{ id: string; priceEgp: number | null; inStock: boolean }>
-): Promise<{ mode: "postgres" | "local"; count: number }> {
+): Promise<{ mode: "postgres"; count: number }> {
+  requirePersistentCatalog();
+  if (updates.length === 0) throw new Error("no_updates");
+
   const now = new Date().toISOString();
-  const overrides = readLocalProductOverrides();
-
-  for (const item of updates) {
-    overrides[item.id] = {
-      priceEgp: item.priceEgp,
-      inStock: item.inStock,
-      updatedAt: now,
+  const batch = updates.map((item) => {
+    validateOverride(item.id, item.priceEgp, item.inStock);
+    return {
+      productId: item.id,
+      override: { priceEgp: item.priceEgp, inStock: item.inStock, updatedAt: now },
     };
-  }
-  writeLocalProductOverrides(overrides);
+  });
+  await saveProductOverrides(batch);
 
-  if (isDatabaseConfigured()) {
-    try {
-      for (const item of updates) {
-        await saveProductOverride(item.id, {
-          priceEgp: item.priceEgp,
-          inStock: item.inStock,
-          updatedAt: now,
-        });
-      }
-      return { mode: "postgres", count: updates.length };
-    } catch (error) {
-      console.error("[admin] poultry board save failed", error);
-    }
-  }
-
-  return { mode: "local", count: updates.length };
+  return { mode: "postgres", count: updates.length };
 }
 
-/**
- * Single Product Price & Availability Upsert (for any of the 38 catalog items).
- */
+/** Saves one catalog item's price and availability to persistent storage. */
 export async function updateProductPriceAndStock(
   productId: string,
   priceEgp: number | null,
   inStock: boolean
-): Promise<{ mode: "postgres" | "local" }> {
-  const now = new Date().toISOString();
-  const overrides = readLocalProductOverrides();
-  overrides[productId] = { priceEgp, inStock, updatedAt: now };
-  writeLocalProductOverrides(overrides);
+): Promise<{ mode: "postgres"; updatedAt: string }> {
+  requirePersistentCatalog();
+  validateOverride(productId, priceEgp, inStock);
 
-  if (isDatabaseConfigured()) {
-    try {
-      await saveProductOverride(productId, { priceEgp, inStock, updatedAt: now });
-      return { mode: "postgres" };
-    } catch (error) {
-      console.error("[admin] price save failed", error);
-    }
-  }
-
-  return { mode: "local" };
+  const updatedAt = new Date().toISOString();
+  const override: ProductOverride = { priceEgp, inStock, updatedAt };
+  await saveProductOverride(productId, override);
+  return { mode: "postgres", updatedAt };
 }

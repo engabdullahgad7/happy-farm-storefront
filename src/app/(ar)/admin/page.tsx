@@ -3,6 +3,8 @@ import { getCategories, getProducts } from "@/services/catalog";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import { isPersistentStorage } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "لوحة إدارة المزرعة | المزرعة السعيدة — HAPPY FARM",
   robots: { index: false, follow: false, nocache: true },

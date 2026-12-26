@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getCategories, getProducts } from "@/services/catalog";
 import { ShopCatalogClient } from "@/components/catalog/ShopCatalogClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Main Menu — 38 Fresh Cuts",
   description:

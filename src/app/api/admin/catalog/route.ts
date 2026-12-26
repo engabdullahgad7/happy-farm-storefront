@@ -65,6 +65,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ error: "unknown_kind" }, { status: 400, headers: NO_STORE });
   } catch (error) {
+    const code = error instanceof Error ? error.message : "write_failed";
+    if (code === "database_not_configured") {
+      return NextResponse.json({ error: code }, { status: 503, headers: NO_STORE });
+    }
+    if (["unknown_product", "invalid_price", "invalid_stock"].includes(code)) {
+      return NextResponse.json({ error: code }, { status: 400, headers: NO_STORE });
+    }
     console.error("[api/admin/catalog] write failed", error);
     return NextResponse.json({ error: "write_failed" }, { status: 503, headers: NO_STORE });
   }
