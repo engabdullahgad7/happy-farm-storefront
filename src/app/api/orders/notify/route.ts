@@ -8,6 +8,9 @@ import { guardOrderSubmission } from "@/server/orderGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Bound the whole notify invocation (DB save + up to two Graph API calls).
+// Hobby default is higher, but an explicit cap prevents runaway requests.
+export const maxDuration = 60;
 
 /**
  * Receives a confirmed order from the storefront, checks it against the catalog,
@@ -19,8 +22,12 @@ export const dynamic = "force-dynamic";
  *   2. an overall request cap protects JSON parsing; the order itself is capped at 16 KB;
  *   3. the anti-bot guard validates honeypot, form time, Egyptian phone and rate limits;
  *   4. the order totals must reconcile with the catalog;
- *   5. a soft per-instance rate limit stops loops;
- *   6. when HF_NOTIFY_KEY is set, the caller must present it.
+ *   5. a soft per-instance rate limit stops loops.
+ *
+ * Note: a browser-facing endpoint cannot keep a shared secret, so the previous
+ * optional HF_NOTIFY_KEY header check was removed. Same-origin + anti-bot +
+ * catalog price guards are the public checkout protection. Server-to-server
+ * callers should use a separate authenticated route if needed.
  */
 
 const WINDOW_MS = 60_000;
@@ -30,7 +37,6 @@ const hits: number[] = [];
 
 type NotifyBody = {
   order?: OrderRecord;
-  invoiceDataUrl?: string;
   website?: string | null;
   formStartedAt?: number | string | null;
   turnstileToken?: string | null;
@@ -98,11 +104,6 @@ export async function POST(request: Request) {
   if (rateLimited()) {
     return NextResponse.json({ error: "too_many_requests" }, { status: 429 });
   }
-  const requiredKey = process.env.HF_NOTIFY_KEY;
-  if (requiredKey && request.headers.get("x-hf-notify-key") !== requiredKey) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
   let body: NotifyBody;
   try {
     const rawBody = await readLimitedBody(request);
@@ -166,19 +167,45 @@ export async function POST(request: Request) {
       void linkSessionToOrder(sessionKey, order.orderNumber).catch(() => {});
     }
 
-    const imageBase64 =
-      typeof body.invoiceDataUrl === "string" &&
-      body.invoiceDataUrl.startsWith("data:image/png;base64,")
-        ? body.invoiceDataUrl.split(",")[1]
-        : null;
+    // The current WhatsApp flow is text-only. Do not accept or forward an
+    // invoice image payload here; the browser still renders a manual invoice
+    // image for the customer-facing WhatsApp button.
+    const result = await pushOrderToWhatsApp(order);
+    const notificationAccepted =
+      (result.channel === "template" || result.channel === "text") &&
+      Boolean(result.messageId);
 
-    const result = await pushOrderToWhatsApp(order, { imageBase64 });
+    console.log("[orders/notify] notification result", {
+      orderNumber: order.orderNumber,
+      channel: result.channel,
+      accepted: notificationAccepted,
+      messageId: result.messageId ?? null,
+      attempts: (result.attempts ?? []).map((attempt) => ({
+        channel: attempt.channel,
+        ok: attempt.ok,
+        httpStatus: attempt.httpStatus,
+        code: attempt.error?.code,
+        details: attempt.error?.error_data?.details,
+      })),
+    });
 
     return NextResponse.json({
-      ok: true,
+      // `ok` now means the WhatsApp notification was accepted by Meta.
+      // `orderSaved` is the authoritative signal that the order was persisted.
+      ok: notificationAccepted,
+      orderSaved: true,
       whatsapp: result.channel,
       messageId: result.messageId ?? null,
       configured: isWhatsAppConfigured(),
+      notificationErrors: (result.attempts ?? [])
+        .filter((attempt) => !attempt.ok)
+        .map((attempt) => ({
+          channel: attempt.channel,
+          httpStatus: attempt.httpStatus,
+          code: attempt.error?.code,
+          message: attempt.error?.message,
+          details: attempt.error?.error_data?.details,
+        })),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

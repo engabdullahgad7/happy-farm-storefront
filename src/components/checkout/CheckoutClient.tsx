@@ -21,6 +21,7 @@ import type { OrderRecord, PaymentMethodId } from "@/types/store";
 import { computeCartSummary, useCartStore } from "@/store/cart";
 import {
   buildOrderWhatsAppInvoice,
+  removeLocalOrder,
   submitOrder,
 } from "@/services/orders";
 import { buildWhatsAppUrl, formatEGP } from "@/lib/format";
@@ -32,7 +33,14 @@ import { lineItemName } from "@/data/i18n/productNames.en";
 import { PAYMENT_METHODS_EN } from "@/data/site";
 import { InvoiceReceiptCard } from "@/components/checkout/InvoiceReceiptCard";
 import { LocationMapPicker } from "@/components/checkout/LocationMapPicker";
-import { createInvoiceDataUrl } from "@/lib/invoiceImage";
+
+/** Response shape of POST /api/orders/notify. */
+type NotifyResponse = {
+  ok?: boolean;
+  orderSaved?: boolean;
+  messageId?: string | null;
+  error?: string;
+};
 
 /** Normalize Arabic/Persian numerals and Egyptian country prefixes (+20 / 0020) */
 function normalizeEgyptPhone(raw: string): string {
@@ -60,6 +68,7 @@ export function CheckoutClient() {
   const [zoneId, setZoneId] = useState(DELIVERY_ZONES[0].id);
   const [areaName, setAreaName] = useState("");
   const [address, setAddress] = useState("");
+  const [notes, setNotes] = useState("");
   const [location, setLocation] = useState<{
     lat: number;
     lng: number;
@@ -70,6 +79,7 @@ export function CheckoutClient() {
   const [scaleAgreed, setScaleAgreed] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [notificationWarning, setNotificationWarning] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(
     null
@@ -111,6 +121,7 @@ export function CheckoutClient() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
+    setNotificationWarning(null);
     const honeypotValue = String(new FormData(e.currentTarget).get("website") ?? "");
 
     const cleanName = customerName.trim();
@@ -119,6 +130,7 @@ export function CheckoutClient() {
       ? normalizeEgyptPhone(secondaryPhone)
       : undefined;
     const cleanAddress = address.trim();
+    const cleanNotes = notes.trim();
 
     if (cleanName.length < 3) {
       setErrorMsg(
@@ -170,6 +182,7 @@ export function CheckoutClient() {
         zoneId: activeZone.id,
         zoneNameAr: cleanArea,
         address: cleanAddress,
+        notes: cleanNotes || undefined,
         locationLat: location?.lat,
         locationLng: location?.lng,
         locationUrl: location
@@ -186,21 +199,18 @@ export function CheckoutClient() {
         requiresVipDeposit: false,
       });
 
-      setConfirmedOrder(record);
-      clearCart();
+      // The server is the source of truth for persistence. Do not show the
+      // success receipt or clear the cart until /api/orders/notify confirms
+      // `orderSaved`. A WhatsApp failure after a saved order is shown as a
+      // warning, not as a failed order.
+      const sessionKey =
+        typeof window !== "undefined" && getConsent()?.granted === true && isServerConsentActive()
+          ? window.localStorage.getItem("hf_sid")
+          : null;
 
-      // Hand the order (with its invoice image) to the server so the farm's
-      // WhatsApp receives it automatically — no action from the customer.
-      // Conversion is reported to Meta only once the order is really recorded,
-      // so a failed notify never counts as a purchase.
+      let notify: NotifyResponse | null = null;
+
       try {
-        const invoiceDataUrl = createInvoiceDataUrl(record, isEn);
-        // الجلسة بتروح مع الطلب عشان السيرفر يربط التتبّع بالعميل.
-        // من غير الربط ده، سجل الزيارات بيبقى جزيرة لوحده.
-        const sessionKey =
-          typeof window !== "undefined" && getConsent()?.granted === true && isServerConsentActive()
-            ? window.localStorage.getItem("hf_sid")
-            : null;
         const res = await fetch("/api/orders/notify", {
           method: "POST",
           headers: {
@@ -209,21 +219,47 @@ export function CheckoutClient() {
           },
           body: JSON.stringify({
             order: record,
-            invoiceDataUrl,
             website: honeypotValue,
             formStartedAt,
           }),
+          signal: AbortSignal.timeout(45_000),
         });
-        const notify = (await res.json()) as { ok?: boolean };
-        if (res.ok && notify.ok) {
-          trackEvent("Purchase", {
-            content_ids: record.items.map((i) => i.refId),
-            value: record.totalEgp,
-            num_items: summary.itemCount,
-          });
+        notify = (await res.json()) as NotifyResponse;
+        if (!res.ok || !notify?.orderSaved) {
+          removeLocalOrder(record.orderNumber);
+          setErrorMsg(
+            isEn
+              ? "We could not record the order on the server. Please try again, or send the order manually over WhatsApp."
+              : "تعذر تسجيل الطلب على الخادم. يرجى المحاولة مرة أخرى، أو إرسال الطلب يدوياً عبر واتساب."
+          );
+          return;
         }
       } catch {
-        // The on-screen invoice + WhatsApp button stay available as a fallback.
+        removeLocalOrder(record.orderNumber);
+        setErrorMsg(
+          isEn
+            ? "We could not confirm that the order was recorded. Please try again, or send the order manually over WhatsApp."
+            : "تعذر تأكيد تسجيل الطلب. يرجى المحاولة مرة أخرى، أو إرسال الطلب يدوياً عبر واتساب."
+        );
+        return;
+      }
+
+      setConfirmedOrder(record);
+      clearCart();
+
+      if (notify?.ok && notify.messageId) {
+        setNotificationWarning(null);
+        trackEvent("Purchase", {
+          content_ids: record.items.map((i) => i.refId),
+          value: record.totalEgp,
+          num_items: summary.itemCount,
+        });
+      } else {
+        setNotificationWarning(
+          isEn
+            ? "Your order was saved, but the automatic WhatsApp notification to the farm failed. Please use the button below to send the invoice manually."
+            : "تم حفظ طلبك، لكن إشعار واتساب التلقائي للمزرعة فشل. يرجى استخدام الزر بالأسفل لإرسال الفاتورة يدوياً."
+        );
       }
     } catch {
       setErrorMsg(
@@ -278,22 +314,43 @@ export function CheckoutClient() {
             </p>
           </div>
 
-          {/* Guided next step: save the invoice image and send it on WhatsApp */}
+          {notificationWarning && (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-oxblood/40 bg-oxblood/10 p-4 text-center text-[13px] font-semibold text-oxblood sm:text-sm"
+            >
+              {notificationWarning}
+            </div>
+          )}
+
+          {/* Guided next step: automatic notification status + manual fallback */}
           <div className="mt-6 rounded-xl border border-accent/40 bg-accent/[0.07] p-4 text-center sm:p-5">
             <p className="font-serif text-lg font-bold text-ink sm:text-xl">
-              {isEn
-                ? "One last step to confirm your order"
-                : "خطوة أخيرة لتأكيد طلبك"}
+              {notificationWarning
+                ? isEn
+                  ? "One last step to confirm your order"
+                  : "خطوة أخيرة لتأكيد طلبك"
+                : isEn
+                  ? "The farm has been notified automatically"
+                  : "تم إخطار المزرعة تلقائياً"}
             </p>
             <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-ink-secondary sm:text-sm">
-              {isEn
-                ? "Save the order image below, then send it to the farm's WhatsApp — as soon as it arrives your order is confirmed and dispatched."
-                : "احفظ صورة الطلب بالأسفل، وأرسلها على واتساب المزرعة — بمجرد وصولها يتم تأكيد طلبك والشحن."}
+              {notificationWarning
+                ? isEn
+                  ? "Save the order image below, then send it to the farm's WhatsApp — as soon as it arrives your order is confirmed and dispatched."
+                  : "احفظ صورة الطلب بالأسفل، وأرسلها على واتساب المزرعة — بمجرد وصولها يتم تأكيد طلبك والشحن."
+                : isEn
+                  ? "Your order was saved and the invoice notification was accepted by WhatsApp. You can still save or send the invoice manually below if you prefer."
+                  : "تم حفظ طلبك وقبول إشعار الفاتورة عبر واتساب. يمكنك أيضاً حفظ الفاتورة أو إرسالها يدوياً بالأسفل إذا رغبت."}
             </p>
             <p className="mt-2 text-[11px] font-semibold text-accent">
-              {isEn
-                ? "Sending it yourself guarantees the fastest confirmation."
-                : "إرسالك ليها بنفسك يضمن أسرع تأكيد."}
+              {notificationWarning
+                ? isEn
+                  ? "Sending it yourself guarantees the fastest confirmation."
+                  : "إرسالك ليها بنفسك يضمن أسرع تأكيد."
+                : isEn
+                  ? "Manual sending is optional when the automatic notification succeeds."
+                  : "الإرسال اليدوي اختياري عند نجاح الإشعار التلقائي."}
             </p>
           </div>
 
@@ -504,7 +561,27 @@ export function CheckoutClient() {
                   }
                   className="mt-1.5 w-full rounded-xl border border-border-hairline bg-canvas p-3 text-[16px] text-ink placeholder:text-[13px] placeholder:text-ink-muted focus:border-accent focus:outline-none sm:p-3.5 sm:text-sm sm:placeholder:text-sm"
                 />
+              </div>
 
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="order-notes"
+                  className="block text-xs font-semibold text-ink-secondary"
+                >
+                  {isEn ? "Order notes (optional)" : "ملاحظات الطلب (اختياري)"}
+                </label>
+                <textarea
+                  id="order-notes"
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? "Delivery instructions, preferred time, or any extra note for the farm"
+                      : "تعليمات التوصيل، الوقت المفضل، أو أي ملاحظة إضافية للمزرعة"
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-border-hairline bg-canvas p-3 text-[16px] text-ink placeholder:text-[13px] placeholder:text-ink-muted focus:border-accent focus:outline-none sm:p-3.5 sm:text-sm sm:placeholder:text-sm"
+                />
               </div>
 
               <LocationMapPicker

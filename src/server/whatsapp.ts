@@ -12,12 +12,47 @@ import { formatEGP } from "@/lib/format";
  * Optional env vars:
  *   WHATSAPP_TEMPLATE_NAME    Approved Utility template name (defaults to "happy_farm_new_order")
  *   WHATSAPP_TEMPLATE_LANG    Template language code (defaults to "ar")
- *   WHATSAPP_GRAPH_VERSION    Graph API version (defaults to "v23.0"; v21.0 retires Jan 21, 2027)
+ *   WHATSAPP_GRAPH_VERSION    Graph API version (defaults to "v23.0")
+ *
+ * This module never logs the access token or the full message payload.
  */
-const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION || "v23.0";
+const DEFAULT_GRAPH_VERSION = "v23.0";
 const DEFAULT_TEMPLATE_NAME = "happy_farm_new_order";
 const DEFAULT_TEMPLATE_LANG = "ar";
 const MAX_PARAM_LENGTH = 900;
+const GRAPH_TIMEOUT_MS = 10_000;
+
+export interface GraphApiError {
+  code?: number;
+  error_subcode?: number;
+  message?: string;
+  type?: string;
+  error_data?: {
+    messaging_product?: string;
+    details?: string;
+  };
+  fbtrace_id?: string;
+}
+
+export interface WhatsAppSendAttempt {
+  channel: "template" | "text";
+  ok: boolean;
+  messageId?: string;
+  httpStatus?: number;
+  error?: GraphApiError;
+}
+
+export interface WhatsAppPushResult {
+  channel: "media" | "template" | "text" | "skipped" | "failed";
+  messageId?: string;
+  detail?: string;
+  attempts?: WhatsAppSendAttempt[];
+}
+
+function graphVersion(): string {
+  const raw = (process.env.WHATSAPP_GRAPH_VERSION || DEFAULT_GRAPH_VERSION).trim();
+  return /^v\d+\.\d+$/.test(raw) ? raw : DEFAULT_GRAPH_VERSION;
+}
 
 function getRecipient(): string {
   const raw =
@@ -32,33 +67,39 @@ function getRecipient(): string {
 
 export function isWhatsAppConfigured(): boolean {
   return Boolean(
-    process.env.WHATSAPP_TOKEN &&
-      process.env.WHATSAPP_PHONE_NUMBER_ID &&
+    process.env.WHATSAPP_TOKEN?.trim() &&
+      process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() &&
       getRecipient()
   );
 }
 
 function messagesEndpoint(): string {
-  return `https://graph.facebook.com/${GRAPH_VERSION}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
+  return `https://graph.facebook.com/${graphVersion()}/${phoneNumberId}/messages`;
 }
 
 /**
- * Meta rejects template parameters containing newlines, tabs, 4+ consecutive
- * spaces, empty values, or oversized strings (Errors 132012 / 132018 / 131009).
+ * Meta rejects template parameters containing newlines, tabs, repeated spaces,
+ * empty values, or oversized strings (Errors 132012 / 132018 / 131009).
+ * Truncation is code-point safe so Arabic text / emoji are not split mid-character.
  */
 function sanitizeTemplateParam(
   value: unknown,
   fallback = "لا يوجد",
   maxLen = MAX_PARAM_LENGTH
 ): string {
-  const cleaned = String(value ?? "")
-    .replace(/[\r\n\t]+/g, " - ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  const clean = (input: string): string =>
+    input
+      .replace(/[\r\n\t]+/g, " - ")
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
 
-  if (!cleaned) return fallback;
-  if (cleaned.length <= maxLen) return cleaned;
-  return `${cleaned.slice(0, maxLen - 3).trim()}...`;
+  const cleaned = clean(String(value ?? "")) || clean(String(fallback)) || "لا يوجد";
+  const chars = Array.from(cleaned);
+  if (chars.length <= maxLen) return cleaned;
+  const budget = Math.max(1, maxLen - 1);
+  return `${chars.slice(0, budget).join("").trimEnd()}…`;
 }
 
 function formatItemsList(order: OrderRecord, separator: string): string {
@@ -67,18 +108,31 @@ function formatItemsList(order: OrderRecord, separator: string): string {
 
   return items
     .map((item) => {
-      const weight =
-        typeof item.weightKg === "number"
+      const pack =
+        typeof item.weightKg === "number" && item.weightKg > 0
           ? `${item.weightKg} كجم`
-          : `${item.quantity} ${item.kind === "bundle" ? "باقة" : "عبوة"}`;
+          : item.kind === "bundle"
+            ? "باقة"
+            : "عبوة";
+      const quantity = `${item.quantity} × ${pack}`;
       const cutting = (item.variantSummaryAr ?? "")
         .replace(/^[^•]*•\s*/, "")
         .trim();
+      const butcherNote = item.butcherNote?.trim()
+        ? `ملاحظة: ${item.butcherNote.trim()}`
+        : "";
       const net =
         typeof item.unitPriceEgp === "number"
           ? formatEGP(item.unitPriceEgp * item.quantity)
           : "بسعر اليوم";
-      return `${item.nameAr} — ${weight}${cutting ? ` (${cutting})` : ""} — ${net}`;
+      return [
+        `${item.nameAr} — ${quantity}`,
+        cutting ? `(${cutting})` : "",
+        butcherNote,
+        net,
+      ]
+        .filter(Boolean)
+        .join(" — ");
     })
     .join(separator);
 }
@@ -87,7 +141,8 @@ function formatTotalSummary(order: OrderRecord): string {
   const delivery = !order.deliveryFeeEgp
     ? "شحن مجاني"
     : `شحن: ${formatEGP(order.deliveryFeeEgp)}`;
-  return `${formatEGP(order.totalEgp)} (فرعي: ${formatEGP(order.subtotalEgp)} | ${delivery})`;
+  const totalLabel = order.hasMarketRateItems ? "إجمالي تقديري" : "الإجمالي";
+  return `${totalLabel}: ${formatEGP(order.totalEgp)} (فرعي: ${formatEGP(order.subtotalEgp)} | ${delivery})`;
 }
 
 function buildPlainTextCaption(order: OrderRecord): string {
@@ -97,6 +152,7 @@ function buildPlainTextCaption(order: OrderRecord): string {
   const delivery = !order.deliveryFeeEgp
     ? "شحن مبرد مجاني"
     : `التوصيل المبرد: ${formatEGP(order.deliveryFeeEgp)}`;
+  const totalLabel = order.hasMarketRateItems ? "الإجمالي التقديري" : "الإجمالي";
 
   return [
     `طلب جديد — HAPPY FARM`,
@@ -111,7 +167,10 @@ function buildPlainTextCaption(order: OrderRecord): string {
     ``,
     `المجموع الفرعي: ${formatEGP(order.subtotalEgp)}`,
     delivery,
-    `الإجمالي: ${formatEGP(order.totalEgp)}`,
+    `${totalLabel}: ${formatEGP(order.totalEgp)}`,
+    order.hasMarketRateItems
+      ? "ملاحظة: بعض الأصناف بسعر اليوم وسيتم تأكيد سعرها النهائي قبل التجهيز."
+      : "",
     order.notes ? `ملاحظات: ${order.notes}` : "",
   ]
     .filter((line) => line !== "")
@@ -144,12 +203,16 @@ function buildTemplateParameters(order: OrderRecord) {
 }
 
 /**
- * Sends one Cloud API message. Returns the message id, or null on any failure.
- * Never throws so a WhatsApp blip can never fail a saved customer order.
+ * Sends one Cloud API message with a bounded timeout. Returns a structured
+ * attempt result instead of throwing so a WhatsApp blip can never fail a saved
+ * customer order. Logs contain only order number, channel, HTTP status and Meta
+ * error metadata — never the token or customer payload.
  */
 async function postMessage(
-  payload: Record<string, unknown>
-): Promise<string | null> {
+  payload: Record<string, unknown>,
+  orderNumber: string
+): Promise<WhatsAppSendAttempt> {
+  const channel = payload.type === "template" ? "template" : "text";
   try {
     const res = await fetch(messagesEndpoint(), {
       method: "POST",
@@ -158,39 +221,74 @@ async function postMessage(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
     });
 
     const raw = await res.text();
-    let json: { messages?: Array<{ id: string }>; error?: unknown } = {};
+    let json: { messages?: Array<{ id?: string }>; error?: GraphApiError } = {};
     try {
       json = raw ? (JSON.parse(raw) as typeof json) : {};
     } catch {
-      console.error("[whatsapp] non-JSON response", res.status, raw.slice(0, 200));
-      return null;
+      const error: GraphApiError = {
+        message: "non_json_response",
+        error_data: { details: raw.slice(0, 200) },
+      };
+      console.error("[whatsapp] send failed", {
+        orderNumber,
+        channel,
+        httpStatus: res.status,
+        error,
+      });
+      return { channel, ok: false, httpStatus: res.status, error };
     }
 
     if (!res.ok || json.error) {
-      console.error("[whatsapp] send failed", res.status, json.error ?? json);
-      return null;
+      const error = json.error ?? { message: `http_${res.status}` };
+      console.error("[whatsapp] send failed", {
+        orderNumber,
+        channel,
+        httpStatus: res.status,
+        code: error.code,
+        details: error.error_data?.details,
+        fbtrace_id: error.fbtrace_id,
+      });
+      return { channel, ok: false, httpStatus: res.status, error };
     }
-    return json.messages?.[0]?.id ?? null;
-  } catch (error) {
-    console.error("[whatsapp] send threw", error);
-    return null;
-  }
-}
 
-export interface WhatsAppPushResult {
-  channel: "media" | "template" | "text" | "skipped" | "failed";
-  messageId?: string;
-  detail?: string;
+    const messageId = json.messages?.[0]?.id;
+    if (!messageId) {
+      const error: GraphApiError = { message: "missing_message_id" };
+      console.error("[whatsapp] send failed", { orderNumber, channel, error });
+      return { channel, ok: false, httpStatus: res.status, error };
+    }
+
+    console.log("[whatsapp] send accepted", {
+      orderNumber,
+      channel,
+      httpStatus: res.status,
+      messageId,
+    });
+    return { channel, ok: true, messageId, httpStatus: res.status };
+  } catch (error) {
+    const graphError: GraphApiError = {
+      message: error instanceof Error ? error.message : "network_error",
+    };
+    console.error("[whatsapp] send threw", {
+      orderNumber,
+      channel,
+      error: graphError.message,
+    });
+    return { channel, ok: false, error: graphError };
+  }
 }
 
 /**
  * Pushes the full written order invoice (text-only, no image upload) to the
  * farm's WhatsApp so preparation can start immediately.
  *
- * `options` is kept optional for backward compatibility with existing callers.
+ * `options` is kept optional for backward compatibility with existing callers,
+ * but image upload/link delivery is intentionally not used by the current
+ * text-only Utility template flow.
  */
 export async function pushOrderToWhatsApp(
   order: OrderRecord,
@@ -203,43 +301,76 @@ export async function pushOrderToWhatsApp(
   try {
     return await pushOrderUnsafe(order);
   } catch (error) {
-    console.error("[whatsapp] push threw, order still saved", error);
+    console.error("[whatsapp] push threw, order still saved", {
+      orderNumber: order.orderNumber,
+      error: error instanceof Error ? error.message : "unknown",
+    });
     return { channel: "failed", detail: "exception while notifying" };
   }
 }
 
 async function pushOrderUnsafe(order: OrderRecord): Promise<WhatsAppPushResult> {
   const to = getRecipient();
-  const templateName = process.env.WHATSAPP_TEMPLATE_NAME || DEFAULT_TEMPLATE_NAME;
-  const templateLang = process.env.WHATSAPP_TEMPLATE_LANG || DEFAULT_TEMPLATE_LANG;
+  const templateName = (process.env.WHATSAPP_TEMPLATE_NAME || DEFAULT_TEMPLATE_NAME).trim();
+  const templateLang = (process.env.WHATSAPP_TEMPLATE_LANG || DEFAULT_TEMPLATE_LANG).trim();
+
+  if (!/^[a-z0-9_]+$/.test(templateName)) {
+    return {
+      channel: "failed",
+      detail: "invalid_template_name",
+      attempts: [],
+    };
+  }
 
   // 1) Approved text-only Utility template (8 variables) — works outside the 24h window.
-  const templateId = await postMessage({
-    messaging_product: "whatsapp",
-    to,
-    type: "template",
-    template: {
-      name: templateName,
-      language: { code: templateLang },
-      components: [
-        {
-          type: "body",
-          parameters: buildTemplateParameters(order),
-        },
-      ],
+  const templateAttempt = await postMessage(
+    {
+      messaging_product: "whatsapp",
+      to,
+      type: "template",
+      template: {
+        name: templateName,
+        language: { code: templateLang },
+        components: [
+          {
+            type: "body",
+            parameters: buildTemplateParameters(order),
+          },
+        ],
+      },
     },
-  });
-  if (templateId) return { channel: "template", messageId: templateId };
+    order.orderNumber
+  );
+  if (templateAttempt.ok && templateAttempt.messageId) {
+    return {
+      channel: "template",
+      messageId: templateAttempt.messageId,
+      attempts: [templateAttempt],
+    };
+  }
 
   // 2) Fallback: plain text message (only succeeds inside an open 24h service window).
-  const textId = await postMessage({
-    messaging_product: "whatsapp",
-    recipient_type: "individual",
-    to,
-    type: "text",
-    text: { preview_url: true, body: buildPlainTextCaption(order) },
-  });
-  if (textId) return { channel: "text", messageId: textId };
+  const textAttempt = await postMessage(
+    {
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "text",
+      text: { preview_url: true, body: buildPlainTextCaption(order) },
+    },
+    order.orderNumber
+  );
+  if (textAttempt.ok && textAttempt.messageId) {
+    return {
+      channel: "text",
+      messageId: textAttempt.messageId,
+      attempts: [templateAttempt, textAttempt],
+    };
+  }
 
-  return { channel: "failed", detail: "Meta rejected template and text messages" };
+  return {
+    channel: "failed",
+    detail: "Meta rejected template and text messages",
+    attempts: [templateAttempt, textAttempt],
+  };
 }

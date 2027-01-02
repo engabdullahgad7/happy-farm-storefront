@@ -58,10 +58,18 @@ export function writeLocalOrders(orders: OrderRecord[]) {
   }
 }
 
+/** Removes a locally mirrored order when the server rejects / fails to save it. */
+export function removeLocalOrder(orderNumber: string) {
+  if (typeof window === "undefined") return;
+  const current = readLocalOrders();
+  writeLocalOrders(current.filter((order) => order.orderNumber !== orderNumber));
+}
+
 /**
- * Full-Stack Order Submission Service.
- * Inserts into the Postgres `orders` table when configured, and always mirrors locally
- * for seamless preview testing.
+ * Builds the client-side order record and mirrors it locally for preview /
+ * offline fallback. Permanent Postgres persistence happens server-side in
+ * /api/orders/notify; the checkout must wait for that route to confirm
+ * `orderSaved` before showing the success receipt or clearing the cart.
  */
 export async function submitOrder(input: OrderInput): Promise<OrderRecord> {
   const record: OrderRecord = {
